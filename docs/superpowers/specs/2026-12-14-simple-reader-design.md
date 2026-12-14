@@ -1,6 +1,7 @@
 # Ugly News as a simple reader: design
 
-Status: draft, waiting for the owner's approval. Items marked **(call)** are the
+Status: design approved by the owner on 2026-12-14. Deploying is not approved. The daily
+limit per site is still open. Items marked **(call)** are the
 writer's decisions, not something the owner asked for.
 
 ## Intent
@@ -189,8 +190,51 @@ posts. Every feed must pass the check command again from Cloudflare before it sh
 replace or drop failures. Feeds that failed that day but matter (The Guardian's other
 sections, CNBC, Serious Eats) are worth retrying from there.
 
-Together these sites post roughly 15,000 stories a week. Only fetch sites that someone
-follows, and spread the fetches across the hour.
+Measured on 2026-12-14, these sites post between 7,000 and 12,000 stories a day. The
+median site posts about 4; the busiest post over 100. The 13 groups shown in the mockup
+come to 1,700 to 2,700 a day, which nobody can swipe through, so busy sites need a limit.
+
+**Proposed, waiting for the owner:** show at most the 10 newest stories a day from each
+site, with a "Show everything" switch per site. That brings the 13 mockup groups to about
+1,000 a day. Uncrate posts about 14 a day and starts with the switch on.
+
+## Background processing
+
+No AI, embeddings or clustering. Everything here is fetching, cleaning and storing.
+
+1. **Check feeds.** The hourly job queues the sites that someone follows. Sites that post
+   rarely are checked every few hours. Send ETag and Last-Modified: 451 of 726 feeds
+   answered "not modified" when tested, which skips parsing.
+2. **Save stories.** Store title, link, author, date and the feed's own text, sanitised.
+   Write only new stories; never rewrite unchanged ones.
+3. **Save one picture per story.** Resize to at most 1,200 px wide, convert to WebP and
+   store it in R2. In a sample of 212, this cut the average from 558 KB to 59 KB. Keep
+   animated GIFs and comics legible: never upscale, and check comics at full width.
+   If a picture cannot be converted, use the publisher's own address.
+4. **On first open only:** fetch the full article and convert its remaining pictures,
+   then cache both for everyone.
+5. **Daily clean-up.** Delete stories and pictures after 30 days, except saved ones.
+
+Convert inside the Worker with a WASM encoder. Cloudflare's own image service costs $0.50
+per 1,000 pictures, or about $175 a month for every site. WASM in a Worker has a 128 MB
+memory limit and is not proven here yet, so test it first with large originals.
+
+### Estimated monthly cost
+
+List prices on 2026-12-14, ignoring the included allowances because other apps share them.
+The $5 Workers plan is already paid for. Volumes are the high end, without the 10-a-day
+limit.
+
+| | 13 groups, 246 sites | All 728 sites |
+|---|---|---|
+| Stories a month | 81,000 | 353,000 |
+| Feed checks and queues | $0.30 | $1 |
+| Database writes and storage | $1.20 | $5 |
+| Picture conversion (estimated 0.3 s each) | $0.50 | $2 |
+| Picture storage and uploads | $0.50 | $2 |
+| **Total** | **about $3** | **about $10** |
+
+Cost follows the number of followed sites, not the number of readers.
 
 ## How we know it is done
 
@@ -209,7 +253,7 @@ Storage layout, page clean-up method, list virtualisation, batching intervals,
 endpoint shapes, and whether to upgrade `ugly-app` first (0.1.1084 is installed;
 0.1.1133 is current).
 
-The look is the owner's to decide. The clickable mockup is at
-https://claude.ai/artifact/2qTmPQPVA1ASVhW5KS1bhj and needs the owner's approval before
-screens are built. It shows the phone
-and computer behaviour above and six color combinations to choose from.
+The look was approved by the owner on 2026-12-14: the Cobalt and butter colors, Mixed
+layout, and up to four stories per page on computers. Night plum is the suggested dark mode
+**(call)**. The clickable mockup is at
+https://claude.ai/artifact/2qTmPQPVA1ASVhW5KS1bhj.
