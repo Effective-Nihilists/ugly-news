@@ -19,7 +19,7 @@ close it, and later see only what is new.
 - Sites come in groups. A user subscribes to groups, then turns specific sites
   in those groups on or off.
 - The real content. No AI rewrites.
-- Stories are easily marked read while scrolling the list.
+- Stories are easily marked read by scrolling or swiping past them.
 - Tapping a story opens reader view by default, with an option to see the original.
 - Left/right comparison is at most optional. It is not in this version.
 
@@ -91,57 +91,59 @@ page shell **(call)**.
   visitors can browse built-in groups; subscribing, saving and read marks need
   sign-in **(call)**.
 
-### The list
+### Phone
 
-    All · Politics · Gear · Comics          42 unread
-    ------------------------------------------------
-    [full comic]  Bank Exchange       xkcd · 3h
-    [photo]       Great gifts...      Cool Material · 5h
-    . read .      Progressive Dems... Politico · 6h
-    ------------------------------------------------
-                           [Undo]  [Mark all read]
+- The app opens on a landing page: the number of stories waiting, Unread / Read / Saved,
+  and the user's groups as filters. Several groups can be on at once.
+- Swiping from the landing page, in either direction, opens the first story. From there
+  each story fills the screen: finger left for the next one, finger right for the
+  previous one. Swiping back from the first story returns to the landing page.
+- The story page is the reader view. Scrolling down inside it reads the full text.
+- The layout suits the story ("Mixed"): comics show whole, visual stories lead with a
+  large picture, news leads with the headline.
+- A subtle menu button sits at the top left. It opens the landing page as a popup over the
+  story. Changing a filter there moves to the first matching story. It also links to the
+  group picker. A save button sits at the top right.
 
-- Newest first, with no ranking. Tabs are the user's groups plus All. A group can be
-  narrowed to one site. Unread counts show per group and per site.
-- Each row shows picture, title, site, age and the opening of the publisher's text.
-  Comics show the full image and its hover text (the `title` attribute) in the list.
+### Computer
+
+- The same landing page comes first. Below it, stories come in full-height pages, and the
+  scroll wheel turns exactly one page per notch or trackpad flick. Arrow keys, Page Up,
+  Page Down and Space do the same.
+- Each page is a Mixed spread of up to four stories. A comic always shows whole.
+- Clicking a story opens reader view over the page, with Previous, Next, See original,
+  Save and Close.
+- The same menu button opens the same popup.
+
+### Order and content
+
+- Newest first, with no ranking.
 - If an item has no text, show its title and picture. Never drop it for that reason.
-- The same article address from two feeds appears once per list.
+- The same article address from two feeds appears once.
 
 ### Marking read
 
-- A story is marked read when its whole row has been on screen and then leaves past
-  the top while the user scrolls down. A row taller than the screen counts once its
-  bottom edge has been on screen.
-- Opening a story marks it read.
-- Rows dim but stay in place, so the list never jumps. They are gone at the next
-  load or refresh. A "Show read" switch brings them back.
-- Scrolling up, programmatic scrolling and loading never mark anything.
-- The last rows cannot leave the top, so the end of the list has a "Mark these
-  read" button.
-- "Mark all read" covers the current tab, up to the moment it was pressed. It and
-  scroll marking can be undone: Undo restores the last action, where one
-  uninterrupted scroll counts as one action **(call)**.
-- Any single story can be marked unread. Scroll marking can be turned off in
-  settings **(call)**.
-- Marks sync between devices and survive closing the app immediately after
-  scrolling. Two devices marking at once must merge, not overwrite.
+- Phone: moving forward past a story marks it read. Computer: moving forward past a page
+  marks every story on it read, and opening a story marks that one.
+- Moving back, changing filters and loading never mark anything.
+- Nothing disappears while reading; read stories leave Unread the next time the list is
+  built. They stay available under Read for 30 days.
+- A story can be marked unread from its page, and a whole computer page can be kept unread.
+- Marks sync between devices and survive closing the app immediately after a swipe. Two
+  devices marking at once must merge, not overwrite.
 
 ### Reader view
 
-- Tapping a row always opens reader view: title, site, author, date, text, pictures
-  and links as published, with no rewriting.
-- If the feed already carries the full post, show it at once. Otherwise show the feed
-  text at once, fetch the page the first time someone opens it, and swap in the full
-  article when it arrives.
-- If the page is blocked or cannot be cleaned up, keep the feed content and say
-  "This site only shares a preview." The "See original" button is then the main action.
-- "See original" is always visible and opens the publisher's page in a new tab.
-- Next and previous move through the list without going back. Back returns to the
-  same scroll position.
-- A story can be saved for later. Saved stories do not expire **(call)**.
-- Full text fetched from a site's page is shown only to signed-in users, and story
-  pages are not offered to search engines **(call: this is other people's writing)**.
+- Title, site, author, date, text, pictures and links as published, with no rewriting.
+- If the feed carries the full post, show it. Otherwise show the feed text at once, fetch
+  the page the first time someone opens it, and swap in the full article. On the phone,
+  fetch the next story ahead of the swipe.
+- If the page is blocked or cannot be cleaned up, keep the feed content and say "This site
+  only shares a preview."
+- "See original" is on every story and opens the publisher's page in a new tab.
+- Saved stories do not expire **(call)**.
+- Full text fetched from a site's page is shown only to signed-in users, and story pages
+  are not offered to search engines **(call: this is other people's writing)**.
 
 ## The parts
 
@@ -209,6 +211,5 @@ endpoint shapes, and whether to upgrade `ugly-app` first (0.1.1084 is installed;
 
 The look is the owner's to decide. The clickable mockup is at
 https://claude.ai/artifact/2qTmPQPVA1ASVhW5KS1bhj and needs the owner's approval before
-screens are built. It proposes three list layouts (Mixed as the default, Headlines, One by
-one), swiping left or right in reader view for the next or previous story, and swiping a
-row left to mark it read or right to save it.
+screens are built. It shows the phone
+and computer behaviour above and six color combinations to choose from.
