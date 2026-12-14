@@ -1,0 +1,3295 @@
+{
+  "checked": "2026-12-14",
+  "groups": [
+    {
+      "section": "News",
+      "name": "Top news",
+      "sites": [
+        {
+          "name": "NPR News",
+          "feed": "https://feeds.npr.org/1001/rss.xml"
+        },
+        {
+          "name": "New York Times",
+          "feed": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
+        },
+        {
+          "name": "Washington Post",
+          "feed": "https://feeds.washingtonpost.com/rss/national"
+        },
+        {
+          "name": "CBS News",
+          "feed": "https://www.cbsnews.com/latest/rss/main"
+        },
+        {
+          "name": "ABC News",
+          "feed": "https://abcnews.go.com/abcnews/topstories"
+        },
+        {
+          "name": "NBC News",
+          "feed": "https://feeds.nbcnews.com/nbcnews/public/news"
+        },
+        {
+          "name": "Los Angeles Times",
+          "feed": "https://www.latimes.com/nation/rss2.0.xml"
+        },
+        {
+          "name": "Time",
+          "feed": "https://time.com/feed/"
+        },
+        {
+          "name": "Newsweek",
+          "feed": "https://www.newsweek.com/rss"
+        },
+        {
+          "name": "Christian Science Monitor",
+          "feed": "https://rss.csmonitor.com/feeds/all"
+        },
+        {
+          "name": "The Conversation",
+          "feed": "https://theconversation.com/us/articles.atom"
+        },
+        {
+          "name": "BBC Top Stories",
+          "feed": "https://feeds.bbci.co.uk/news/rss.xml"
+        }
+      ]
+    },
+    {
+      "section": "News",
+      "name": "Politics",
+      "sites": [
+        {
+          "name": "Politico Congress",
+          "feed": "https://rss.politico.com/congress.xml"
+        },
+        {
+          "name": "Politico Playbook",
+          "feed": "https://rss.politico.com/playbook.xml"
+        },
+        {
+          "name": "Axios",
+          "feed": "https://api.axios.com/feed/"
+        },
+        {
+          "name": "Semafor",
+          "feed": "https://www.semafor.com/rss.xml"
+        },
+        {
+          "name": "Roll Call",
+          "feed": "https://rollcall.com/feed/"
+        },
+        {
+          "name": "The Atlantic Politics",
+          "feed": "https://www.theatlantic.com/feed/channel/politics/"
+        },
+        {
+          "name": "Reason",
+          "feed": "https://reason.com/feed/"
+        },
+        {
+          "name": "ProPublica",
+          "feed": "https://www.propublica.org/feeds/propublica/main"
+        },
+        {
+          "name": "Talking Points Memo",
+          "feed": "https://talkingpointsmemo.com/feed"
+        },
+        {
+          "name": "Mother Jones",
+          "feed": "https://www.motherjones.com/feed/"
+        },
+        {
+          "name": "The Dispatch",
+          "feed": "https://thedispatch.com/feed/"
+        },
+        {
+          "name": "RealClearPolitics",
+          "feed": "https://www.realclearpolitics.com/index.xml"
+        },
+        {
+          "name": "Slate",
+          "feed": "https://slate.com/feeds/all.rss"
+        },
+        {
+          "name": "The Bulwark",
+          "feed": "https://www.thebulwark.com/feed"
+        },
+        {
+          "name": "CBS News Politics",
+          "feed": "https://www.cbsnews.com/latest/rss/politics"
+        },
+        {
+          "name": "Politico",
+          "feed": "https://rss.politico.com/politics-news.xml"
+        },
+        {
+          "name": "The Hill",
+          "feed": "https://thehill.com/homenews/feed/"
+        },
+        {
+          "name": "NPR Politics",
+          "feed": "https://feeds.npr.org/1014/rss.xml"
+        },
+        {
+          "name": "Politico Magazine",
+          "feed": "https://rss.politico.com/magazine.xml"
+        },
+        {
+          "name": "Politico Defense",
+          "feed": "https://rss.politico.com/defense.xml"
+        },
+        {
+          "name": "Vox",
+          "feed": "https://www.vox.com/rss/index.xml"
+        },
+        {
+          "name": "Washington Examiner",
+          "feed": "https://www.washingtonexaminer.com/feed"
+        },
+        {
+          "name": "National Review",
+          "feed": "https://www.nationalreview.com/feed/"
+        },
+        {
+          "name": "PBS NewsHour",
+          "feed": "https://www.pbs.org/newshour/feeds/rss/headlines"
+        },
+        {
+          "name": "The Nation",
+          "feed": "https://www.thenation.com/feed/?post_type=article"
+        },
+        {
+          "name": "The American Conservative",
+          "feed": "https://www.theamericanconservative.com/feed/"
+        },
+        {
+          "name": "Jacobin",
+          "feed": "https://jacobin.com/feed"
+        },
+        {
+          "name": "Punchbowl News",
+          "feed": "https://punchbowl.news/feed/"
+        },
+        {
+          "name": "Washington Monthly",
+          "feed": "https://washingtonmonthly.com/feed/"
+        },
+        {
+          "name": "The Intercept",
+          "feed": "https://theintercept.com/feed/?rss"
+        },
+        {
+          "name": "The New Republic",
+          "feed": "https://newrepublic.com/rss.xml"
+        },
+        {
+          "name": "Silver Bulletin",
+          "feed": "https://www.natesilver.net/feed"
+        },
+        {
+          "name": "Slow Boring",
+          "feed": "https://www.slowboring.com/feed"
+        },
+        {
+          "name": "Letters from an American",
+          "feed": "https://heathercoxrichardson.substack.com/feed"
+        },
+        {
+          "name": "The Free Press",
+          "feed": "https://www.thefp.com/feed"
+        },
+        {
+          "name": "HuffPost Politics",
+          "feed": "https://www.huffpost.com/section/politics/feed"
+        },
+        {
+          "name": "Fox News Politics",
+          "feed": "https://moxie.foxnews.com/google-publisher/politics.xml"
+        },
+        {
+          "name": "New York Post",
+          "feed": "https://nypost.com/politics/feed/"
+        },
+        {
+          "name": "The Daily Wire",
+          "feed": "https://www.dailywire.com/feeds/rss.xml"
+        },
+        {
+          "name": "Common Dreams",
+          "feed": "https://www.commondreams.org/rss.xml"
+        },
+        {
+          "name": "The Washington Times",
+          "feed": "https://www.washingtontimes.com/rss/headlines/news/"
+        },
+        {
+          "name": "Breitbart",
+          "feed": "https://feeds.feedburner.com/breitbart"
+        },
+        {
+          "name": "The Federalist",
+          "feed": "https://thefederalist.com/feed/"
+        },
+        {
+          "name": "Washington Free Beacon",
+          "feed": "https://freebeacon.com/feed/"
+        },
+        {
+          "name": "The Daily Signal",
+          "feed": "https://www.dailysignal.com/feed/"
+        },
+        {
+          "name": "RedState",
+          "feed": "https://redstate.com/feed"
+        },
+        {
+          "name": "Hot Air",
+          "feed": "https://hotair.com/feed"
+        },
+        {
+          "name": "Commentary",
+          "feed": "https://www.commentary.org/feed/"
+        },
+        {
+          "name": "American Affairs",
+          "feed": "https://americanaffairsjournal.org/feed/"
+        }
+      ]
+    },
+    {
+      "section": "News",
+      "name": "World",
+      "sites": [
+        {
+          "name": "BBC World",
+          "feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+        },
+        {
+          "name": "NYT World",
+          "feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+        },
+        {
+          "name": "The Guardian World",
+          "feed": "https://www.theguardian.com/world/rss"
+        },
+        {
+          "name": "Al Jazeera",
+          "feed": "https://www.aljazeera.com/xml/rss/all.xml"
+        },
+        {
+          "name": "France 24",
+          "feed": "https://www.france24.com/en/rss"
+        },
+        {
+          "name": "Sky News World",
+          "feed": "https://feeds.skynews.com/feeds/rss/world.xml"
+        },
+        {
+          "name": "The Independent",
+          "feed": "https://www.independent.co.uk/news/world/rss"
+        },
+        {
+          "name": "The Diplomat",
+          "feed": "https://thediplomat.com/feed/"
+        },
+        {
+          "name": "Foreign Policy",
+          "feed": "https://foreignpolicy.com/feed/"
+        },
+        {
+          "name": "Foreign Affairs",
+          "feed": "https://www.foreignaffairs.com/rss.xml"
+        },
+        {
+          "name": "Rest of World",
+          "feed": "https://restofworld.org/feed/latest"
+        },
+        {
+          "name": "Bellingcat",
+          "feed": "https://www.bellingcat.com/feed/"
+        },
+        {
+          "name": "Deutsche Welle",
+          "feed": "https://rss.dw.com/rdf/rss-en-world"
+        }
+      ]
+    },
+    {
+      "section": "News",
+      "name": "Business",
+      "sites": [
+        {
+          "name": "MarketWatch",
+          "feed": "https://feeds.content.dowjones.io/public/rss/mw_topstories"
+        },
+        {
+          "name": "Fortune",
+          "feed": "https://fortune.com/feed/"
+        },
+        {
+          "name": "Forbes",
+          "feed": "https://www.forbes.com/business/feed/"
+        },
+        {
+          "name": "Business Insider",
+          "feed": "https://www.businessinsider.com/rss"
+        },
+        {
+          "name": "NYT Business",
+          "feed": "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml"
+        },
+        {
+          "name": "Financial Times",
+          "feed": "https://www.ft.com/rss/home"
+        },
+        {
+          "name": "The Economist Finance",
+          "feed": "https://www.economist.com/finance-and-economics/rss.xml"
+        },
+        {
+          "name": "Bloomberg Markets",
+          "feed": "https://feeds.bloomberg.com/markets/news.rss"
+        },
+        {
+          "name": "WSJ Business",
+          "feed": "https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness"
+        },
+        {
+          "name": "Quartz",
+          "feed": "https://qz.com/rss"
+        },
+        {
+          "name": "Fast Company",
+          "feed": "https://www.fastcompany.com/latest/rss"
+        },
+        {
+          "name": "Inc.",
+          "feed": "https://www.inc.com/rss/"
+        },
+        {
+          "name": "Entrepreneur",
+          "feed": "https://www.entrepreneur.com/latest.rss"
+        },
+        {
+          "name": "NPR Planet Money",
+          "feed": "https://feeds.npr.org/93559255/rss.xml"
+        },
+        {
+          "name": "Marginal Revolution",
+          "feed": "https://marginalrevolution.com/feed"
+        },
+        {
+          "name": "A Wealth of Common Sense",
+          "feed": "https://awealthofcommonsense.com/feed/"
+        },
+        {
+          "name": "Noahpinion",
+          "feed": "https://www.noahpinion.blog/feed"
+        },
+        {
+          "name": "Skift",
+          "feed": "https://skift.com/feed/"
+        },
+        {
+          "name": "Modern Retail",
+          "feed": "https://www.modernretail.co/feed/"
+        }
+      ]
+    },
+    {
+      "section": "News",
+      "name": "Law and justice",
+      "sites": [
+        {
+          "name": "SCOTUSblog",
+          "feed": "https://www.scotusblog.com/feed/"
+        },
+        {
+          "name": "Lawfare",
+          "feed": "https://www.lawfaremedia.org/feeds/articles"
+        },
+        {
+          "name": "Above the Law",
+          "feed": "https://abovethelaw.com/feed/"
+        },
+        {
+          "name": "The Marshall Project",
+          "feed": "https://www.themarshallproject.org/rss/recent.rss"
+        },
+        {
+          "name": "Volokh Conspiracy",
+          "feed": "https://reason.com/volokh/feed/"
+        },
+        {
+          "name": "Balls and Strikes",
+          "feed": "https://ballsandstrikes.org/feed/"
+        },
+        {
+          "name": "Law and Crime",
+          "feed": "https://lawandcrime.com/feed/"
+        },
+        {
+          "name": "Just Security",
+          "feed": "https://www.justsecurity.org/feed/"
+        }
+      ]
+    },
+    {
+      "section": "News",
+      "name": "Defense",
+      "sites": [
+        {
+          "name": "The War Zone",
+          "feed": "https://www.twz.com/feed"
+        },
+        {
+          "name": "Defense One",
+          "feed": "https://www.defenseone.com/rss/all/"
+        },
+        {
+          "name": "Breaking Defense",
+          "feed": "https://breakingdefense.com/feed/"
+        },
+        {
+          "name": "War on the Rocks",
+          "feed": "https://warontherocks.com/feed/"
+        },
+        {
+          "name": "Task & Purpose",
+          "feed": "https://taskandpurpose.com/feed/"
+        },
+        {
+          "name": "Defense News",
+          "feed": "https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml"
+        },
+        {
+          "name": "Military Times",
+          "feed": "https://www.militarytimes.com/arc/outboundfeeds/rss/?outputType=xml"
+        },
+        {
+          "name": "USNI News",
+          "feed": "https://news.usni.org/feed"
+        },
+        {
+          "name": "Naval News",
+          "feed": "https://www.navalnews.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "News",
+      "name": "Media and marketing",
+      "sites": [
+        {
+          "name": "Nieman Lab",
+          "feed": "https://www.niemanlab.org/feed/"
+        },
+        {
+          "name": "Poynter",
+          "feed": "https://www.poynter.org/feed/"
+        },
+        {
+          "name": "Columbia Journalism Review",
+          "feed": "https://www.cjr.org/feed"
+        },
+        {
+          "name": "Digiday",
+          "feed": "https://digiday.com/feed/"
+        },
+        {
+          "name": "Adweek",
+          "feed": "https://www.adweek.com/feed/"
+        },
+        {
+          "name": "Press Gazette",
+          "feed": "https://pressgazette.co.uk/feed/"
+        },
+        {
+          "name": "Mediaite",
+          "feed": "https://www.mediaite.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "News",
+      "name": "Good news",
+      "sites": [
+        {
+          "name": "Good News Network",
+          "feed": "https://www.goodnewsnetwork.org/feed/"
+        },
+        {
+          "name": "Reasons to be Cheerful",
+          "feed": "https://reasonstobecheerful.world/feed/"
+        },
+        {
+          "name": "Good Good Good",
+          "feed": "https://www.goodgoodgood.co/articles/rss.xml"
+        },
+        {
+          "name": "Upworthy",
+          "feed": "https://www.upworthy.com/feeds/feed.rss"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "UK",
+      "sites": [
+        {
+          "name": "BBC UK",
+          "feed": "https://feeds.bbci.co.uk/news/uk/rss.xml"
+        },
+        {
+          "name": "The Independent UK",
+          "feed": "https://www.independent.co.uk/news/uk/rss"
+        },
+        {
+          "name": "Sky News UK",
+          "feed": "https://feeds.skynews.com/feeds/rss/uk.xml"
+        },
+        {
+          "name": "Evening Standard",
+          "feed": "https://www.standard.co.uk/rss"
+        },
+        {
+          "name": "The Telegraph",
+          "feed": "https://www.telegraph.co.uk/rss.xml"
+        },
+        {
+          "name": "Metro",
+          "feed": "https://metro.co.uk/feed/"
+        },
+        {
+          "name": "New Statesman",
+          "feed": "https://www.newstatesman.com/feed"
+        },
+        {
+          "name": "Londonist",
+          "feed": "https://londonist.com/feed"
+        },
+        {
+          "name": "Manchester Evening News",
+          "feed": "https://www.manchestereveningnews.co.uk/?service=rss"
+        },
+        {
+          "name": "The Scotsman",
+          "feed": "https://www.scotsman.com/rss"
+        },
+        {
+          "name": "Private Eye",
+          "feed": "https://www.private-eye.co.uk/rss/rss.php"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "Europe",
+      "sites": [
+        {
+          "name": "Politico Europe",
+          "feed": "https://www.politico.eu/feed/"
+        },
+        {
+          "name": "Der Spiegel International",
+          "feed": "https://www.spiegel.de/international/index.rss"
+        },
+        {
+          "name": "Kyiv Independent",
+          "feed": "https://kyivindependent.com/news-archive/rss/"
+        },
+        {
+          "name": "Euronews",
+          "feed": "https://www.euronews.com/rss"
+        },
+        {
+          "name": "Euractiv",
+          "feed": "https://www.euractiv.com/feed/"
+        },
+        {
+          "name": "RFI English",
+          "feed": "https://www.rfi.fr/en/rss"
+        },
+        {
+          "name": "The Irish Times",
+          "feed": "https://www.irishtimes.com/arc/outboundfeeds/rss/?outputType=xml"
+        },
+        {
+          "name": "RTE",
+          "feed": "https://www.rte.ie/feeds/rss/?index=/news/"
+        },
+        {
+          "name": "TheJournal.ie",
+          "feed": "https://www.thejournal.ie/feed/"
+        },
+        {
+          "name": "Notes from Poland",
+          "feed": "https://notesfrompoland.com/feed/"
+        },
+        {
+          "name": "Meduza",
+          "feed": "https://meduza.io/rss/en/all"
+        },
+        {
+          "name": "Balkan Insight",
+          "feed": "https://balkaninsight.com/feed/"
+        },
+        {
+          "name": "El Pais English",
+          "feed": "https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada"
+        },
+        {
+          "name": "Dutch News",
+          "feed": "https://www.dutchnews.nl/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "Canada",
+      "sites": [
+        {
+          "name": "Global News",
+          "feed": "https://globalnews.ca/feed/"
+        },
+        {
+          "name": "The Globe and Mail",
+          "feed": "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/"
+        },
+        {
+          "name": "The Tyee",
+          "feed": "https://thetyee.ca/rss2.xml"
+        },
+        {
+          "name": "The Walrus",
+          "feed": "https://thewalrus.ca/feed/"
+        },
+        {
+          "name": "The Narwhal",
+          "feed": "https://thenarwhal.ca/feed/"
+        },
+        {
+          "name": "BlogTO",
+          "feed": "https://feeds.feedburner.com/blogto"
+        },
+        {
+          "name": "Daily Hive",
+          "feed": "https://dailyhive.com/feed"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "Australia and New Zealand",
+      "sites": [
+        {
+          "name": "ABC News Australia world",
+          "feed": "https://www.abc.net.au/news/feed/51120/rss.xml"
+        },
+        {
+          "name": "ABC News Australia",
+          "feed": "https://www.abc.net.au/news/feed/2942460/rss.xml"
+        },
+        {
+          "name": "Sydney Morning Herald",
+          "feed": "https://www.smh.com.au/rss/feed.xml"
+        },
+        {
+          "name": "The Age",
+          "feed": "https://www.theage.com.au/rss/feed.xml"
+        },
+        {
+          "name": "Crikey",
+          "feed": "https://www.crikey.com.au/feed/"
+        },
+        {
+          "name": "RNZ",
+          "feed": "https://www.rnz.co.nz/rss/national.xml"
+        },
+        {
+          "name": "The Conversation AU",
+          "feed": "https://theconversation.com/au/articles.atom"
+        },
+        {
+          "name": "Stuff",
+          "feed": "https://www.stuff.co.nz/rss"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "India",
+      "sites": [
+        {
+          "name": "The Hindu",
+          "feed": "https://www.thehindu.com/news/international/feeder/default.rss"
+        },
+        {
+          "name": "Times of India",
+          "feed": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms"
+        },
+        {
+          "name": "The Indian Express",
+          "feed": "https://indianexpress.com/feed/"
+        },
+        {
+          "name": "The Hindu National",
+          "feed": "https://www.thehindu.com/news/national/feeder/default.rss"
+        },
+        {
+          "name": "Hindustan Times",
+          "feed": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml"
+        },
+        {
+          "name": "NDTV",
+          "feed": "https://feeds.feedburner.com/ndtvnews-top-stories"
+        },
+        {
+          "name": "Mint",
+          "feed": "https://www.livemint.com/rss/news"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "Asia",
+      "sites": [
+        {
+          "name": "South China Morning Post",
+          "feed": "https://www.scmp.com/rss/91/feed"
+        },
+        {
+          "name": "Japan Times",
+          "feed": "https://www.japantimes.co.jp/feed/"
+        },
+        {
+          "name": "Channel NewsAsia",
+          "feed": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml"
+        },
+        {
+          "name": "Straits Times Asia",
+          "feed": "https://www.straitstimes.com/news/asia/rss.xml"
+        },
+        {
+          "name": "Bangkok Post",
+          "feed": "https://www.bangkokpost.com/rss/data/topstories.xml"
+        },
+        {
+          "name": "Rappler",
+          "feed": "https://www.rappler.com/feed/"
+        },
+        {
+          "name": "Korea Herald",
+          "feed": "https://www.koreaherald.com/rss/newsAll"
+        },
+        {
+          "name": "Yonhap",
+          "feed": "https://en.yna.co.kr/RSS/news.xml"
+        },
+        {
+          "name": "Japan Today",
+          "feed": "https://japantoday.com/feed"
+        },
+        {
+          "name": "Sixth Tone",
+          "feed": "https://www.sixthtone.com/rss/index.xml"
+        },
+        {
+          "name": "Taipei Times",
+          "feed": "https://www.taipeitimes.com/xml/index.rss"
+        },
+        {
+          "name": "Dawn",
+          "feed": "https://www.dawn.com/feeds/home"
+        },
+        {
+          "name": "Nikkei Asia",
+          "feed": "https://asia.nikkei.com/rss/feed/nar"
+        },
+        {
+          "name": "Tokyo Weekender",
+          "feed": "https://www.tokyoweekender.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "Africa and Middle East",
+      "sites": [
+        {
+          "name": "Times of Israel",
+          "feed": "https://www.timesofisrael.com/feed/"
+        },
+        {
+          "name": "Middle East Eye",
+          "feed": "https://www.middleeasteye.net/rss"
+        },
+        {
+          "name": "AllAfrica",
+          "feed": "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf"
+        },
+        {
+          "name": "Daily Maverick",
+          "feed": "https://www.dailymaverick.co.za/dmrss/"
+        },
+        {
+          "name": "The Africa Report",
+          "feed": "https://www.theafricareport.com/feed/"
+        },
+        {
+          "name": "Premium Times",
+          "feed": "https://www.premiumtimesng.com/feed"
+        },
+        {
+          "name": "Punch Nigeria",
+          "feed": "https://punchng.com/feed/"
+        },
+        {
+          "name": "BBC Africa",
+          "feed": "https://feeds.bbci.co.uk/news/world/africa/rss.xml"
+        },
+        {
+          "name": "Africa Is a Country",
+          "feed": "https://africasacountry.com/feed"
+        },
+        {
+          "name": "Al-Monitor",
+          "feed": "https://www.al-monitor.com/rss"
+        },
+        {
+          "name": "Haaretz",
+          "feed": "https://www.haaretz.com/srv/haaretz-latest-headlines"
+        },
+        {
+          "name": "Arab News",
+          "feed": "https://www.arabnews.com/rss.xml"
+        },
+        {
+          "name": "+972 Magazine",
+          "feed": "https://www.972mag.com/feed/"
+        },
+        {
+          "name": "Jerusalem Post",
+          "feed": "https://www.jpost.com/rss/rssfeedsfrontpage.aspx"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "Latin America",
+      "sites": [
+        {
+          "name": "Mercopress",
+          "feed": "https://en.mercopress.com/rss/"
+        },
+        {
+          "name": "Buenos Aires Times",
+          "feed": "https://www.batimes.com.ar/feed"
+        },
+        {
+          "name": "Mexico News Daily",
+          "feed": "https://mexiconewsdaily.com/feed/"
+        },
+        {
+          "name": "Tico Times",
+          "feed": "https://ticotimes.net/feed"
+        },
+        {
+          "name": "InSight Crime",
+          "feed": "https://insightcrime.org/feed/"
+        },
+        {
+          "name": "The Rio Times",
+          "feed": "https://www.riotimesonline.com/feed/"
+        },
+        {
+          "name": "BBC Latin America",
+          "feed": "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "New York",
+      "sites": [
+        {
+          "name": "Gothamist",
+          "feed": "https://gothamist.com/feed"
+        },
+        {
+          "name": "The City",
+          "feed": "https://www.thecity.nyc/feed/"
+        },
+        {
+          "name": "NYT New York",
+          "feed": "https://rss.nytimes.com/services/xml/rss/nyt/NYRegion.xml"
+        },
+        {
+          "name": "amNewYork",
+          "feed": "https://www.amny.com/feed/"
+        },
+        {
+          "name": "West Side Rag",
+          "feed": "https://www.westsiderag.com/feed"
+        },
+        {
+          "name": "Brooklyn Paper",
+          "feed": "https://www.brooklynpaper.com/feed/"
+        },
+        {
+          "name": "Brownstoner",
+          "feed": "https://www.brownstoner.com/feed/"
+        },
+        {
+          "name": "EV Grieve",
+          "feed": "https://evgrieve.com/feeds/posts/default"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "California",
+      "sites": [
+        {
+          "name": "LAist",
+          "feed": "https://laist.com/index.rss"
+        },
+        {
+          "name": "LA Times California",
+          "feed": "https://www.latimes.com/california/rss2.0.xml"
+        },
+        {
+          "name": "The San Francisco Standard",
+          "feed": "https://sfstandard.com/feed/"
+        },
+        {
+          "name": "CalMatters",
+          "feed": "https://calmatters.org/feed/"
+        },
+        {
+          "name": "KQED",
+          "feed": "https://ww2.kqed.org/news/feed/"
+        },
+        {
+          "name": "Berkeleyside",
+          "feed": "https://www.berkeleyside.org/feed"
+        },
+        {
+          "name": "Mission Local",
+          "feed": "https://missionlocal.org/feed/"
+        },
+        {
+          "name": "Voice of San Diego",
+          "feed": "https://voiceofsandiego.org/feed/"
+        },
+        {
+          "name": "SFist",
+          "feed": "https://sfist.com/rss/"
+        }
+      ]
+    },
+    {
+      "section": "Places",
+      "name": "US cities and states",
+      "sites": [
+        {
+          "name": "Block Club Chicago",
+          "feed": "https://blockclubchicago.org/feed/"
+        },
+        {
+          "name": "Chicago Sun-Times",
+          "feed": "https://chicago.suntimes.com/rss/index.xml"
+        },
+        {
+          "name": "The Texas Tribune",
+          "feed": "https://feeds.texastribune.org/feeds/main/"
+        },
+        {
+          "name": "Seattle Times",
+          "feed": "https://www.seattletimes.com/feed/"
+        },
+        {
+          "name": "The Stranger",
+          "feed": "https://www.thestranger.com/feed"
+        },
+        {
+          "name": "Denverite",
+          "feed": "https://denverite.com/feed/"
+        },
+        {
+          "name": "The Boston Globe",
+          "feed": "https://www.bostonglobe.com/arc/outboundfeeds/rss/?outputType=xml"
+        },
+        {
+          "name": "Boston.com",
+          "feed": "https://www.boston.com/feed/"
+        },
+        {
+          "name": "Washingtonian",
+          "feed": "https://www.washingtonian.com/feed/"
+        },
+        {
+          "name": "The 51st",
+          "feed": "https://51st.news/rss/"
+        },
+        {
+          "name": "MinnPost",
+          "feed": "https://www.minnpost.com/feed/"
+        },
+        {
+          "name": "Willamette Week",
+          "feed": "https://www.wweek.com/arc/outboundfeeds/rss/?outputType=xml"
+        },
+        {
+          "name": "Mississippi Today",
+          "feed": "https://mississippitoday.org/feed/"
+        },
+        {
+          "name": "Miami New Times",
+          "feed": "https://www.miaminewtimes.com/feed/"
+        },
+        {
+          "name": "Nevada Independent",
+          "feed": "https://thenevadaindependent.com/feed"
+        },
+        {
+          "name": "Billy Penn",
+          "feed": "https://billypenn.com/feed/"
+        },
+        {
+          "name": "Honolulu Civil Beat",
+          "feed": "https://www.civilbeat.org/feed/"
+        },
+        {
+          "name": "VTDigger",
+          "feed": "https://vtdigger.org/feed/"
+        },
+        {
+          "name": "Bridge Michigan",
+          "feed": "https://www.bridgemi.com/rss.xml"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Tech",
+      "sites": [
+        {
+          "name": "404 Media",
+          "feed": "https://www.404media.co/rss/"
+        },
+        {
+          "name": "TechCrunch",
+          "feed": "https://techcrunch.com/feed/"
+        },
+        {
+          "name": "The Verge",
+          "feed": "https://www.theverge.com/rss/index.xml"
+        },
+        {
+          "name": "Ars Technica",
+          "feed": "https://feeds.arstechnica.com/arstechnica/index"
+        },
+        {
+          "name": "Wired",
+          "feed": "https://www.wired.com/feed/rss"
+        },
+        {
+          "name": "Engadget",
+          "feed": "https://www.engadget.com/rss.xml"
+        },
+        {
+          "name": "Gizmodo",
+          "feed": "https://gizmodo.com/rss"
+        },
+        {
+          "name": "CNET",
+          "feed": "https://www.cnet.com/rss/news/"
+        },
+        {
+          "name": "ZDNET",
+          "feed": "https://www.zdnet.com/news/rss.xml"
+        },
+        {
+          "name": "Techdirt",
+          "feed": "https://www.techdirt.com/feed/"
+        },
+        {
+          "name": "Techmeme",
+          "feed": "https://www.techmeme.com/feed.xml"
+        },
+        {
+          "name": "Platformer",
+          "feed": "https://www.platformer.news/rss/"
+        },
+        {
+          "name": "The Information",
+          "feed": "https://www.theinformation.com/feed"
+        },
+        {
+          "name": "Stratechery",
+          "feed": "https://stratechery.com/feed/"
+        },
+        {
+          "name": "IEEE Spectrum",
+          "feed": "https://spectrum.ieee.org/feeds/feed.rss"
+        },
+        {
+          "name": "Tom's Hardware",
+          "feed": "https://www.tomshardware.com/feeds/all"
+        },
+        {
+          "name": "ServeTheHome",
+          "feed": "https://www.servethehome.com/feed/"
+        },
+        {
+          "name": "iFixit News",
+          "feed": "https://www.ifixit.com/News/rss"
+        },
+        {
+          "name": "EFF Deeplinks",
+          "feed": "https://www.eff.org/rss/updates.xml"
+        },
+        {
+          "name": "Pixel Envy",
+          "feed": "https://pxlnv.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Developer",
+      "sites": [
+        {
+          "name": "Hacker News",
+          "feed": "https://news.ycombinator.com/rss"
+        },
+        {
+          "name": "Lobsters",
+          "feed": "https://lobste.rs/rss"
+        },
+        {
+          "name": "The Register",
+          "feed": "https://www.theregister.com/headlines.atom"
+        },
+        {
+          "name": "Slashdot",
+          "feed": "https://rss.slashdot.org/Slashdot/slashdotMain"
+        },
+        {
+          "name": "Simon Willison",
+          "feed": "https://simonwillison.net/atom/everything/"
+        },
+        {
+          "name": "Hackaday",
+          "feed": "https://hackaday.com/blog/feed/"
+        },
+        {
+          "name": "Daring Fireball",
+          "feed": "https://daringfireball.net/feeds/main"
+        },
+        {
+          "name": "The Old New Thing",
+          "feed": "https://devblogs.microsoft.com/oldnewthing/feed"
+        },
+        {
+          "name": "Computer Things",
+          "feed": "https://buttondown.com/hillelwayne/rss"
+        },
+        {
+          "name": "LWN",
+          "feed": "https://lwn.net/headlines/rss"
+        },
+        {
+          "name": "Stack Overflow Blog",
+          "feed": "https://stackoverflow.blog/feed/"
+        },
+        {
+          "name": "GitHub Blog",
+          "feed": "https://github.blog/feed/"
+        },
+        {
+          "name": "The Daily WTF",
+          "feed": "https://syndication.thedailywtf.com/TheDailyWtf"
+        },
+        {
+          "name": "The Pragmatic Engineer",
+          "feed": "https://newsletter.pragmaticengineer.com/feed"
+        },
+        {
+          "name": "Dev.to",
+          "feed": "https://dev.to/feed"
+        },
+        {
+          "name": "InfoQ",
+          "feed": "https://feed.infoq.com/"
+        },
+        {
+          "name": "CSS-Tricks",
+          "feed": "https://css-tricks.com/feed/"
+        },
+        {
+          "name": "Smashing Magazine",
+          "feed": "https://www.smashingmagazine.com/feed/"
+        },
+        {
+          "name": "Martin Fowler",
+          "feed": "https://martinfowler.com/feed.atom"
+        },
+        {
+          "name": "Microsoft DevBlogs",
+          "feed": "https://devblogs.microsoft.com/landing"
+        },
+        {
+          "name": "Cloudflare Blog",
+          "feed": "https://blog.cloudflare.com/rss/"
+        },
+        {
+          "name": "Netflix Tech Blog",
+          "feed": "https://netflixtechblog.com/feed"
+        },
+        {
+          "name": "Phoronix",
+          "feed": "https://www.phoronix.com/rss.php"
+        },
+        {
+          "name": "OMG Ubuntu",
+          "feed": "https://www.omgubuntu.co.uk/feed"
+        },
+        {
+          "name": "Eli Bendersky",
+          "feed": "https://eli.thegreenplace.net/feeds/all.atom.xml"
+        },
+        {
+          "name": "Xe Iaso",
+          "feed": "https://xeiaso.net/blog.rss"
+        },
+        {
+          "name": "Rust Blog",
+          "feed": "https://blog.rust-lang.org/feed.xml"
+        },
+        {
+          "name": "Go Blog",
+          "feed": "https://go.dev/blog/feed.atom"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "AI",
+      "sites": [
+        {
+          "name": "OpenAI",
+          "feed": "https://openai.com/news/rss.xml"
+        },
+        {
+          "name": "Google DeepMind",
+          "feed": "https://deepmind.google/blog/rss.xml"
+        },
+        {
+          "name": "Hugging Face",
+          "feed": "https://huggingface.co/blog/feed.xml"
+        },
+        {
+          "name": "Import AI",
+          "feed": "https://importai.substack.com/feed"
+        },
+        {
+          "name": "One Useful Thing",
+          "feed": "https://www.oneusefulthing.org/feed"
+        },
+        {
+          "name": "Interconnects",
+          "feed": "https://www.interconnects.ai/feed"
+        },
+        {
+          "name": "Latent Space",
+          "feed": "https://www.latent.space/feed"
+        },
+        {
+          "name": "AI Snake Oil",
+          "feed": "https://www.normaltech.ai/feed"
+        },
+        {
+          "name": "Understanding AI",
+          "feed": "https://www.understandingai.org/feed"
+        },
+        {
+          "name": "Gary Marcus",
+          "feed": "https://garymarcus.substack.com/feed"
+        },
+        {
+          "name": "MIT AI News",
+          "feed": "https://news.mit.edu/rss/topic/artificial-intelligence2"
+        },
+        {
+          "name": "Don't Worry About the Vase",
+          "feed": "https://thezvi.substack.com/feed"
+        },
+        {
+          "name": "TechCrunch AI",
+          "feed": "https://techcrunch.com/category/artificial-intelligence/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Apple and Android",
+      "sites": [
+        {
+          "name": "MacRumors",
+          "feed": "https://feeds.macrumors.com/MacRumors-All"
+        },
+        {
+          "name": "9to5Mac",
+          "feed": "https://9to5mac.com/feed/"
+        },
+        {
+          "name": "AppleInsider",
+          "feed": "https://appleinsider.com/rss/news/"
+        },
+        {
+          "name": "Six Colors",
+          "feed": "https://sixcolors.com/feed/"
+        },
+        {
+          "name": "MacStories",
+          "feed": "https://www.macstories.net/feed/"
+        },
+        {
+          "name": "Android Police",
+          "feed": "https://www.androidpolice.com/feed/"
+        },
+        {
+          "name": "Android Authority",
+          "feed": "https://www.androidauthority.com/feed/"
+        },
+        {
+          "name": "9to5Google",
+          "feed": "https://9to5google.com/feed/"
+        },
+        {
+          "name": "Michael Tsai",
+          "feed": "https://mjtsai.com/blog/feed/"
+        },
+        {
+          "name": "GSMArena",
+          "feed": "https://www.gsmarena.com/rss-news-reviews.php3"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Security",
+      "sites": [
+        {
+          "name": "Krebs on Security",
+          "feed": "https://krebsonsecurity.com/feed/"
+        },
+        {
+          "name": "Schneier",
+          "feed": "https://www.schneier.com/feed/atom/"
+        },
+        {
+          "name": "Bleeping Computer",
+          "feed": "https://www.bleepingcomputer.com/feed/"
+        },
+        {
+          "name": "The Hacker News",
+          "feed": "https://feeds.feedburner.com/TheHackersNews"
+        },
+        {
+          "name": "Dark Reading",
+          "feed": "https://www.darkreading.com/rss.xml"
+        },
+        {
+          "name": "SecurityWeek",
+          "feed": "https://www.securityweek.com/feed/"
+        },
+        {
+          "name": "The Record",
+          "feed": "https://therecord.media/feed"
+        },
+        {
+          "name": "Troy Hunt",
+          "feed": "https://www.troyhunt.com/rss/"
+        },
+        {
+          "name": "Risky Biz News",
+          "feed": "https://news.risky.biz/rss/"
+        },
+        {
+          "name": "Google Project Zero",
+          "feed": "https://googleprojectzero.blogspot.com/feeds/posts/default"
+        },
+        {
+          "name": "SANS ISC",
+          "feed": "https://isc.sans.edu/rssfeed.xml"
+        },
+        {
+          "name": "CyberScoop",
+          "feed": "https://cyberscoop.com/feed/"
+        },
+        {
+          "name": "Graham Cluley",
+          "feed": "https://grahamcluley.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Crypto",
+      "sites": [
+        {
+          "name": "Decrypt",
+          "feed": "https://decrypt.co/feed"
+        },
+        {
+          "name": "The Block",
+          "feed": "https://www.theblock.co/rss.xml"
+        },
+        {
+          "name": "Cointelegraph",
+          "feed": "https://cointelegraph.com/rss"
+        },
+        {
+          "name": "Web3 Is Going Great",
+          "feed": "https://www.web3isgoinggreat.com/feed.xml"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Science",
+      "sites": [
+        {
+          "name": "Quanta",
+          "feed": "https://www.quantamagazine.org/feed/"
+        },
+        {
+          "name": "Nautilus",
+          "feed": "https://nautil.us/feed/"
+        },
+        {
+          "name": "Live Science",
+          "feed": "https://www.livescience.com/feeds/all"
+        },
+        {
+          "name": "MIT Tech Review",
+          "feed": "https://www.technologyreview.com/feed/"
+        },
+        {
+          "name": "ScienceDaily",
+          "feed": "https://www.sciencedaily.com/rss/all.xml"
+        },
+        {
+          "name": "Phys.org",
+          "feed": "https://phys.org/rss-feed/"
+        },
+        {
+          "name": "Scientific American",
+          "feed": "http://rss.sciam.com/ScientificAmerican-Global"
+        },
+        {
+          "name": "Nature",
+          "feed": "https://www.nature.com/nature.rss"
+        },
+        {
+          "name": "Science Magazine",
+          "feed": "https://www.science.org/rss/news_current.xml"
+        },
+        {
+          "name": "Science News",
+          "feed": "https://www.sciencenews.org/feed"
+        },
+        {
+          "name": "Popular Science",
+          "feed": "https://www.popsci.com/feed/"
+        },
+        {
+          "name": "Smithsonian",
+          "feed": "https://www.smithsonianmag.com/rss/latest_articles/"
+        },
+        {
+          "name": "Undark",
+          "feed": "https://undark.org/feed/"
+        },
+        {
+          "name": "Big Think",
+          "feed": "https://bigthink.com/feed/"
+        },
+        {
+          "name": "Ars Technica Science",
+          "feed": "https://feeds.arstechnica.com/arstechnica/science"
+        },
+        {
+          "name": "Discover",
+          "feed": "https://www.discovermagazine.com/rss/all"
+        },
+        {
+          "name": "Knowable",
+          "feed": "https://knowablemagazine.org/rss"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Space",
+      "sites": [
+        {
+          "name": "NASA",
+          "feed": "https://www.nasa.gov/news-release/feed/"
+        },
+        {
+          "name": "Space.com",
+          "feed": "https://www.space.com/feeds/all"
+        },
+        {
+          "name": "SpaceNews",
+          "feed": "https://spacenews.com/feed/"
+        },
+        {
+          "name": "NASASpaceflight",
+          "feed": "https://www.nasaspaceflight.com/feed/"
+        },
+        {
+          "name": "Universe Today",
+          "feed": "https://www.universetoday.com/feed"
+        },
+        {
+          "name": "Sky & Telescope",
+          "feed": "https://skyandtelescope.org/astronomy-news/feed/"
+        },
+        {
+          "name": "Spaceflight Now",
+          "feed": "https://spaceflightnow.com/feed/"
+        },
+        {
+          "name": "Planetary Society",
+          "feed": "https://www.planetary.org/rss/articles"
+        },
+        {
+          "name": "Centauri Dreams",
+          "feed": "https://www.centauri-dreams.org/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Climate and environment",
+      "sites": [
+        {
+          "name": "Grist",
+          "feed": "https://grist.org/feed/"
+        },
+        {
+          "name": "Inside Climate News",
+          "feed": "https://insideclimatenews.org/feed/"
+        },
+        {
+          "name": "Carbon Brief",
+          "feed": "https://www.carbonbrief.org/feed/"
+        },
+        {
+          "name": "Yale E360",
+          "feed": "https://e360.yale.edu/feed.xml"
+        },
+        {
+          "name": "Canary Media",
+          "feed": "https://www.canarymedia.com/rss.rss"
+        },
+        {
+          "name": "Heatmap",
+          "feed": "https://heatmap.news/feeds/feed.rss"
+        },
+        {
+          "name": "CleanTechnica",
+          "feed": "https://cleantechnica.com/feed/"
+        },
+        {
+          "name": "Mongabay",
+          "feed": "https://news.mongabay.com/feed/"
+        },
+        {
+          "name": "Electrek",
+          "feed": "https://electrek.co/feed/"
+        },
+        {
+          "name": "Audubon",
+          "feed": "https://www.audubon.org/rss.xml"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Health",
+      "sites": [
+        {
+          "name": "STAT",
+          "feed": "https://www.statnews.com/feed/"
+        },
+        {
+          "name": "KFF Health News",
+          "feed": "https://kffhealthnews.org/feed/"
+        },
+        {
+          "name": "NPR Health",
+          "feed": "https://feeds.npr.org/1128/rss.xml"
+        },
+        {
+          "name": "NYT Well",
+          "feed": "https://rss.nytimes.com/services/xml/rss/nyt/Well.xml"
+        },
+        {
+          "name": "Medical Xpress",
+          "feed": "https://medicalxpress.com/rss-feed/"
+        },
+        {
+          "name": "Healthline",
+          "feed": "https://www.healthline.com/rss/health-news"
+        },
+        {
+          "name": "Women's Health",
+          "feed": "https://www.womenshealthmag.com/rss/all.xml/"
+        },
+        {
+          "name": "Men's Health",
+          "feed": "https://www.menshealth.com/rss/all.xml/"
+        },
+        {
+          "name": "Science-Based Medicine",
+          "feed": "https://sciencebasedmedicine.org/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Tech and science",
+      "name": "Data and maps",
+      "sites": [
+        {
+          "name": "FlowingData",
+          "feed": "https://flowingdata.com/feed"
+        },
+        {
+          "name": "Our World in Data",
+          "feed": "https://ourworldindata.org/atom.xml"
+        },
+        {
+          "name": "Maps Mania",
+          "feed": "https://googlemapsmania.blogspot.com/feeds/posts/default"
+        },
+        {
+          "name": "The Pudding",
+          "feed": "https://pudding.cool/feed/index.xml"
+        },
+        {
+          "name": "Visual Capitalist",
+          "feed": "https://www.visualcapitalist.com/feed/"
+        },
+        {
+          "name": "Pew Research",
+          "feed": "https://www.pewresearch.org/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Internet culture",
+      "sites": [
+        {
+          "name": "Kottke",
+          "feed": "https://feeds.kottke.org/main"
+        },
+        {
+          "name": "MetaFilter",
+          "feed": "https://rss.metafilter.com/metafilter.rss"
+        },
+        {
+          "name": "Neatorama",
+          "feed": "https://www.neatorama.com/feed/"
+        },
+        {
+          "name": "Laughing Squid",
+          "feed": "https://laughingsquid.com/feed/"
+        },
+        {
+          "name": "Open Culture",
+          "feed": "https://www.openculture.com/feed"
+        },
+        {
+          "name": "Waxy",
+          "feed": "https://waxy.org/feed/"
+        },
+        {
+          "name": "Mental Floss",
+          "feed": "https://www.mentalfloss.com/feed"
+        },
+        {
+          "name": "The Awesomer",
+          "feed": "https://theawesomer.com/feed/"
+        },
+        {
+          "name": "Pluralistic",
+          "feed": "https://pluralistic.net/feed/"
+        },
+        {
+          "name": "Boing Boing",
+          "feed": "https://boingboing.net/feed"
+        },
+        {
+          "name": "Know Your Meme",
+          "feed": "https://knowyourmeme.com/newsfeed.rss"
+        },
+        {
+          "name": "Garbage Day",
+          "feed": "https://www.garbageday.email/feed"
+        },
+        {
+          "name": "Futility Closet",
+          "feed": "https://www.futilitycloset.com/feed/"
+        },
+        {
+          "name": "Messy Nessy Chic",
+          "feed": "https://www.messynessychic.com/feed/"
+        },
+        {
+          "name": "Nag on the Lake",
+          "feed": "https://nagonthelake.blogspot.com/feeds/posts/default"
+        },
+        {
+          "name": "Geeks Are Sexy",
+          "feed": "https://www.geeksaresexy.net/feed/"
+        },
+        {
+          "name": "Swiss Miss",
+          "feed": "https://www.swiss-miss.com/feed"
+        },
+        {
+          "name": "The Marginalian",
+          "feed": "https://www.themarginalian.org/feed/"
+        },
+        {
+          "name": "Bored Panda",
+          "feed": "https://www.boredpanda.com/feed/"
+        },
+        {
+          "name": "The Daily Dot",
+          "feed": "https://www.dailydot.com/feed/"
+        },
+        {
+          "name": "Longreads",
+          "feed": "https://longreads.com/feed/"
+        },
+        {
+          "name": "Fark",
+          "feed": "https://www.fark.com/fark.rss"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Comics",
+      "sites": [
+        {
+          "name": "SMBC",
+          "feed": "https://www.smbc-comics.com/comic/rss"
+        },
+        {
+          "name": "Dinosaur Comics",
+          "feed": "https://www.qwantz.com/rssfeed.php"
+        },
+        {
+          "name": "Questionable Content",
+          "feed": "https://www.questionablecontent.net/QCRSS.xml"
+        },
+        {
+          "name": "Penny Arcade",
+          "feed": "https://www.penny-arcade.com/feed"
+        },
+        {
+          "name": "Cyanide & Happiness",
+          "feed": "https://explosm-1311.appspot.com/"
+        },
+        {
+          "name": "Existential Comics",
+          "feed": "https://existentialcomics.com/rss.xml"
+        },
+        {
+          "name": "Wondermark",
+          "feed": "https://wondermark.com/feed/"
+        },
+        {
+          "name": "War and Peas",
+          "feed": "https://warandpeas.com/feed/"
+        },
+        {
+          "name": "Work Chronicles",
+          "feed": "https://workchronicles.com/feed/"
+        },
+        {
+          "name": "xkcd",
+          "feed": "https://xkcd.com/rss.xml"
+        },
+        {
+          "name": "Girl Genius",
+          "feed": "https://www.girlgeniusonline.com/ggmain.rss"
+        },
+        {
+          "name": "Order of the Stick",
+          "feed": "https://www.giantitp.com/comics/oots.rss"
+        },
+        {
+          "name": "Buttersafe",
+          "feed": "https://www.buttersafe.com/feed/"
+        },
+        {
+          "name": "Toothpaste for Dinner",
+          "feed": "https://toothpastefordinner.com/rss/rss.php"
+        },
+        {
+          "name": "Wumo",
+          "feed": "https://wumo.com/wumo?view=rss"
+        },
+        {
+          "name": "Gunnerkrigg Court",
+          "feed": "https://www.gunnerkrigg.com/rss.xml"
+        },
+        {
+          "name": "Savage Chickens",
+          "feed": "https://www.savagechickens.com/feed"
+        },
+        {
+          "name": "Perry Bible Fellowship",
+          "feed": "https://pbfcomics.com/feed/"
+        },
+        {
+          "name": "Garfield Minus Garfield",
+          "feed": "https://garfieldminusgarfield.net/rss"
+        },
+        {
+          "name": "The Comics Journal",
+          "feed": "https://www.tcj.com/feed/"
+        },
+        {
+          "name": "Wrong Hands",
+          "feed": "https://wronghands1.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Humor",
+      "sites": [
+        {
+          "name": "Not Always Right",
+          "feed": "https://notalwaysright.com/feed/"
+        },
+        {
+          "name": "The Onion",
+          "feed": "https://theonion.com/feed/"
+        },
+        {
+          "name": "The Babylon Bee",
+          "feed": "https://babylonbee.com/feed"
+        },
+        {
+          "name": "Reductress",
+          "feed": "https://reductress.com/feed/"
+        },
+        {
+          "name": "The Hard Times",
+          "feed": "https://thehardtimes.net/feed/"
+        },
+        {
+          "name": "The Daily Mash",
+          "feed": "https://www.thedailymash.co.uk/feed"
+        },
+        {
+          "name": "The Borowitz Report",
+          "feed": "https://www.borowitzreport.com/feed"
+        },
+        {
+          "name": "ClickHole",
+          "feed": "https://clickhole.com/feed/"
+        },
+        {
+          "name": "Awkward Family Photos",
+          "feed": "https://awkwardfamilyphotos.com/feed/"
+        },
+        {
+          "name": "Cake Wrecks",
+          "feed": "https://www.cakewrecks.com/home?format=rss"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Movies and TV",
+      "sites": [
+        {
+          "name": "Nerdist",
+          "feed": "https://nerdist.com/feed/"
+        },
+        {
+          "name": "Variety",
+          "feed": "https://variety.com/feed/"
+        },
+        {
+          "name": "The Hollywood Reporter",
+          "feed": "https://www.hollywoodreporter.com/feed/"
+        },
+        {
+          "name": "Deadline",
+          "feed": "https://deadline.com/feed/"
+        },
+        {
+          "name": "IndieWire",
+          "feed": "https://www.indiewire.com/feed/"
+        },
+        {
+          "name": "Collider",
+          "feed": "https://collider.com/feed/"
+        },
+        {
+          "name": "/Film",
+          "feed": "https://www.slashfilm.com/feed/"
+        },
+        {
+          "name": "The A.V. Club",
+          "feed": "https://www.avclub.com/rss"
+        },
+        {
+          "name": "Den of Geek",
+          "feed": "https://www.denofgeek.com/feed/"
+        },
+        {
+          "name": "RogerEbert.com",
+          "feed": "https://www.rogerebert.com/feed"
+        },
+        {
+          "name": "Screen Rant",
+          "feed": "https://screenrant.com/feed/"
+        },
+        {
+          "name": "TVLine",
+          "feed": "https://tvline.com/feed/"
+        },
+        {
+          "name": "io9",
+          "feed": "https://gizmodo.com/io9/feed"
+        },
+        {
+          "name": "ComicBook.com",
+          "feed": "https://comicbook.com/feed/"
+        },
+        {
+          "name": "Bleeding Cool",
+          "feed": "https://bleedingcool.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Music",
+      "sites": [
+        {
+          "name": "Pitchfork",
+          "feed": "https://pitchfork.com/rss/news/"
+        },
+        {
+          "name": "Rolling Stone",
+          "feed": "https://www.rollingstone.com/feed/"
+        },
+        {
+          "name": "Stereogum",
+          "feed": "https://www.stereogum.com/feed/"
+        },
+        {
+          "name": "NME",
+          "feed": "https://www.nme.com/feed"
+        },
+        {
+          "name": "Consequence",
+          "feed": "https://consequence.net/feed/"
+        },
+        {
+          "name": "Billboard",
+          "feed": "https://www.billboard.com/feed/"
+        },
+        {
+          "name": "The Quietus",
+          "feed": "https://thequietus.com/feed"
+        },
+        {
+          "name": "BrooklynVegan",
+          "feed": "https://www.brooklynvegan.com/feed/"
+        },
+        {
+          "name": "Guitar World",
+          "feed": "https://www.guitarworld.com/feeds/all"
+        },
+        {
+          "name": "CDM",
+          "feed": "https://cdm.link/feed/"
+        },
+        {
+          "name": "Synthtopia",
+          "feed": "https://www.synthtopia.com/feed/"
+        },
+        {
+          "name": "MusicRadar",
+          "feed": "https://www.musicradar.com/feeds/all"
+        },
+        {
+          "name": "Aquarium Drunkard",
+          "feed": "https://aquariumdrunkard.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Gaming",
+      "sites": [
+        {
+          "name": "Kotaku",
+          "feed": "https://kotaku.com/rss"
+        },
+        {
+          "name": "Polygon",
+          "feed": "https://www.polygon.com/feed/"
+        },
+        {
+          "name": "Rock Paper Shotgun",
+          "feed": "https://www.rockpapershotgun.com/feed"
+        },
+        {
+          "name": "Eurogamer",
+          "feed": "https://www.eurogamer.net/feed"
+        },
+        {
+          "name": "PC Gamer",
+          "feed": "https://www.pcgamer.com/rss/"
+        },
+        {
+          "name": "Aftermath",
+          "feed": "https://aftermath.site/feed"
+        },
+        {
+          "name": "IGN",
+          "feed": "https://feeds.feedburner.com/ign/all"
+        },
+        {
+          "name": "GameSpot",
+          "feed": "https://www.gamespot.com/feeds/mashup/"
+        },
+        {
+          "name": "Destructoid",
+          "feed": "https://www.destructoid.com/feed/"
+        },
+        {
+          "name": "VGC",
+          "feed": "https://www.videogameschronicle.com/feed/"
+        },
+        {
+          "name": "Nintendo Life",
+          "feed": "https://www.nintendolife.com/feeds/latest"
+        },
+        {
+          "name": "Push Square",
+          "feed": "https://www.pushsquare.com/feeds/latest"
+        },
+        {
+          "name": "Pure Xbox",
+          "feed": "https://www.purexbox.com/feeds/latest"
+        },
+        {
+          "name": "Giant Bomb",
+          "feed": "https://www.giantbomb.com/feeds/news/"
+        },
+        {
+          "name": "Game Developer",
+          "feed": "https://www.gamedeveloper.com/rss.xml"
+        },
+        {
+          "name": "GamesIndustry.biz",
+          "feed": "https://www.gamesindustry.biz/feed"
+        },
+        {
+          "name": "Time Extension",
+          "feed": "https://www.timeextension.com/feeds/latest"
+        },
+        {
+          "name": "Siliconera",
+          "feed": "https://www.siliconera.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Anime and manga",
+      "sites": [
+        {
+          "name": "Anime News Network",
+          "feed": "https://www.animenewsnetwork.com/all/rss.xml"
+        },
+        {
+          "name": "Crunchyroll News",
+          "feed": "https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/rss"
+        },
+        {
+          "name": "Anime Corner",
+          "feed": "https://animecorner.me/feed/"
+        },
+        {
+          "name": "MyAnimeList News",
+          "feed": "https://myanimelist.net/rss/news.xml"
+        },
+        {
+          "name": "SoraNews24",
+          "feed": "https://soranews24.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Books",
+      "sites": [
+        {
+          "name": "Literary Hub",
+          "feed": "https://lithub.com/feed/"
+        },
+        {
+          "name": "Book Riot",
+          "feed": "https://bookriot.com/feed/"
+        },
+        {
+          "name": "NYT Books",
+          "feed": "https://rss.nytimes.com/services/xml/rss/nyt/Books.xml"
+        },
+        {
+          "name": "Electric Literature",
+          "feed": "https://electricliterature.com/feed/"
+        },
+        {
+          "name": "Reactor (Tor)",
+          "feed": "https://reactormag.com/feed/"
+        },
+        {
+          "name": "NPR Books",
+          "feed": "https://feeds.npr.org/1032/rss.xml"
+        },
+        {
+          "name": "Kirkus",
+          "feed": "https://www.kirkusreviews.com/feeds/rss/"
+        },
+        {
+          "name": "CrimeReads",
+          "feed": "https://crimereads.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Long reads and ideas",
+      "sites": [
+        {
+          "name": "Aeon",
+          "feed": "https://aeon.co/feed.rss"
+        },
+        {
+          "name": "The Atlantic",
+          "feed": "https://www.theatlantic.com/feed/all/"
+        },
+        {
+          "name": "The New Yorker",
+          "feed": "https://www.newyorker.com/feed/everything"
+        },
+        {
+          "name": "Harper's",
+          "feed": "https://harpers.org/feed/"
+        },
+        {
+          "name": "London Review of Books",
+          "feed": "https://www.lrb.co.uk/feeds/rss"
+        },
+        {
+          "name": "The Paris Review",
+          "feed": "https://www.theparisreview.org/blog/feed/"
+        },
+        {
+          "name": "Noema",
+          "feed": "https://www.noemamag.com/feed/"
+        },
+        {
+          "name": "Arts & Letters Daily",
+          "feed": "https://www.aldaily.com/feed/"
+        },
+        {
+          "name": "3 Quarks Daily",
+          "feed": "https://3quarksdaily.com/feed"
+        },
+        {
+          "name": "Astral Codex Ten",
+          "feed": "https://www.astralcodexten.com/feed"
+        },
+        {
+          "name": "Public Domain Review",
+          "feed": "https://publicdomainreview.org/rss.xml"
+        },
+        {
+          "name": "JSTOR Daily",
+          "feed": "https://daily.jstor.org/feed/"
+        },
+        {
+          "name": "Vanity Fair",
+          "feed": "https://www.vanityfair.com/feed/rss"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "History",
+      "sites": [
+        {
+          "name": "History Today",
+          "feed": "https://www.historytoday.com/feed/rss.xml"
+        },
+        {
+          "name": "HistoryExtra",
+          "feed": "https://www.historyextra.com/feed/"
+        },
+        {
+          "name": "The History Blog",
+          "feed": "https://www.thehistoryblog.com/feed"
+        },
+        {
+          "name": "Archaeology Magazine",
+          "feed": "https://archaeology.org/feed/"
+        },
+        {
+          "name": "A Collection of Unmitigated Pedantry",
+          "feed": "https://acoup.blog/feed/"
+        },
+        {
+          "name": "Medievalists.net",
+          "feed": "https://www.medievalists.net/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Art and photography",
+      "sites": [
+        {
+          "name": "Colossal",
+          "feed": "https://www.thisiscolossal.com/feed/"
+        },
+        {
+          "name": "Artnet News",
+          "feed": "https://news.artnet.com/feed"
+        },
+        {
+          "name": "ARTnews",
+          "feed": "https://www.artnews.com/feed/"
+        },
+        {
+          "name": "The Art Newspaper",
+          "feed": "https://www.theartnewspaper.com/rss.xml"
+        },
+        {
+          "name": "PetaPixel",
+          "feed": "https://petapixel.com/feed/"
+        },
+        {
+          "name": "DPReview",
+          "feed": "https://www.dpreview.com/feeds/news.xml"
+        },
+        {
+          "name": "Fstoppers",
+          "feed": "https://fstoppers.com/feed"
+        },
+        {
+          "name": "My Modern Met",
+          "feed": "https://mymodernmet.com/feed/"
+        },
+        {
+          "name": "Booooooom",
+          "feed": "https://www.booooooom.com/feed/"
+        },
+        {
+          "name": "The Phoblographer",
+          "feed": "https://www.thephoblographer.com/feed/"
+        },
+        {
+          "name": "Hi-Fructose",
+          "feed": "https://hifructose.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Celebrity and pop",
+      "sites": [
+        {
+          "name": "TMZ",
+          "feed": "https://www.tmz.com/rss.xml"
+        },
+        {
+          "name": "E! News",
+          "feed": "https://www.eonline.com/syndication/feeds/rssfeeds/topstories.xml"
+        },
+        {
+          "name": "Page Six",
+          "feed": "https://pagesix.com/feed/"
+        },
+        {
+          "name": "BuzzFeed",
+          "feed": "https://www.buzzfeed.com/index.xml"
+        },
+        {
+          "name": "Just Jared",
+          "feed": "https://www.justjared.com/feed/"
+        },
+        {
+          "name": "Us Weekly",
+          "feed": "https://www.usmagazine.com/feed/"
+        },
+        {
+          "name": "Jezebel",
+          "feed": "https://www.jezebel.com/feed"
+        },
+        {
+          "name": "The Mary Sue",
+          "feed": "https://www.themarysue.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Religion and philosophy",
+      "sites": [
+        {
+          "name": "Religion News Service",
+          "feed": "https://religionnews.com/feed/"
+        },
+        {
+          "name": "Christianity Today",
+          "feed": "https://www.christianitytoday.com/feed/"
+        },
+        {
+          "name": "Daily Nous",
+          "feed": "https://dailynous.com/feed/"
+        },
+        {
+          "name": "Tricycle",
+          "feed": "https://tricycle.org/feed/"
+        },
+        {
+          "name": "Psyche",
+          "feed": "https://psyche.co/feed"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "Black news and culture",
+      "sites": [
+        {
+          "name": "The Root",
+          "feed": "https://www.theroot.com/rss"
+        },
+        {
+          "name": "TheGrio",
+          "feed": "https://thegrio.com/feed/"
+        },
+        {
+          "name": "Capital B",
+          "feed": "https://capitalbnews.org/feed/"
+        },
+        {
+          "name": "Essence",
+          "feed": "https://www.essence.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Culture",
+      "name": "LGBTQ+",
+      "sites": [
+        {
+          "name": "Them",
+          "feed": "https://www.them.us/feed/rss"
+        },
+        {
+          "name": "The Advocate",
+          "feed": "https://www.advocate.com/feeds/feed.rss"
+        },
+        {
+          "name": "Autostraddle",
+          "feed": "https://www.autostraddle.com/feed/"
+        },
+        {
+          "name": "Queerty",
+          "feed": "https://www.queerty.com/feed"
+        },
+        {
+          "name": "LGBTQ Nation",
+          "feed": "https://www.lgbtqnation.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Style and things",
+      "name": "Gear and gadgets",
+      "sites": [
+        {
+          "name": "Gear Patrol",
+          "feed": "https://www.gearpatrol.com/feed/"
+        },
+        {
+          "name": "HiConsumption",
+          "feed": "https://hiconsumption.com/feed/"
+        },
+        {
+          "name": "The Gadget Flow",
+          "feed": "https://thegadgetflow.com/feed/"
+        },
+        {
+          "name": "Werd",
+          "feed": "https://www.werd.com/feed/"
+        },
+        {
+          "name": "GearJunkie",
+          "feed": "https://gearjunkie.com/feed"
+        },
+        {
+          "name": "Carryology",
+          "feed": "https://www.carryology.com/feed/"
+        },
+        {
+          "name": "Bless This Stuff",
+          "feed": "https://www.blessthisstuff.com/rss/"
+        },
+        {
+          "name": "The Coolector",
+          "feed": "https://www.thecoolector.com/feed/"
+        },
+        {
+          "name": "Cool Tools",
+          "feed": "https://kk.org/cooltools/feed/"
+        },
+        {
+          "name": "Uncrate",
+          "feed": "https://feeds.feedburner.com/uncrate"
+        },
+        {
+          "name": "Cool Material",
+          "feed": "https://coolmaterial.com/feed/"
+        },
+        {
+          "name": "Gear Moose",
+          "feed": "https://gearmoose.com/feed/"
+        },
+        {
+          "name": "The Manual",
+          "feed": "https://www.themanual.com/feed/"
+        },
+        {
+          "name": "InsideHook",
+          "feed": "https://www.insidehook.com/feed"
+        },
+        {
+          "name": "Men's Gear",
+          "feed": "https://mensgear.net/feed/"
+        },
+        {
+          "name": "The Gadgeteer",
+          "feed": "https://the-gadgeteer.com/feed/"
+        },
+        {
+          "name": "New Atlas",
+          "feed": "https://newatlas.com/index.rss"
+        },
+        {
+          "name": "Wired Gear",
+          "feed": "https://www.wired.com/feed/category/gear/latest/rss"
+        },
+        {
+          "name": "Dappered",
+          "feed": "https://dappered.com/feed/"
+        },
+        {
+          "name": "This Is Why I'm Broke",
+          "feed": "https://www.thisiswhyimbroke.com/feed/"
+        },
+        {
+          "name": "Toolguyd",
+          "feed": "https://toolguyd.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Style and things",
+      "name": "Design",
+      "sites": [
+        {
+          "name": "Yanko Design",
+          "feed": "https://www.yankodesign.com/feed/"
+        },
+        {
+          "name": "Core77",
+          "feed": "https://feeds.feedburner.com/core77/blog"
+        },
+        {
+          "name": "Design Milk",
+          "feed": "https://design-milk.com/feed/"
+        },
+        {
+          "name": "Creative Bloq",
+          "feed": "https://www.creativebloq.com/feeds/all"
+        },
+        {
+          "name": "Creative Boom",
+          "feed": "https://www.creativeboom.com/feed/"
+        },
+        {
+          "name": "Abduzeedo",
+          "feed": "https://abduzeedo.com/rss.xml"
+        },
+        {
+          "name": "Designboom",
+          "feed": "https://www.designboom.com/feed/"
+        },
+        {
+          "name": "Sidebar",
+          "feed": "https://sidebar.io/feed.xml"
+        },
+        {
+          "name": "UX Collective",
+          "feed": "https://uxdesign.cc/feed"
+        },
+        {
+          "name": "The Dieline",
+          "feed": "https://thedieline.com/feed/"
+        },
+        {
+          "name": "Design You Trust",
+          "feed": "https://designyoutrust.com/feed/"
+        },
+        {
+          "name": "Nielsen Norman",
+          "feed": "https://www.nngroup.com/feed/rss/"
+        }
+      ]
+    },
+    {
+      "section": "Style and things",
+      "name": "Architecture and homes",
+      "sites": [
+        {
+          "name": "Dezeen",
+          "feed": "https://www.dezeen.com/feed/"
+        },
+        {
+          "name": "Apartment Therapy",
+          "feed": "https://www.apartmenttherapy.com/main.rss"
+        },
+        {
+          "name": "ArchDaily",
+          "feed": "https://www.archdaily.com/feed"
+        },
+        {
+          "name": "Architectural Digest",
+          "feed": "https://www.architecturaldigest.com/feed/rss"
+        },
+        {
+          "name": "Dwell",
+          "feed": "https://www.dwell.com/@dwell/rss"
+        },
+        {
+          "name": "Curbed",
+          "feed": "https://www.curbed.com/rss/index.xml"
+        },
+        {
+          "name": "Remodelista",
+          "feed": "https://www.remodelista.com/feed/"
+        },
+        {
+          "name": "Gardenista",
+          "feed": "https://www.gardenista.com/feed/"
+        },
+        {
+          "name": "Homedit",
+          "feed": "https://www.homedit.com/feed/"
+        },
+        {
+          "name": "Archinect",
+          "feed": "https://archinect.com/feed/1/news"
+        },
+        {
+          "name": "House Beautiful",
+          "feed": "https://www.housebeautiful.com/rss/all.xml/"
+        },
+        {
+          "name": "Bob Vila",
+          "feed": "https://www.bobvila.com/feed/"
+        },
+        {
+          "name": "Family Handyman",
+          "feed": "https://www.familyhandyman.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Style and things",
+      "name": "Watches",
+      "sites": [
+        {
+          "name": "Hodinkee",
+          "feed": "https://www.hodinkee.com/articles/rss.xml"
+        },
+        {
+          "name": "Worn & Wound",
+          "feed": "https://wornandwound.com/feed/"
+        },
+        {
+          "name": "Monochrome",
+          "feed": "https://monochrome-watches.com/feed/"
+        },
+        {
+          "name": "aBlogtoWatch",
+          "feed": "https://www.ablogtowatch.com/feed/"
+        },
+        {
+          "name": "Fratello",
+          "feed": "https://www.fratellowatches.com/feed/"
+        },
+        {
+          "name": "Time and Tide",
+          "feed": "https://timeandtidewatches.com/feed/"
+        },
+        {
+          "name": "Two Broke Watch Snobs",
+          "feed": "https://twobrokewatchsnobs.com/feed/"
+        },
+        {
+          "name": "SJX",
+          "feed": "https://watchesbysjx.com/feed"
+        },
+        {
+          "name": "Teddy Baldassarre",
+          "feed": "https://teddybaldassarre.com/blogs/watches.atom"
+        }
+      ]
+    },
+    {
+      "section": "Style and things",
+      "name": "Men's style",
+      "sites": [
+        {
+          "name": "Hypebeast",
+          "feed": "https://hypebeast.com/feed"
+        },
+        {
+          "name": "Dieworkwear",
+          "feed": "https://dieworkwear.com/feed/"
+        },
+        {
+          "name": "GQ",
+          "feed": "https://www.gq.com/feed/rss"
+        },
+        {
+          "name": "Esquire",
+          "feed": "https://www.esquire.com/rss/all.xml/"
+        },
+        {
+          "name": "Highsnobiety",
+          "feed": "https://www.highsnobiety.com/feed/"
+        },
+        {
+          "name": "Put This On",
+          "feed": "https://putthison.com/feed/"
+        },
+        {
+          "name": "Permanent Style",
+          "feed": "https://www.permanentstyle.com/feed"
+        },
+        {
+          "name": "Heddels",
+          "feed": "https://www.heddels.com/feed/"
+        },
+        {
+          "name": "Sneaker News",
+          "feed": "https://sneakernews.com/feed/"
+        },
+        {
+          "name": "Robb Report",
+          "feed": "https://robbreport.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Style and things",
+      "name": "Fashion and beauty",
+      "sites": [
+        {
+          "name": "Vogue",
+          "feed": "https://www.vogue.com/feed/rss"
+        },
+        {
+          "name": "Elle",
+          "feed": "https://www.elle.com/rss/all.xml/"
+        },
+        {
+          "name": "Harper's Bazaar",
+          "feed": "https://www.harpersbazaar.com/rss/all.xml/"
+        },
+        {
+          "name": "Fashionista",
+          "feed": "https://fashionista.com/.rss/excerpt/"
+        },
+        {
+          "name": "WWD",
+          "feed": "https://wwd.com/feed/"
+        },
+        {
+          "name": "Allure",
+          "feed": "https://www.allure.com/feed/rss"
+        },
+        {
+          "name": "Who What Wear",
+          "feed": "https://www.whowhatwear.com/feeds/all"
+        },
+        {
+          "name": "Refinery29",
+          "feed": "https://www.refinery29.com/en-us/rss.xml"
+        },
+        {
+          "name": "Go Fug Yourself",
+          "feed": "https://www.gofugyourself.com/feed"
+        }
+      ]
+    },
+    {
+      "section": "Style and things",
+      "name": "Cars",
+      "sites": [
+        {
+          "name": "Silodrome",
+          "feed": "https://silodrome.com/feed/"
+        },
+        {
+          "name": "The Autopian",
+          "feed": "https://www.theautopian.com/feed/"
+        },
+        {
+          "name": "Jalopnik",
+          "feed": "https://www.jalopnik.com/rss"
+        },
+        {
+          "name": "Car and Driver",
+          "feed": "https://www.caranddriver.com/rss/all.xml/"
+        },
+        {
+          "name": "Road & Track",
+          "feed": "https://www.roadandtrack.com/rss/all.xml/"
+        },
+        {
+          "name": "The Drive",
+          "feed": "https://www.thedrive.com/feed"
+        },
+        {
+          "name": "Carscoops",
+          "feed": "https://www.carscoops.com/feed/"
+        },
+        {
+          "name": "Hagerty",
+          "feed": "https://www.hagerty.com/media/feed/"
+        },
+        {
+          "name": "Motor1",
+          "feed": "https://www.motor1.com/rss/news/all/"
+        },
+        {
+          "name": "Bring a Trailer",
+          "feed": "https://bringatrailer.com/feed/"
+        },
+        {
+          "name": "InsideEVs",
+          "feed": "https://insideevs.com/rss/news/all/"
+        },
+        {
+          "name": "Barn Finds",
+          "feed": "https://barnfinds.com/feed/"
+        },
+        {
+          "name": "Curbside Classic",
+          "feed": "https://www.curbsideclassic.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Style and things",
+      "name": "Motorcycles and bikes",
+      "sites": [
+        {
+          "name": "RideApart",
+          "feed": "https://www.rideapart.com/rss/news/all/"
+        },
+        {
+          "name": "Bike EXIF",
+          "feed": "https://www.bikeexif.com/feed"
+        },
+        {
+          "name": "Return of the Cafe Racers",
+          "feed": "https://www.returnofthecaferacers.com/feed/"
+        },
+        {
+          "name": "Bikepacking",
+          "feed": "https://bikepacking.com/feed/"
+        },
+        {
+          "name": "Pinkbike",
+          "feed": "https://www.pinkbike.com/pinkbike_xml_feed.php"
+        },
+        {
+          "name": "The Radavist",
+          "feed": "https://theradavist.com/feed/"
+        },
+        {
+          "name": "CyclingNews",
+          "feed": "https://www.cyclingnews.com/feeds/all"
+        },
+        {
+          "name": "Escape Collective",
+          "feed": "https://escapecollective.com/rss/"
+        },
+        {
+          "name": "ADV Pulse",
+          "feed": "https://www.advpulse.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Style and things",
+      "name": "Aviation and transport",
+      "sites": [
+        {
+          "name": "Simple Flying",
+          "feed": "https://simpleflying.com/feed/"
+        },
+        {
+          "name": "AVweb",
+          "feed": "https://avweb.com/feed/"
+        },
+        {
+          "name": "Flying Magazine",
+          "feed": "https://www.flyingmag.com/feed/"
+        },
+        {
+          "name": "View from the Wing",
+          "feed": "https://viewfromthewing.com/feed/"
+        },
+        {
+          "name": "Streetsblog USA",
+          "feed": "https://usa.streetsblog.org/feed"
+        },
+        {
+          "name": "gCaptain",
+          "feed": "https://gcaptain.com/feed/"
+        },
+        {
+          "name": "Trains",
+          "feed": "https://www.trains.com/feed/"
+        },
+        {
+          "name": "The Points Guy",
+          "feed": "https://thepointsguy.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Life",
+      "name": "Food and drink",
+      "sites": [
+        {
+          "name": "Eater",
+          "feed": "https://www.eater.com/rss/index.xml"
+        },
+        {
+          "name": "Smitten Kitchen",
+          "feed": "https://smittenkitchen.com/feed/"
+        },
+        {
+          "name": "The Kitchn",
+          "feed": "https://www.thekitchn.com/main.rss"
+        },
+        {
+          "name": "Bon Appetit",
+          "feed": "https://www.bonappetit.com/feed/rss"
+        },
+        {
+          "name": "Epicurious",
+          "feed": "https://www.epicurious.com/feed/rss"
+        },
+        {
+          "name": "NYT Dining",
+          "feed": "https://rss.nytimes.com/services/xml/rss/nyt/DiningandWine.xml"
+        },
+        {
+          "name": "Punch",
+          "feed": "https://punchdrink.com/feed/"
+        },
+        {
+          "name": "VinePair",
+          "feed": "https://vinepair.com/feed/"
+        },
+        {
+          "name": "Budget Bytes",
+          "feed": "https://www.budgetbytes.com/feed/"
+        },
+        {
+          "name": "David Lebovitz",
+          "feed": "https://www.davidlebovitz.com/feed/"
+        },
+        {
+          "name": "Sprudge",
+          "feed": "https://sprudge.com/feed"
+        },
+        {
+          "name": "The Takeout",
+          "feed": "https://www.thetakeout.com/feed/"
+        },
+        {
+          "name": "101 Cookbooks",
+          "feed": "https://www.101cookbooks.com/feed"
+        }
+      ]
+    },
+    {
+      "section": "Life",
+      "name": "Travel",
+      "sites": [
+        {
+          "name": "Atlas Obscura",
+          "feed": "https://www.atlasobscura.com/feeds/latest"
+        },
+        {
+          "name": "Conde Nast Traveler",
+          "feed": "https://www.cntraveler.com/feed/rss"
+        },
+        {
+          "name": "Nomadic Matt",
+          "feed": "https://www.nomadicmatt.com/travel-blog/feed/"
+        },
+        {
+          "name": "NYT Travel",
+          "feed": "https://rss.nytimes.com/services/xml/rss/nyt/Travel.xml"
+        },
+        {
+          "name": "Matador Network",
+          "feed": "https://matadornetwork.com/feed/"
+        },
+        {
+          "name": "One Mile at a Time",
+          "feed": "https://onemileatatime.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Life",
+      "name": "Outdoors",
+      "sites": [
+        {
+          "name": "Outside",
+          "feed": "https://www.outsideonline.com/feed/"
+        },
+        {
+          "name": "Adventure Journal",
+          "feed": "https://www.adventure-journal.com/feed/"
+        },
+        {
+          "name": "Backpacker",
+          "feed": "https://www.backpacker.com/feed/"
+        },
+        {
+          "name": "Field & Stream",
+          "feed": "https://www.fieldandstream.com/feed/"
+        },
+        {
+          "name": "Outdoor Life",
+          "feed": "https://www.outdoorlife.com/feed/"
+        },
+        {
+          "name": "Climbing",
+          "feed": "https://www.climbing.com/feed/"
+        },
+        {
+          "name": "The Trek",
+          "feed": "https://thetrek.co/feed/"
+        },
+        {
+          "name": "Powder",
+          "feed": "https://www.powder.com/feed"
+        },
+        {
+          "name": "SnowBrains",
+          "feed": "https://snowbrains.com/feed/"
+        },
+        {
+          "name": "Surfer",
+          "feed": "https://www.surfer.com/feed"
+        },
+        {
+          "name": "iRunFar",
+          "feed": "https://www.irunfar.com/feed"
+        },
+        {
+          "name": "Runner's World",
+          "feed": "https://www.runnersworld.com/rss/all.xml/"
+        }
+      ]
+    },
+    {
+      "section": "Life",
+      "name": "Crafts and making",
+      "sites": [
+        {
+          "name": "Adafruit",
+          "feed": "https://blog.adafruit.com/feed/"
+        },
+        {
+          "name": "Make Magazine",
+          "feed": "https://makezine.com/feed/"
+        },
+        {
+          "name": "Popular Woodworking",
+          "feed": "https://www.popularwoodworking.com/feed/"
+        },
+        {
+          "name": "A Beautiful Mess",
+          "feed": "https://abeautifulmess.com/feed/"
+        },
+        {
+          "name": "Crafting a Green World",
+          "feed": "https://craftingagreenworld.com/feed/"
+        },
+        {
+          "name": "The Wood Whisperer",
+          "feed": "https://thewoodwhisperer.com/feed/"
+        },
+        {
+          "name": "Mood Sewciety",
+          "feed": "https://blog.moodfabrics.com/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Life",
+      "name": "Board games and hobbies",
+      "sites": [
+        {
+          "name": "BoardGameGeek News",
+          "feed": "https://boardgamegeek.com/rss/blog/1"
+        },
+        {
+          "name": "Brothers Brick",
+          "feed": "https://www.brothers-brick.com/feed/"
+        },
+        {
+          "name": "Brickset",
+          "feed": "https://brickset.com/feed/"
+        },
+        {
+          "name": "Jay's Brick Blog",
+          "feed": "https://jaysbrickblog.com/feed/"
+        },
+        {
+          "name": "Bell of Lost Souls",
+          "feed": "https://www.belloflostsouls.net/feed"
+        },
+        {
+          "name": "Chess.com News",
+          "feed": "https://www.chess.com/rss/news"
+        }
+      ]
+    },
+    {
+      "section": "Life",
+      "name": "Life and productivity",
+      "sites": [
+        {
+          "name": "Lifehacker",
+          "feed": "https://lifehacker.com/feed/rss"
+        },
+        {
+          "name": "Art of Manliness",
+          "feed": "https://www.artofmanliness.com/feed/"
+        },
+        {
+          "name": "Zen Habits",
+          "feed": "https://zenhabits.net/feed/"
+        },
+        {
+          "name": "Cal Newport",
+          "feed": "https://calnewport.com/feed/"
+        },
+        {
+          "name": "Mr. Money Mustache",
+          "feed": "https://www.mrmoneymustache.com/feed/"
+        },
+        {
+          "name": "Ask a Manager",
+          "feed": "https://www.askamanager.org/feed"
+        },
+        {
+          "name": "A Cup of Jo",
+          "feed": "https://cupofjo.com/feed/"
+        },
+        {
+          "name": "Becoming Minimalist",
+          "feed": "https://www.becomingminimalist.com/feed/"
+        },
+        {
+          "name": "Seth Godin",
+          "feed": "https://seths.blog/feed/"
+        }
+      ]
+    },
+    {
+      "section": "Life",
+      "name": "Family and education",
+      "sites": [
+        {
+          "name": "Scary Mommy",
+          "feed": "https://www.scarymommy.com/rss"
+        },
+        {
+          "name": "Fatherly",
+          "feed": "https://www.fatherly.com/rss"
+        },
+        {
+          "name": "Motherly",
+          "feed": "https://www.mother.ly/feed/"
+        },
+        {
+          "name": "The Hechinger Report",
+          "feed": "https://hechingerreport.org/feed/"
+        },
+        {
+          "name": "Chalkbeat",
+          "feed": "https://www.chalkbeat.org/arc/outboundfeeds/rss/"
+        },
+        {
+          "name": "Inside Higher Ed",
+          "feed": "https://www.insidehighered.com/rss.xml"
+        },
+        {
+          "name": "EdSurge",
+          "feed": "https://www.edsurge.com/articles_rss"
+        }
+      ]
+    },
+    {
+      "section": "Sports",
+      "name": "Sports",
+      "sites": [
+        {
+          "name": "CBS Sports",
+          "feed": "https://www.cbssports.com/rss/headlines/"
+        },
+        {
+          "name": "Defector",
+          "feed": "https://defector.com/feed"
+        },
+        {
+          "name": "ESPN",
+          "feed": "https://www.espn.com/espn/rss/news"
+        },
+        {
+          "name": "Yahoo Sports",
+          "feed": "https://sports.yahoo.com/rss/"
+        },
+        {
+          "name": "SB Nation",
+          "feed": "https://www.sbnation.com/rss/index.xml"
+        },
+        {
+          "name": "Awful Announcing",
+          "feed": "https://awfulannouncing.com/feed"
+        },
+        {
+          "name": "BBC Sport",
+          "feed": "https://feeds.bbci.co.uk/sport/rss.xml"
+        },
+        {
+          "name": "The Athletic",
+          "feed": "https://www.nytimes.com/athletic/rss/news/"
+        },
+        {
+          "name": "Sports Illustrated",
+          "feed": "https://www.si.com/feed"
+        },
+        {
+          "name": "Front Office Sports",
+          "feed": "https://frontofficesports.com/feed/"
+        },
+        {
+          "name": "FanGraphs",
+          "feed": "https://blogs.fangraphs.com/feed/"
+        },
+        {
+          "name": "ProFootballTalk",
+          "feed": "https://profootballtalk.nbcsports.com/feed/"
+        },
+        {
+          "name": "MLB Trade Rumors",
+          "feed": "https://www.mlbtraderumors.com/feed"
+        },
+        {
+          "name": "Hoops Rumors",
+          "feed": "https://www.hoopsrumors.com/feed"
+        }
+      ]
+    },
+    {
+      "section": "Sports",
+      "name": "Soccer and motorsport",
+      "sites": [
+        {
+          "name": "BBC Football",
+          "feed": "https://feeds.bbci.co.uk/sport/football/rss.xml"
+        },
+        {
+          "name": "ESPN FC",
+          "feed": "https://www.espn.com/espn/rss/soccer/news"
+        },
+        {
+          "name": "Autosport F1",
+          "feed": "https://www.autosport.com/rss/f1/news/"
+        },
+        {
+          "name": "Motorsport.com F1",
+          "feed": "https://www.motorsport.com/rss/f1/news/"
+        },
+        {
+          "name": "RaceFans",
+          "feed": "https://www.racefans.net/feed/"
+        },
+        {
+          "name": "The Race",
+          "feed": "https://www.the-race.com/rss/"
+        },
+        {
+          "name": "Football Italia",
+          "feed": "https://football-italia.net/feed/"
+        },
+        {
+          "name": "RACER",
+          "feed": "https://racer.com/feed/"
+        }
+      ]
+    }
+  ]
+}

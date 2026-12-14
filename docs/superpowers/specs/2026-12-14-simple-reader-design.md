@@ -180,25 +180,15 @@ per user.
 
 ## Starting catalog
 
-Every feed must pass the check command before it ships; replace or drop failures.
-Sites in the current list that still work move into the closest group.
+728 sites in 63 groups, listed with their feed addresses in
+[2026-12-14-reader-catalog.json](2026-12-14-reader-catalog.json). Each one answered
+with a post from the last 30 days on 2026-12-14, tested from a Mac, or had undated
+posts. Every feed must pass the check command again from Cloudflare before it ships;
+replace or drop failures. Feeds that failed that day but matter (The Guardian's other
+sections, CNBC, Serious Eats) are worth retrying from there.
 
-| Group | Sites |
-|---|---|
-| Politics | **Politico**, Axios, Semafor, Roll Call, ProPublica, The Bulwark, The Dispatch, The Atlantic Politics, Reason, Talking Points Memo, plus current politics feeds |
-| World | Current world feeds, including Deutsche Welle; Politico Europe |
-| Business | Current business feeds |
-| Tech | Current tech feeds; MIT Technology Review, Daring Fireball, Bleeping Computer |
-| Developer | **The Daily WTF**, Hacker News, Lobsters, Slashdot, Hackaday, Simon Willison, LWN, Krebs on Security, Schneier, The Old New Thing |
-| Web culture | **Boing Boing**, Kottke, MetaFilter, Neatorama, Laughing Squid, Colossal, Atlas Obscura, Open Culture, 404 Media, Mental Floss, The Awesomer, Pluralistic, Aeon |
-| Gear and design | **Uncrate**, **Cool Material**, Gear Patrol, HiConsumption, The Coolector, Bless This Stuff, Werd, Yanko Design, Core77, Design Milk, Dezeen, Hodinkee, Worn & Wound, GearJunkie, Cool Tools, Silodrome, The Autopian, Hypebeast |
-| Comics and humor | **xkcd**, SMBC, Dinosaur Comics, Cyanide & Happiness, Work Chronicles, War and Peas, Questionable Content, Penny Arcade, Existential Comics, The Onion, Not Always Right |
-| Science | Current science feeds; Quanta, Nautilus, NASA, Space.com, Live Science |
-| Gaming | Kotaku, Polygon, Rock Paper Shotgun, Eurogamer, PC Gamer, Aftermath |
-| Entertainment | Variety, The Hollywood Reporter, Rolling Stone, Pitchfork, Nerdist |
-| Food and home | Eater, The Kitchn, Apartment Therapy, Lifehacker |
-| Travel and outdoors | Outside, Conde Nast Traveler, Adventure Journal |
-| Sports | ESPN, CBS Sports, Defector |
+Together these sites post roughly 15,000 stories a week. Only fetch sites that someone
+follows, and spread the fetches across the hour.
 
 ## How we know it is done
 
@@ -217,5 +207,8 @@ Storage layout, page clean-up method, list virtualisation, batching intervals,
 endpoint shapes, and whether to upgrade `ugly-app` first (0.1.1084 is installed;
 0.1.1133 is current).
 
-The look is the owner's to decide. Show a clickable mockup of the list, reader and
-group picker, and get it approved, before building screens.
+The look is the owner's to decide. The clickable mockup is at
+https://claude.ai/artifact/2qTmPQPVA1ASVhW5KS1bhj and needs the owner's approval before
+screens are built. It proposes three list layouts (Mixed as the default, Headlines, One by
+one), swiping left or right in reader view for the next or previous story, and swiping a
+row left to mark it read or right to save it.
