@@ -7,6 +7,8 @@
  * feeds and are refused; the caller falls back to the publisher's picture.
  */
 
+import { MAX_PIXELS } from './codec';
+
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
@@ -55,6 +57,10 @@ export async function decodePng(
     const data = bytes.subarray(at + 8, at + 8 + length);
     if (data.length !== length) throw new Error('PNG is cut short');
     if (type === 'IHDR') {
+      // Only the first chunk may be IHDR: imageSize checked that one against
+      // MAX_PIXELS, and a later one must not swap in other dimensions.
+      if (at !== 8)
+        throw new Error('PNG has an IHDR that is not the first chunk');
       const colorType = data[9] ?? -1;
       const channels = CHANNELS[colorType];
       if (channels === undefined)
@@ -67,6 +73,8 @@ export async function decodePng(
         colorType,
         channels,
       };
+    } else if (at === 8) {
+      throw new Error('PNG does not start with IHDR');
     } else if (type === 'PLTE') palette = data;
     else if (type === 'tRNS') transparency = data;
     else if (type === 'IDAT') idat.push(data);
@@ -74,6 +82,8 @@ export async function decodePng(
     at += 12 + length;
   }
   if (!header || idat.length === 0) throw new Error('PNG has no image data');
+  if (header.width * header.height > MAX_PIXELS)
+    throw new Error('PNG is too large');
   return inflateRows(header, idat, palette, transparency);
 }
 
