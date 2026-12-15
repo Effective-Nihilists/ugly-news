@@ -11,10 +11,13 @@ export const DAILY = '0 10 * * *';
 
 export const cronTasks = defineWorkers({
   // ── Scheduled ──────────────────────────────────────────────────────────
-  // Hourly: queue a readerFeedBatch for every site whose next check is due.
+  // Hourly: start a chain of readerFeedBatch jobs over every site whose next
+  // check is due. One batch is queued at a time, so preparation jobs never
+  // wait behind the whole hour's feed checks on the single-consumer queue.
   readerHourly: defineWorker({
     schedule: HOURLY,
-    description: 'Queue feed checks for every due site, 10 sites a job',
+    description:
+      'Start the chain of feed checks for every due site, 10 sites a job',
     timeout: 60_000,
   }),
 
@@ -28,8 +31,13 @@ export const cronTasks = defineWorkers({
 
   // ── Queue-only jobs ────────────────────────────────────────────────────
   // Check up to 10 feeds, 4 at a time. One failing site never fails the job.
+  // `rest` is the rest of the hour's chain: the job queues the next batch of it
+  // when it finishes.
   readerFeedBatch: defineWorker({
-    input: z.object({ siteIds: z.array(z.string()).max(50) }),
+    input: z.object({
+      siteIds: z.array(z.string()).max(50),
+      rest: z.array(z.string()).max(2000).optional(),
+    }),
     description: 'Fetch and store new stories for a batch of sites',
     timeout: 180_000,
   }),

@@ -17,6 +17,11 @@ import { safeFetch } from './safeFetch';
 
 /** Sites per readerFeedBatch job. */
 export const FEED_BATCH_SIZE = 10;
+/**
+ * Most site ids one chain carries in its `rest` (a queue message is capped at
+ * 128 KB). More due sites than this start a second chain.
+ */
+export const FEED_CHAIN_MAX = 2000;
 /** Feeds fetched at once inside one job. */
 export const FEED_CONCURRENCY = 4;
 /**
@@ -209,10 +214,17 @@ export function createReaderWorkers(
       return { images: adapter.images, storage: adapter.storage };
     });
   return {
+    // The queue has one consumer (maxConcurrency 1) and no priorities, so the
+    // hour's feed checks run as a chain: one batch queued at a time, the next
+    // queued when it ends. A readerPrepareStory job then waits for at most the
+    // batch running when it was queued, not for every batch of the hour.
     readerHourly: async () => {
       const due = await dueSiteIds(getDb(), now());
-      for (const siteIds of chunks(due, FEED_BATCH_SIZE)) {
-        await enqueueTask('readerFeedBatch', { siteIds });
+      for (const chain of chunks(due, FEED_CHAIN_MAX)) {
+        await enqueueTask('readerFeedBatch', {
+          siteIds: chain.slice(0, FEED_BATCH_SIZE),
+          rest: chain.slice(FEED_BATCH_SIZE),
+        });
       }
     },
     readerDaily: async () => {
@@ -221,8 +233,21 @@ export function createReaderWorkers(
     readerDailyStep: async ({ round }) => {
       await dailyStep(getDb(), now(), round);
     },
-    readerFeedBatch: async ({ siteIds }) => {
+    readerFeedBatch: async ({ siteIds, rest = [] }) => {
       await runFeedBatch(getDb(), siteIds, now(), fetcher);
+      if (rest.length === 0) return;
+      try {
+        await enqueueTask('readerFeedBatch', {
+          siteIds: rest.slice(0, FEED_BATCH_SIZE),
+          rest: rest.slice(FEED_BATCH_SIZE),
+        });
+      } catch (error) {
+        // Not thrown: a retry would check this batch's feeds again. The sites
+        // left keep their due nextCheckAt, so the next hourly run takes them.
+        console.error(
+          `[reader] could not queue the next feed batch; ${rest.length} sites wait for the next hour: ${describeError(error)}`,
+        );
+      }
     },
     readerPrepareStory: async ({ storyId }) => {
       await prepareStory(getDb(), storyId, { ...pictures(), codec, fetcher });

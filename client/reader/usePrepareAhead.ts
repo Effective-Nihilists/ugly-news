@@ -5,15 +5,23 @@ import type { StoryCard } from '../../shared/reader/types';
 import { useReaderApi, type PrepareState } from './api';
 import { nextToPrepare, stillPending } from './storiesState';
 
-/** How long to wait before asking again about stories still being made. */
-export const PREPARE_POLL_MS = 2_000;
-/** How many times to ask again before giving up. */
-export const PREPARE_POLL_TRIES = 5;
+/**
+ * The waits before each re-ask about stories still being made: quick at first
+ * (a quiet queue answers in seconds), then every 15 s, about 2.5 minutes in
+ * all. On Workers a preparation job can wait behind the feed batch running
+ * when it was queued (up to about a minute) plus the other stories queued
+ * before it. Past the server's 2-minute retry window a re-ask also queues a
+ * story whose job was lost.
+ */
+export const PREPARE_POLL_DELAYS_MS: readonly number[] = [
+  2_000, 2_000, 2_000, 3_000, 3_000, 5_000, 5_000, 8_000, 10_000, 15_000,
+  15_000, 15_000, 15_000, 15_000, 15_000, 15_000,
+];
 
 /**
  * Asks `readerPrepare` for the next 10 stories not yet requested from `index`
- * on, re-asks about pending ones every 2 s up to 5 times, and hands each answer
- * to `merge` (from `useStories`).
+ * on, re-asks about pending ones on the PREPARE_POLL_DELAYS_MS schedule, and
+ * hands each answer to `merge` (from `useStories`).
  */
 export function usePrepareAhead(
   list: StoryCard[],
@@ -50,17 +58,18 @@ export function usePrepareAhead(
     if (ids.length === 0) return;
     for (const id of ids) requested.current.add(id);
 
-    const ask = (askIds: string[], triesLeft: number) => {
+    const ask = (askIds: string[], attempt: number) => {
       api.prepare(askIds).then(
         (states) => {
           if (!live.current) return;
           mergeRef.current(states);
           const pending = stillPending(states);
-          if (pending.length === 0 || triesLeft <= 0) return;
+          const wait = PREPARE_POLL_DELAYS_MS[attempt];
+          if (pending.length === 0 || wait === undefined) return;
           const t = setTimeout(() => {
             timers.current.delete(t);
-            ask(pending, triesLeft - 1);
-          }, PREPARE_POLL_MS);
+            ask(pending, attempt + 1);
+          }, wait);
           timers.current.add(t);
         },
         (err: unknown) => {
@@ -68,6 +77,6 @@ export function usePrepareAhead(
         },
       );
     };
-    ask(ids, PREPARE_POLL_TRIES);
+    ask(ids, 0);
   }, [api, list, index]);
 }

@@ -452,7 +452,7 @@ describe('reader workers', () => {
     err.mockRestore();
   });
 
-  it('readerHourly queues every due built-in site, 10 to a batch', async () => {
+  it('readerHourly starts one chain over every due built-in site, 10 to a batch', async () => {
     const m = memDb();
     m.seedFeed({
       _id: a!.id,
@@ -470,15 +470,51 @@ describe('reader workers', () => {
     });
     const workers = createReaderWorkers(() => m.db, { now: () => NOW });
     await workers.readerHourly();
-    const ids = enqueued.flatMap((e) => {
-      expect(e.name).toBe('readerFeedBatch');
-      const { siteIds } = e.input as { siteIds: string[] };
-      expect(siteIds.length).toBeLessThanOrEqual(10);
-      return siteIds;
-    });
+    expect(enqueued).toHaveLength(1);
+    expect(enqueued[0]!.name).toBe('readerFeedBatch');
+    const { siteIds, rest } = enqueued[0]!.input as {
+      siteIds: string[];
+      rest: string[];
+    };
+    expect(siteIds).toHaveLength(10);
+    const ids = [...siteIds, ...rest];
     expect(ids).toHaveLength(catalog.sites.length - 1);
     expect(ids).not.toContain(a!.id);
-    expect(enqueued).toHaveLength(Math.ceil((catalog.sites.length - 1) / 10));
+  });
+
+  it('a prepare job queued during the hour waits for one feed batch, not the whole hour', async () => {
+    const m = memDb();
+    const workers = createReaderWorkers(() => m.db, {
+      fetcher: fetcherOf(() => ok(rss([]))),
+      now: () => NOW,
+    });
+    await workers.readerHourly();
+    // Drain the queue in order, as the single consumer does. A reader asks
+    // for a story while the first feed batch runs.
+    const order: string[] = [];
+    const checked: string[] = [];
+    let first = true;
+    while (enqueued.length > 0) {
+      const job = enqueued.shift()!;
+      order.push(job.name);
+      if (job.name !== 'readerFeedBatch') continue;
+      const input = job.input as { siteIds: string[]; rest: string[] };
+      checked.push(...input.siteIds);
+      if (first) {
+        enqueued.push({ name: 'readerPrepareStory', input: { storyId: 'x' } });
+        first = false;
+      }
+      await workers.readerFeedBatch(input);
+    }
+    expect(order.slice(0, 3)).toEqual([
+      'readerFeedBatch',
+      'readerPrepareStory',
+      'readerFeedBatch',
+    ]);
+    expect(new Set(checked)).toEqual(new Set(catalog.sites.map((s) => s.id)));
+    expect(order.filter((n) => n === 'readerFeedBatch')).toHaveLength(
+      Math.ceil(catalog.sites.length / 10),
+    );
   });
 
   it('a check that ran 30 s after the cron is due again at the next tick', async () => {
@@ -495,9 +531,10 @@ describe('reader workers', () => {
     expect(m.feed(a!.id)!['nextCheckAt']).toBe(NOW + 30_000 + HOUR);
     clock = NOW + HOUR;
     await workers.readerHourly();
-    const ids = enqueued.flatMap(
-      (e) => (e.input as { siteIds: string[] }).siteIds,
-    );
+    const ids = enqueued.flatMap((e) => {
+      const input = e.input as { siteIds: string[]; rest?: string[] };
+      return [...input.siteIds, ...(input.rest ?? [])];
+    });
     expect(ids).toContain(a!.id);
   });
 });
