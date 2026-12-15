@@ -3,6 +3,7 @@ import type { ParsedItem } from '../../../server/reader/parseFeed';
 import {
   guidHashOf,
   nextCheckDelayMs,
+  nextUndatedSeen,
   normalizeStoryUrl,
   selectNewItems,
   urlHashOf,
@@ -130,5 +131,49 @@ describe('nextCheckDelayMs', () => {
     expect(nextCheckDelayMs(1)).toBe(10_800_000);
     expect(nextCheckDelayMs(0.3)).toBe(10_800_000);
     expect(nextCheckDelayMs(0.1)).toBe(21_600_000);
+  });
+});
+
+describe('undated items', () => {
+  const undated = (i: number) => item(i, { publishedAt: null });
+
+  it('skips undated items already seen, even with no story left for them', () => {
+    const out = selectNewItems([undated(1), undated(2), item(3)], {
+      ...base,
+      undatedSeen: new Set([guidHashOf('g1')]),
+    });
+    expect(out.map((i) => i.guid)).toEqual(['g2', 'g3']);
+  });
+
+  it('takes at most undatedLimit undated items, and any number of dated ones', () => {
+    const list = [...Array.from({ length: 6 }, (_, i) => undated(i)), item(9)];
+    const out = selectNewItems(list, { ...base, undatedLimit: 3 });
+    expect(out.map((i) => i.guid)).toEqual(['g0', 'g1', 'g2', 'g9']);
+  });
+
+  it('remembers stored undated items, all of them on a first import, capped at 500', () => {
+    const list = [undated(1), undated(2), item(3)];
+    expect(
+      nextUndatedSeen(list, {
+        previous: ['old'],
+        stored: new Set([guidHashOf('g2'), guidHashOf('g3')]),
+        firstImport: false,
+      }),
+    ).toEqual([guidHashOf('g2'), 'old']);
+    expect(
+      nextUndatedSeen(list, {
+        previous: [],
+        stored: new Set(),
+        firstImport: true,
+      }),
+    ).toEqual([guidHashOf('g1'), guidHashOf('g2')]);
+    const many = Array.from({ length: 600 }, (_, i) => `h${i}`);
+    const next = nextUndatedSeen([undated(1)], {
+      previous: many,
+      stored: new Set([guidHashOf('g1')]),
+      firstImport: false,
+    });
+    expect(next).toHaveLength(500);
+    expect(next[0]).toBe(guidHashOf('g1'));
   });
 });

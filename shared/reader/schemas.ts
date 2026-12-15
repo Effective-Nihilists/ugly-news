@@ -71,6 +71,12 @@ export const ReaderFeedSchema = z.object({
   dayCount: z.number(),
   /** Estimated posts a day over the last week; sets the check interval. */
   postsPerDay: z.number(),
+  /**
+   * Guid hashes of undated items already taken (or passed over), newest first,
+   * at most 500. An undated item is filed at its first-seen time, so once its
+   * story is pruned only this list stops it returning as a new unread story.
+   */
+  undatedSeen: z.array(z.string()).optional(),
 });
 
 /** A site a user added by feed address. `_id = u_${hash(feedUrl)}`. */

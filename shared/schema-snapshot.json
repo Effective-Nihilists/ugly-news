@@ -492,6 +492,14 @@
       "postsPerDay": {
         "type": "number",
         "required": true
+      },
+      "undatedSeen": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "required": true
+        },
+        "required": false
       }
     }
   },

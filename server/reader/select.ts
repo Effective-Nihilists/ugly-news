@@ -5,6 +5,13 @@ import type { ParsedItem } from './parseFeed';
 
 export const DAILY_STORY_LIMIT = 25;
 export const MAX_ITEM_AGE_MS = 30 * 24 * 3_600_000;
+/** Undated items remembered per feed (readerFeed.undatedSeen). */
+export const UNDATED_SEEN_MAX = 500;
+/**
+ * Undated items taken on a feed's first import. They are all filed at the same
+ * moment, so a whole backlog would otherwise fill the top of Unread.
+ */
+export const UNDATED_FIRST_IMPORT = 3;
 
 const HOUR_MS = 3_600_000;
 
@@ -73,7 +80,9 @@ export function importable(items: ParsedItem[], now: number): ParsedItem[] {
  * normalised link this site already stored (or repeated earlier in this feed;
  * a copy on another site is kept and deduped when listing), and at
  * most `25 - dayCount` of them. Items without a link are skipped: a story needs
- * an address to open and to deduplicate on.
+ * an address to open and to deduplicate on. Undated items in `undatedSeen` were
+ * taken before (their story may since have been pruned) and are skipped; with
+ * `undatedLimit`, at most that many undated items are taken.
  */
 export function selectNewItems(
   items: ParsedItem[],
@@ -82,12 +91,15 @@ export function selectNewItems(
     existingUrlHashes: Set<string>;
     dayCount: number;
     now: number;
+    undatedSeen?: Set<string>;
+    undatedLimit?: number;
   },
 ): ParsedItem[] {
   const room = Math.max(0, DAILY_STORY_LIMIT - o.dayCount);
   const out: ParsedItem[] = [];
   const seenGuids = new Set<string>();
   const seenUrls = new Set<string>();
+  let undated = 0;
   for (const item of newestFirst(importable(items, o.now), o.now)) {
     if (out.length >= room) break;
     if (item.url === null) continue;
@@ -95,11 +107,38 @@ export function selectNewItems(
     const u = urlHashOf(item.url);
     if (o.existingGuidHashes.has(g) || o.existingUrlHashes.has(u)) continue;
     if (seenGuids.has(g) || seenUrls.has(u)) continue;
+    if (item.publishedAt === null) {
+      if (o.undatedSeen?.has(g)) continue;
+      if (undated >= (o.undatedLimit ?? Infinity)) continue;
+      undated += 1;
+    }
     seenGuids.add(g);
     seenUrls.add(u);
     out.push(item);
   }
   return out;
+}
+
+/**
+ * The feed's undatedSeen list after a check: the undated items now in the feed
+ * that are stored, were just saved, or (on a first import) were passed over,
+ * then the earlier list; newest first, at most UNDATED_SEEN_MAX.
+ */
+export function nextUndatedSeen(
+  items: ParsedItem[],
+  o: {
+    previous: string[];
+    stored: Set<string>;
+    firstImport: boolean;
+  },
+): string[] {
+  const current: string[] = [];
+  for (const item of items) {
+    if (item.publishedAt !== null) continue;
+    const g = guidHashOf(item.guid);
+    if (o.firstImport || o.stored.has(g)) current.push(g);
+  }
+  return [...new Set([...current, ...o.previous])].slice(0, UNDATED_SEEN_MAX);
 }
 
 /** Hourly for 2+ posts a day, every 3 hours for 0.3+, else every 6 hours. */

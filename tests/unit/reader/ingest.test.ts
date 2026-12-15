@@ -58,6 +58,8 @@ function memDb(opts: { failGetDocFor?: string } = {}) {
     stories: () => [...table({ name: 'readerStory' }).values()],
     feed: (id: string) => table({ name: 'readerFeed' }).get(id),
     seedFeed: (row: Row) => table({ name: 'readerFeed' }).set(row._id, row),
+    /** The daily clean-up deleting every story (30 days on). */
+    pruneStories: () => table({ name: 'readerStory' }).clear(),
   };
 }
 
@@ -171,6 +173,49 @@ describe('ingestFeed', () => {
       url: 'https://example.com/p/1',
       title: 'Post 1',
     });
+  });
+
+  it('a pruned undated story never comes back as unread', async () => {
+    const m = memDb();
+    const feed = fetcherOf(() =>
+      ok(rss([rssItem(1, { date: null }), rssItem(2)])),
+    );
+    await ingestFeed(m.db, site, NOW, feed);
+    expect(m.stories()).toHaveLength(2);
+    // 31 days on, the clean-up has deleted both; the feed still lists them.
+    m.pruneStories();
+    const later = NOW + 31 * 24 * HOUR;
+    const r = await ingestFeed(m.db, site, later, feed);
+    expect(r.saved).toBe(0);
+    expect(m.stories()).toHaveLength(0);
+  });
+
+  it('the first import of an undated feed takes only the newest three', async () => {
+    const m = memDb();
+    const list = Array.from({ length: 12 }, (_, i) =>
+      rssItem(i, { date: null }),
+    );
+    const first = await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() => ok(rss(list))),
+    );
+    expect(first.saved).toBe(3);
+    expect(m.stories().map((s) => s['title'])).toEqual([
+      'Post 0',
+      'Post 1',
+      'Post 2',
+    ]);
+    // The backlog stays out; an item new to the feed is taken.
+    const next = await ingestFeed(
+      m.db,
+      site,
+      NOW + HOUR,
+      fetcherOf(() => ok(rss([rssItem(99, { date: null }), ...list]))),
+    );
+    expect(next.saved).toBe(1);
+    expect(m.stories().map((s) => s['title'])).toContain('Post 99');
   });
 
   it('marks feedFullText when the feed text has 150+ words', async () => {

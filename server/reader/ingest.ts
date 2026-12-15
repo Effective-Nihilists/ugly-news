@@ -16,9 +16,11 @@ import {
   importable,
   newestFirst,
   nextCheckDelayMs,
+  nextUndatedSeen,
   postsPerDayOf,
   selectNewItems,
   storyTime,
+  UNDATED_FIRST_IMPORT,
   urlHashOf,
   utcDayKey,
 } from './select';
@@ -227,15 +229,30 @@ export async function ingestFeed(
   const today = utcDayKey(now);
   const dayCount = feed.dayKey === today ? feed.dayCount : 0;
   const room = Math.max(0, DAILY_STORY_LIMIT - dayCount);
-  const existing = await existingHashes(db, site.id, items, room, now);
+  // Undated items already taken stay out even once their story is pruned.
+  // The first successful import takes only the newest few undated items.
+  const undatedSeen = new Set(feed.undatedSeen ?? []);
+  const firstImport = feed.lastOkAt === null;
+  const existing = await existingHashes(
+    db,
+    site.id,
+    items.filter(
+      (i) => i.publishedAt !== null || !undatedSeen.has(guidHashOf(i.guid)),
+    ),
+    room,
+    now,
+  );
   const fresh = selectNewItems(items, {
     existingGuidHashes: existing.guids,
     existingUrlHashes: existing.urls,
     dayCount,
     now,
+    undatedSeen,
+    ...(firstImport ? { undatedLimit: UNDATED_FIRST_IMPORT } : {}),
   });
 
   let saved = 0;
+  const stored = new Set(existing.guids);
   for (const item of fresh) {
     try {
       if (item.url === null) continue;
@@ -243,6 +260,7 @@ export async function ingestFeed(
       const wrote = await withD1Retry(() =>
         db.setDoc(collections.readerStory, story, { skipIfExists: true }),
       );
+      stored.add(story.guidHash);
       if (wrote) saved += 1;
     } catch (error) {
       console.error(
@@ -278,6 +296,11 @@ export async function ingestFeed(
     dayKey: today,
     dayCount: Math.max(storedToday, dayCount + saved),
     postsPerDay,
+    undatedSeen: nextUndatedSeen(items, {
+      previous: [...undatedSeen],
+      stored,
+      firstImport,
+    }),
     updated: new Date(),
   });
   return { status: 'ok', saved };
