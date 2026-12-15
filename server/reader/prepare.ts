@@ -1,6 +1,6 @@
 // Preparing stories just before they are shown. The client sends the ids of the
-// next ~10 stories; each one with work left is marked `pending` and gets one
-// readerPrepareStory job. The job converts the lead picture to a WebP in R2 once
+// next ~10 stories; the ones with work left are marked `pending` and share one
+// readerPrepareStories job, which works on them side by side. It converts the lead picture to a WebP in R2 once
 // for every reader (the Images binding first, up to a global daily cap, and our
 // WASM codec as the fallback)
 // and, for summary-only feeds, fetches and cleans the article.
@@ -28,6 +28,12 @@ import { adapterDeps, cardImage, cardImageState } from './stories';
 export const PREPARE_MAX_IDS = 12;
 /** A `pending` story whose job started longer ago than this is queued again. */
 export const PREPARE_RETRY_MS = 2 * 60_000;
+/**
+ * Stories one readerPrepareStories job works on at once. Pictures through the
+ * Images binding run side by side; the fallback codec still runs one at a time
+ * (withCodecLock), since a 9 MP conversion peaks near 100 MB of 128.
+ */
+export const PREPARE_JOB_CONCURRENCY = 4;
 export const PICTURE_MAX_BYTES = 15 * 1024 * 1024;
 export const PICTURE_TIMEOUT_MS = 10_000;
 export const PICTURE_MAX_WIDTH = 1200;
@@ -42,8 +48,8 @@ export interface PrepareDeps {
   now: number;
   /** Public address of an R2 key (the same mapping the story list uses). */
   imageUrl: (key: string) => string;
-  /** Queue one readerPrepareStory job. */
-  enqueue: (storyId: string) => Promise<void>;
+  /** Queue one readerPrepareStories job for these stories. */
+  enqueue: (storyIds: string[]) => Promise<void>;
 }
 
 /** The request-time deps: the story list's picture mapping and the queue. */
@@ -53,7 +59,7 @@ export function prepareDeps(db: ReaderDb): PrepareDeps {
     db,
     now,
     imageUrl,
-    enqueue: (storyId) => enqueueTask('readerPrepareStory', { storyId }),
+    enqueue: (storyIds) => enqueueTask('readerPrepareStories', { storyIds }),
   };
 }
 
@@ -89,7 +95,7 @@ export async function readerPrepare(
     : [];
 
   const states: PrepareState[] = [];
-  const jobs: Promise<void>[] = [];
+  const queued: string[] = [];
   for (const [i, found] of docs.entries()) {
     const id = ids[i];
     if (!found || id === undefined) continue;
@@ -106,14 +112,7 @@ export async function readerPrepare(
       );
       if (updated) {
         s = updated;
-        jobs.push(
-          deps.enqueue(id).catch((e: unknown) => {
-            // The story stays pending; the next call after 2 minutes retries.
-            console.error(
-              `[reader/prepare] could not queue ${id}: ${describeError(e)}`,
-            );
-          }),
-        );
+        queued.push(id);
       }
     }
     states.push({
@@ -123,7 +122,16 @@ export async function readerPrepare(
       articleState: s.articleState,
     });
   }
-  await Promise.all(jobs);
+  // One job for the whole call, so its stories are prepared side by side
+  // instead of one queue message after another.
+  if (queued.length > 0) {
+    await deps.enqueue(queued).catch((e: unknown) => {
+      // The stories stay pending; the next call after 2 minutes retries.
+      console.error(
+        `[reader/prepare] could not queue ${queued.join(', ')}: ${describeError(e)}`,
+      );
+    });
+  }
   return { states };
 }
 
@@ -186,6 +194,19 @@ async function mayUseBinding(
   }
 }
 
+/**
+ * The end of the codec queue in this isolate. Not per-user state: it only
+ * keeps two fallback conversions from sharing one Worker's 128 MB, whether
+ * they come from one job or from two queue invocations in the same isolate.
+ */
+let codecTail: Promise<unknown> = Promise.resolve();
+
+function withCodecLock<T>(run: () => Promise<T>): Promise<T> {
+  const result = codecTail.then(run, run);
+  codecTail = result.catch(() => undefined);
+  return result;
+}
+
 async function preparePicture(
   storyId: string,
   s: ReaderStory,
@@ -238,10 +259,12 @@ async function preparePicture(
       if (webp) return await store(storyId, s.publishedAt, webp, deps);
     }
 
-    const result = await convertPicture(await deps.codec(), bytes, {
-      maxWidth: PICTURE_MAX_WIDTH,
-      quality,
-    });
+    const result = await withCodecLock(async () =>
+      convertPicture(await deps.codec(), bytes, {
+        maxWidth: PICTURE_MAX_WIDTH,
+        quality,
+      }),
+    );
     if (result.kind === 'webp')
       return await store(storyId, s.publishedAt, result, deps);
     if (result.kind === 'original') {
@@ -319,4 +342,36 @@ export async function prepareStory(
       }),
     );
   }
+}
+
+/**
+ * The readerPrepareStories job: prepares its stories PREPARE_JOB_CONCURRENCY at
+ * a time. Every story is attempted; if any threw (a transient D1 error), the
+ * first error is thrown afterwards so the queue retries the job, and the
+ * stories already done are skipped on the retry (they are no longer pending).
+ */
+export async function prepareStories(
+  db: ReaderDb,
+  storyIds: string[],
+  deps: PrepareStoryDeps,
+): Promise<void> {
+  let next = 0;
+  const errors: unknown[] = [];
+  const lane = async (): Promise<void> => {
+    while (next < storyIds.length) {
+      const id = storyIds[next++]!;
+      try {
+        await prepareStory(db, id, deps);
+      } catch (e) {
+        errors.push(e);
+      }
+    }
+  };
+  await Promise.all(
+    Array.from(
+      { length: Math.min(PREPARE_JOB_CONCURRENCY, storyIds.length) },
+      lane,
+    ),
+  );
+  if (errors.length > 0) throw errors[0];
 }

@@ -534,8 +534,8 @@ describe('reader workers', () => {
       now: () => NOW,
     });
     await workers.readerHourly();
-    // Drain the queue in order, as the single consumer does. A reader asks
-    // for a story while the first feed batch runs.
+    // Drain the queue in order, as one consumer would. A reader asks for
+    // stories while the first feed batch runs.
     const order: string[] = [];
     const checked: string[] = [];
     let first = true;
@@ -546,14 +546,17 @@ describe('reader workers', () => {
       const input = job.input as { siteIds: string[]; rest: string[] };
       checked.push(...input.siteIds);
       if (first) {
-        enqueued.push({ name: 'readerPrepareStory', input: { storyId: 'x' } });
+        enqueued.push({
+          name: 'readerPrepareStories',
+          input: { storyIds: ['x'] },
+        });
         first = false;
       }
       await workers.readerFeedBatch(input);
     }
     expect(order.slice(0, 3)).toEqual([
       'readerFeedBatch',
-      'readerPrepareStory',
+      'readerPrepareStories',
       'readerFeedBatch',
     ]);
     expect(new Set(checked)).toEqual(new Set(catalog.sites.map((s) => s.id)));

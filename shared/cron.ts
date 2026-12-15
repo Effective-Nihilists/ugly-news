@@ -56,4 +56,14 @@ export const cronTasks = defineWorkers({
     description: 'Convert a story picture to WebP and fetch its article',
     timeout: 60_000,
   }),
+
+  // The stories of one readerPrepare call, prepared side by side. (The
+  // one-story job above stays for messages queued before this one existed.)
+  readerPrepareStories: defineWorker({
+    input: z.object({
+      storyIds: z.array(z.string().min(1).max(400)).min(1).max(12),
+    }),
+    description: 'Prepare the stories of one readerPrepare call together',
+    timeout: 60_000,
+  }),
 });

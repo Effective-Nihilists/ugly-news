@@ -18,7 +18,9 @@ import {
   takeImagesConversion,
 } from '../../../server/reader/imagesCap';
 import {
+  PREPARE_JOB_CONCURRENCY,
   PREPARE_RETRY_MS,
+  prepareStories,
   prepareStory,
   readerPrepare,
   type PrepareDeps,
@@ -132,7 +134,7 @@ afterEach(() => {
 // ─── readerPrepare ───────────────────────────────────────────────────────────
 
 function prepareDeps(now = NOW) {
-  const enqueue = vi.fn((_storyId: string) => Promise.resolve());
+  const enqueue = vi.fn((_storyIds: string[]) => Promise.resolve());
   const deps: PrepareDeps = {
     db,
     now,
@@ -149,7 +151,22 @@ describe('readerPrepare', () => {
     const r = await readerPrepare(deps, USER, ['nope_1', 'the-verge_1']);
     expect(r.states.map((s) => s.id)).toEqual(['the-verge_1']);
     expect(enqueue).toHaveBeenCalledTimes(1);
-    expect(enqueue).toHaveBeenCalledWith('the-verge_1');
+    expect(enqueue).toHaveBeenCalledWith(['the-verge_1']);
+  });
+
+  it('queues one job for every story that needs work', async () => {
+    await put(
+      story('the-verge', 1),
+      story('the-verge', 2),
+      story('the-verge', 3, {
+        imageState: 'ready',
+        imageKey: 'reader/img/the-verge_3.webp',
+        articleState: 'feed',
+      }),
+    );
+    const { deps, enqueue } = prepareDeps();
+    await readerPrepare(deps, USER, ['the-verge_1', 'the-verge_2', 'the-verge_3']);
+    expect(enqueue.mock.calls).toEqual([[['the-verge_1', 'the-verge_2']]]);
   });
 
   it('marks todo work pending with prepareAt and reports it', async () => {
@@ -195,7 +212,7 @@ describe('readerPrepare', () => {
       'the-verge_2',
     ]);
     // The picture is shared by everyone, so a signed-out caller queues it…
-    expect(out.enqueue.mock.calls).toEqual([['the-verge_1']]);
+    expect(out.enqueue.mock.calls).toEqual([[['the-verge_1']]]);
     expect((await get('the-verge_1')).imageState).toBe('pending');
     // …but never article work.
     expect((await get('the-verge_1')).articleState).toBe('todo');
@@ -204,7 +221,7 @@ describe('readerPrepare', () => {
 
     const signedIn = prepareDeps();
     await readerPrepare(signedIn.deps, USER, ['the-verge_2']);
-    expect(signedIn.enqueue.mock.calls).toEqual([['the-verge_2']]);
+    expect(signedIn.enqueue.mock.calls).toEqual([[['the-verge_2']]]);
     expect((await get('the-verge_2')).articleState).toBe('pending');
   });
 
@@ -569,6 +586,85 @@ describe('prepareStory: articles', () => {
     await expect(prepareStory(flaky, 'the-verge_1', t.deps)).rejects.toThrow(
       'internal error',
     );
+  });
+});
+
+// ─── prepareStories ──────────────────────────────────────────────────────────
+
+const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe('prepareStories', () => {
+  it('prepares stories side by side, at most PREPARE_JOB_CONCURRENCY at once', async () => {
+    const ids: string[] = [];
+    for (let n = 1; n <= 6; n++) {
+      await put(story('the-verge', n, pictureOnly));
+      ids.push(`the-verge_${n}`);
+    }
+    const t = storyDeps(response(fixture('small.jpg')), fakeImages());
+    let inFlight = 0;
+    let most = 0;
+    t.deps.fetcher = async () => {
+      inFlight++;
+      most = Math.max(most, inFlight);
+      await tick(10);
+      inFlight--;
+      return response(fixture('small.jpg'));
+    };
+    await prepareStories(db, ids, t.deps);
+    expect(PREPARE_JOB_CONCURRENCY).toBe(4);
+    expect(most).toBe(PREPARE_JOB_CONCURRENCY);
+    for (const id of ids) expect((await get(id)).imageState).toBe('ready');
+  });
+
+  it('finishes the other stories when one throws, then throws for a retry', async () => {
+    await put(
+      story('the-verge', 1, pictureOnly),
+      story('the-verge', 2, pictureOnly),
+    );
+    const flaky = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === 'setDocFieldsOrIgnore')
+          return (c: unknown, id: string, f: unknown) =>
+            id === 'the-verge_1'
+              ? Promise.reject(new Error('D1_ERROR: internal error'))
+              : target.setDocFieldsOrIgnore(
+                  c as typeof collections.readerStory,
+                  id,
+                  f as Partial<ReaderStory>,
+                );
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    });
+    const t = storyDeps(response(fixture('small.jpg')), fakeImages());
+    await expect(
+      prepareStories(flaky, ['the-verge_1', 'the-verge_2'], t.deps),
+    ).rejects.toThrow('internal error');
+    expect((await get('the-verge_2')).imageState).toBe('ready');
+  });
+
+  it('never runs two codec conversions at once', async () => {
+    await put(
+      story('the-verge', 1, pictureOnly),
+      story('the-verge', 2, pictureOnly),
+      story('the-verge', 3, pictureOnly),
+    );
+    const t = storyDeps(response(fixture('small.jpg')));
+    let inFlight = 0;
+    let most = 0;
+    t.codec.codec.decode.mockImplementation(async () => {
+      inFlight++;
+      most = Math.max(most, inFlight);
+      await tick(10);
+      inFlight--;
+      return image(40, 30);
+    });
+    await prepareStories(
+      db,
+      ['the-verge_1', 'the-verge_2', 'the-verge_3'],
+      t.deps,
+    );
+    expect(t.codec.codec.decode).toHaveBeenCalledTimes(3);
+    expect(most).toBe(1);
   });
 });
 
