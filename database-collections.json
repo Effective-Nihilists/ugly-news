@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T01:30:06.535Z",
+  "generatedAt": "2026-12-15T01:37:17.622Z",
   "source": "shared/collections.ts",
   "collections": {
     "authMagicLink": {
@@ -727,6 +727,99 @@
             "required": true
           }
         }
+      },
+      "meta": {
+        "db": {
+          "kind": "d1"
+        },
+        "cache": false,
+        "trackable": false,
+        "public": false,
+        "cascadeFrom": null
+      }
+    },
+    "readerMarkBatch": {
+      "name": "readerMarkBatch",
+      "schema": {
+        "fields": {
+          "at": {
+            "type": "number",
+            "required": true
+          },
+          "ops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": {
+                "at": {
+                  "type": "number",
+                  "required": true
+                },
+                "r": {
+                  "type": "boolean",
+                  "required": true
+                },
+                "s": {
+                  "type": "string",
+                  "required": true
+                }
+              },
+              "required": true
+            },
+            "required": true
+          },
+          "userId": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "indexes": [
+          {
+            "fields": {
+              "userId": 1
+            }
+          }
+        ]
+      },
+      "meta": {
+        "db": {
+          "kind": "d1"
+        },
+        "cache": false,
+        "trackable": false,
+        "public": false,
+        "cascadeFrom": null
+      }
+    },
+    "readerSaved": {
+      "name": "readerSaved",
+      "schema": {
+        "fields": {
+          "savedAt": {
+            "type": "number",
+            "required": true
+          },
+          "storyId": {
+            "type": "string",
+            "required": true
+          },
+          "userId": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "indexes": [
+          {
+            "fields": {
+              "userId": 1
+            }
+          },
+          {
+            "fields": {
+              "storyId": 1
+            }
+          }
+        ]
       },
       "meta": {
         "db": {

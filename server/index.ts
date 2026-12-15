@@ -17,6 +17,7 @@ import type { Todo } from '../shared/collections';
 import { collections } from '../shared/collections';
 import { resolveUserEmail } from './reader/userEmail';
 import { readerDb, readerPush, setReaderDb, setReaderPush } from './reader/db';
+import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { createReaderWorkers } from './reader/workers';
 import { cronTasks } from '../shared/cron';
@@ -32,6 +33,10 @@ const app = createApp(
     readerPrefsGet: (userId) => readerPrefsGet(readerDb(), userId, Date.now()),
     readerPrefsSet: (userId, { ops }) =>
       readerPrefsSet(readerDb(), userId, ops),
+    readerMark: (userId, { ops }) =>
+      readerMark(readerDb(), userId, ops, Date.now()),
+    readerSave: (userId, { storyId, saved }) =>
+      readerSave(readerDb(), userId, storyId, saved, Date.now()),
     readerSiteAdd: (userId, { address }) =>
       readerSiteAdd(readerDb(), userId, address),
 

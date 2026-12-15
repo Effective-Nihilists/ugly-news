@@ -1,4 +1,5 @@
 import { authReq, z } from 'ugly-app/shared';
+import { MarkOpSchema } from './schemas';
 
 export const PrefsDataSchema = z.object({
   groups: z.array(z.string()),
@@ -64,5 +65,20 @@ export const readerRequests = {
       z.object({ error: z.enum(['no-feed', 'unreachable', 'limit']) }),
     ]),
     rateLimit: { max: 10, window: 60 },
+  }),
+
+  readerMark: authReq({
+    input: z.object({ ops: z.array(MarkOpSchema).min(1).max(500) }),
+    output: z.object({ ok: z.literal(true) }),
+    rateLimit: { max: 60, window: 60 },
+  }),
+
+  readerSave: authReq({
+    input: z.object({
+      storyId: z.string().min(1).max(200),
+      saved: z.boolean(),
+    }),
+    output: z.object({ saved: z.boolean() }),
+    rateLimit: { max: 60, window: 60 },
   }),
 };

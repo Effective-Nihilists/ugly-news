@@ -555,6 +555,75 @@
       }
     }
   },
+  "readerMarkBatch": {
+    "fields": {
+      "at": {
+        "type": "number",
+        "required": true
+      },
+      "ops": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "fields": {
+            "at": {
+              "type": "number",
+              "required": true
+            },
+            "r": {
+              "type": "boolean",
+              "required": true
+            },
+            "s": {
+              "type": "string",
+              "required": true
+            }
+          },
+          "required": true
+        },
+        "required": true
+      },
+      "userId": {
+        "type": "string",
+        "required": true
+      }
+    },
+    "indexes": [
+      {
+        "fields": {
+          "userId": 1
+        }
+      }
+    ]
+  },
+  "readerSaved": {
+    "fields": {
+      "savedAt": {
+        "type": "number",
+        "required": true
+      },
+      "storyId": {
+        "type": "string",
+        "required": true
+      },
+      "userId": {
+        "type": "string",
+        "required": true
+      }
+    },
+    "indexes": [
+      {
+        "fields": {
+          "userId": 1
+        }
+      },
+      {
+        "fields": {
+          "storyId": 1
+        }
+      }
+    ]
+  },
   "newsFeed": {
     "fields": {
       "category": {

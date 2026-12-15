@@ -89,3 +89,28 @@ export const ReaderPrefsSchema = z.object({
   mySites: z.array(z.string()),
   onboarded: z.boolean(),
 });
+
+/** One read/unread decision. `at` is the client's time of the action. */
+export const MarkOpSchema = z.object({
+  s: z.string().min(1).max(200),
+  r: z.boolean(),
+  at: z.number(),
+});
+
+/**
+ * One `readerMark` call. A call appends a single row however many ops it
+ * carries, so marking costs one write per call, not one per story.
+ * Merged and compacted by marks.ts. Indexed by userId.
+ */
+export const ReaderMarkBatchSchema = z.object({
+  userId: z.string(),
+  ops: z.array(MarkOpSchema),
+  at: z.number(),
+});
+
+/** A saved story. `_id = ${userId}_${storyId}`. Saved stories do not expire. */
+export const ReaderSavedSchema = z.object({
+  userId: z.string(),
+  storyId: z.string(),
+  savedAt: z.number(),
+});

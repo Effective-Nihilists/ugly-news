@@ -15,6 +15,7 @@ import { collections } from '../shared/collections';
 import { cronTasks } from '../shared/cron';
 import { setReaderPush, type ReaderDb } from './reader/db';
 import type { RequestHandlers } from 'ugly-app';
+import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { createReaderWorkers } from './reader/workers';
 import { d1Migrations } from './migrations-d1';
@@ -31,6 +32,9 @@ const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
   readerPrefsGet: (userId) => readerPrefsGet(wdb(), userId, Date.now()),
   readerPrefsSet: (userId, { ops }) => readerPrefsSet(wdb(), userId, ops),
   readerSiteAdd: (userId, { address }) => readerSiteAdd(wdb(), userId, address),
+  readerMark: (userId, { ops }) => readerMark(wdb(), userId, ops, Date.now()),
+  readerSave: (userId, { storyId, saved }) =>
+    readerSave(wdb(), userId, storyId, saved, Date.now()),
 };
 
 const app = createWorkersApp(

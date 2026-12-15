@@ -18,7 +18,9 @@ import {
 } from './news/schemas';
 import {
   ReaderFeedSchema,
+  ReaderMarkBatchSchema,
   ReaderPrefsSchema,
+  ReaderSavedSchema,
   ReaderStorySchema,
   ReaderUserSiteSchema,
 } from './reader/schemas';
@@ -169,6 +171,31 @@ export const collections = defineCollections({
       public: false,
       cascadeFrom: null,
     },
+  },
+  // Read marks: one row per readerMark call (many ops each), merged on read and
+  // compacted daily. Listed by userId.
+  readerMarkBatch: {
+    schema: ReaderMarkBatchSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+    indexes: [{ fields: { userId: 1 } }],
+  },
+  // Saved stories, `_id = ${userId}_${storyId}`.
+  readerSaved: {
+    schema: ReaderSavedSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+    indexes: [{ fields: { userId: 1 } }, { fields: { storyId: 1 } }],
   },
 
   // ─── Legacy news collections (legacy, read by nothing) ─────────────────
