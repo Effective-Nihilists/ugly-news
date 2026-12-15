@@ -86,7 +86,7 @@ function isUnshown(unit: number): boolean {
 function cleanName(s: string, max: number): string {
   let kept = '';
   for (let i = 0; i < s.length; i++) {
-    if (!isUnshown(s.charCodeAt(i))) kept += s[i];
+    if (!isUnshown(s.charCodeAt(i))) kept += s.charAt(i);
   }
   const clean = kept.replace(/\s+/g, ' ').trim();
   if (clean.length <= max) return clean;
