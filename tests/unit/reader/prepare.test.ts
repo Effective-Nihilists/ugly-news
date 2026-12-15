@@ -347,7 +347,7 @@ describe('prepareStory: pictures', () => {
     await prepareStory(db, 'xkcd_1', t.deps);
     expect(t.codec.factory).not.toHaveBeenCalled();
     expect(images.toWebp.mock.calls.map((c) => c[1])).toEqual([
-      { maxWidth: 1200, quality: 80 },
+      { maxWidth: 1200, quality: 75 },
       { maxWidth: 1200, quality: 90 }, // comics stay sharp
     ]);
     expect(t.put).toHaveBeenCalledWith(

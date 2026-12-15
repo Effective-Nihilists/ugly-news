@@ -30,7 +30,7 @@ export const PREPARE_RETRY_MS = 2 * 60_000;
 export const PICTURE_MAX_BYTES = 15 * 1024 * 1024;
 export const PICTURE_TIMEOUT_MS = 10_000;
 export const PICTURE_MAX_WIDTH = 1200;
-export const PICTURE_QUALITY = 80;
+export const PICTURE_QUALITY = 75;
 /** Comics stay legible at full width. */
 export const COMIC_QUALITY = 90;
 
