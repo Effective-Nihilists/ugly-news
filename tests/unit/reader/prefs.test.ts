@@ -135,6 +135,31 @@ describe('removeMySite', () => {
   });
 });
 
+describe('removeMySite and the cap', () => {
+  it('lets a user at 100 add after removing one', async () => {
+    const m = memDb();
+    const ids = Array.from({ length: 100 }, (_, i) => `u_${i}`);
+    m.table('readerPrefs').set('u1', {
+      _id: 'u1',
+      userId: 'u1',
+      groups: [],
+      siteOn: [],
+      siteOff: [],
+      mySites: ids,
+      onboarded: true,
+    });
+    const add = () =>
+      readerSiteAdd(m.db, 'u1', 'https://blog.example/feed', {
+        fetcher: okFetcher,
+        now: () => NOW,
+      });
+    expect(await add()).toEqual({ error: 'limit' });
+    await readerPrefsSet(m.db, 'u1', [{ op: 'removeMySite', siteId: 'u_0' }]);
+    const r = await add();
+    expect('error' in r).toBe(false);
+  });
+});
+
 describe('readerSiteAdd', () => {
   let m: ReturnType<typeof memDb>;
   beforeEach(() => {

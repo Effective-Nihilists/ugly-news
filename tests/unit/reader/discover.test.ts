@@ -141,4 +141,39 @@ describe('discoverFeed', () => {
     expect(r.name).toHaveLength(200);
     expect(r.siteUrl).toBe('https://example.com/');
   });
+
+  const nameOf = async (title: string) => {
+    const xml = RSS.replace('Example Blog', title);
+    const f = fetcherOf({
+      'https://example.com/rss.xml': res('https://example.com/rss.xml', xml),
+    });
+    const r = await discoverFeed('https://example.com/rss.xml', f, NOW);
+    if ('error' in r) throw new Error(r.error);
+    return r.name;
+  };
+
+  it.each(['&#0;', '&#1;', '&#xD800;', '&#xDFFF;', '&#x110000;', '&#x85;'])(
+    'leaves an unsafe numeric entity %s as literal text',
+    async (entity) => {
+      expect(await nameOf(`A${entity}B`)).toBe(`A${entity}B`);
+    },
+  );
+
+  it('drops bidi overrides and raw control characters from the name', async () => {
+    expect(await nameOf('A\u202EB\u2066C\u2069D\u0001E\u0085F&#x202E;G')).toBe(
+      'ABCDEFG',
+    );
+  });
+
+  it('decodes entities in a single pass', async () => {
+    expect(await nameOf('a &#38;amp; b &amp;lt; c')).toBe('a &amp; b &lt; c');
+  });
+
+  it('cuts the name at 200 without splitting a surrogate pair', async () => {
+    const name = await nameOf('x'.repeat(199) + '\u{1F600}'.repeat(3));
+    expect(name).toBe('x'.repeat(199));
+    expect(name.length).toBe(199);
+    const exact = await nameOf('x'.repeat(198) + '\u{1F600}');
+    expect(exact).toBe('x'.repeat(198) + '\u{1F600}');
+  });
 });

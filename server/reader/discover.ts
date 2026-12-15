@@ -43,24 +43,58 @@ const ENTITIES: Record<string, string> = {
   '#39': "'",
 };
 
+/** A code point that is safe to show: not a control, surrogate or out of range. */
+function safeCodePoint(code: number): boolean {
+  return (
+    code >= 0x20 &&
+    code <= 0x10ffff &&
+    !(code >= 0x7f && code <= 0x9f) &&
+    !(code >= 0xd800 && code <= 0xdfff)
+  );
+}
+
 function decodeText(s: string): string {
   const cdata = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(s);
   const raw = cdata ? cdata[1]! : s;
+  // One pass, so "&#38;amp;" becomes the literal text "&amp;", not "&".
   return raw
-    .replace(/&#(x[0-9a-f]+|\d+);/gi, (m, n: string) => {
-      const code =
-        /^x/i.test(n)
-          ? parseInt(n.slice(1), 16)
-          : parseInt(n, 10);
-      try {
-        return code > 0 ? String.fromCodePoint(code) : m;
-      } catch {
-        return m;
+    .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e: string) => {
+      if (e.startsWith('#')) {
+        const code =
+          e.slice(0, 2).toLowerCase() === '#x'
+            ? parseInt(e.slice(2), 16)
+            : parseInt(e.slice(1), 10);
+        return safeCodePoint(code) ? String.fromCodePoint(code) : m;
       }
+      return ENTITIES[e] ?? m;
     })
-    .replace(/&(#?\w+);/g, (m, e: string) => ENTITIES[e] ?? m)
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+// C0/C1 controls and bidi overrides/isolates never belong in a shown name.
+function isUnshown(unit: number): boolean {
+  return (
+    unit < 0x20 ||
+    (unit >= 0x7f && unit <= 0x9f) ||
+    (unit >= 0x202a && unit <= 0x202e) ||
+    (unit >= 0x2066 && unit <= 0x2069)
+  );
+}
+
+/** A name safe to show other users: cleaned, then cut at `max` code units. */
+function cleanName(s: string, max: number): string {
+  let kept = '';
+  for (let i = 0; i < s.length; i++) {
+    if (!isUnshown(s.charCodeAt(i))) kept += s[i];
+  }
+  const clean = kept.replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  let end = max;
+  const last = clean.charCodeAt(end - 1);
+  // Do not end on the first half of a surrogate pair.
+  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
+  return clean.slice(0, end);
 }
 
 /** The channel title and link: what comes before the first item or entry. */
@@ -92,10 +126,9 @@ function feedHead(
   }
   const origin = new URL(feedUrl);
   return {
-    name: ((title && decodeText(title)) || origin.hostname).slice(
-      0,
-      MAX_NAME_CHARS,
-    ),
+    name:
+      cleanName((title && decodeText(title)) || '', MAX_NAME_CHARS) ||
+      origin.hostname,
     siteUrl:
       siteUrl && siteUrl.length <= MAX_SITE_URL_CHARS
         ? siteUrl
