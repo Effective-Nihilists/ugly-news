@@ -1,9 +1,10 @@
-// The full story for summary-only feeds, read inside Ugly Studio only. The
-// server never fetches a story's page: Cloudflare addresses get 403s and
-// paywalls. Studio loads the page in a hidden window with the user's own
-// browser session (`native.browse`), and the article is cut out and cleaned
-// here: Readability, then DOMPurify. Anywhere else the reader shows the feed's
-// summary, "See original" and a small Ugly Studio ad.
+// The full story for summary-only feeds, read inside Ugly Studio only (the
+// desktop app and the iOS and Android apps). The server never fetches a
+// story's page: Cloudflare addresses get 403s and paywalls. Studio loads the
+// page in a hidden webview with the user's own browser session
+// (`native.browse`), and the article is cut out and cleaned here: Readability,
+// then DOMPurify. In a plain browser the reader shows the feed's summary and
+// "See original", plus a small Ugly Studio ad on a computer.
 import { useEffect, useState } from 'react';
 import { native, nativePlatform, permissions } from 'ugly-app/native';
 import type { StoryFull } from '../../shared/reader/types';
@@ -17,25 +18,29 @@ const CACHE_MAX = 30;
 
 export const STUDIO_URL = 'https://studio.ugly.bot';
 
-/** True inside Ugly Studio, the only place a story's page is read. */
+/**
+ * True inside any Ugly Studio shell, the only places a story's page is read.
+ * Desktop and both phone apps implement `browse` (ugly-app 0.1.1143+ keeps it
+ * on the phone instead of sending it to a paired desktop).
+ */
 export function inStudio(): boolean {
   try {
-    return nativePlatform() === 'desktop';
+    return nativePlatform() !== 'web';
   } catch {
     return false;
   }
 }
 
 /**
- * True in any Ugly Studio shell, the phone apps included. They cannot read
- * pages, but there is no point offering Studio to someone already in it.
+ * A phone or tablet browser. Studio's phone apps are not in the stores, so
+ * there the reader offers no Studio ad, only the original.
  */
-export function inAnyStudio(): boolean {
-  try {
-    return nativePlatform() !== 'web';
-  } catch {
-    return false;
-  }
+export function onPhone(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  // iPadOS reports a Mac; a Mac has no touch points.
+  const iPad = ua.includes('Macintosh') && navigator.maxTouchPoints > 1;
+  return iPad || /Android|iPhone|iPad|iPod|Mobile/.test(ua);
 }
 
 let browseAllowed: Promise<boolean> | null = null;

@@ -25,12 +25,15 @@ no AI anywhere. The design is `docs/superpowers/specs/2026-12-14-simple-reader-d
   retention. Every outside fetch goes through `safeFetch.ts`; all feed HTML through
   `sanitize.ts`. **The server never fetches a story's page** (removed 2026-12-15: Cloudflare
   addresses got 403s and paywalls).
-- Full stories for summary-only feeds are read **only inside Ugly Studio**:
-  `client/reader/studioArticle.ts` asks Studio's `native.browse.extract` for the rendered
-  page (the user's own session), and `pageArticle.ts` (lazy-loaded) runs Readability and
-  DOMPurify. Studio pre-grants `browse` to news.ugly.bot (`SCOPED_GRANTS` in
-  ugly-studio's `electron/ugly-register.ts`). Elsewhere the reader shows the feed summary,
-  "See original" and a small Ugly Studio ad.
+- Full stories for summary-only feeds are read **only inside Ugly Studio** (desktop, iOS,
+  Android): `client/reader/studioArticle.ts` asks `native.browse.extract` for the rendered
+  page (a hidden webview on the user's own session), and `pageArticle.ts` (lazy-loaded)
+  runs Readability and DOMPurify. Desktop Studio pre-grants `browse` to news.ugly.bot
+  (`SCOPED_GRANTS` in ugly-studio's `electron/ugly-register.ts`); the phone apps allow
+  `*.ugly.bot` themselves, and ugly-app 0.1.1143+ keeps `browse` on the phone instead of
+  sending it to a paired desktop. In a plain browser the reader shows the feed summary and
+  "See original", plus a small Ugly Studio ad on a computer (none on phones: Studio's phone
+  apps are not in the stores).
 - `client/pages/HomePage.tsx` is the reader (phone pager, computer pages); groups and
   settings have their own pages.
 

@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Pressable } from 'ugly-app/client';
 import type { StoryCard, StoryFull } from '../../shared/reader/types';
 import {
-  inAnyStudio,
+  onPhone,
   STUDIO_URL,
   usePageRead,
   type PageRead,
@@ -164,8 +164,9 @@ export function ReaderView({
 }
 
 /**
- * Under a summary: in Studio, how reading the page went; anywhere else a
- * small ad for Studio, which can show the whole story here.
+ * Under a summary: in Studio, how reading the page went; in a computer's
+ * browser a small ad for Studio, which can show the whole story here; in a
+ * phone's browser just the note (Studio's phone apps are not in the stores).
  */
 function PreviewNote({
   page,
@@ -192,7 +193,7 @@ function PreviewNote({
         The full story could not be opened here.
       </p>
     );
-  if (inAnyStudio())
+  if (onPhone())
     return (
       <p data-id={`preview-only-${storyId}`} style={muted}>
         This site only shares a preview.

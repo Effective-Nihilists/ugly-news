@@ -64,9 +64,16 @@ const INSETS = { top: 47, bottom: 34 };
 
 async function openPhone(
   browser: Browser,
-  { signedIn = true, insets = true } = {},
+  {
+    signedIn = true,
+    insets = true,
+    userAgent,
+  }: { signedIn?: boolean; insets?: boolean; userAgent?: string } = {},
 ): Promise<Phone> {
-  const context = await browser.newContext(PHONE);
+  const context = await browser.newContext({
+    ...PHONE,
+    ...(userAgent ? { userAgent } : {}),
+  });
   if (insets)
     await context.addInitScript((i) => {
       document.addEventListener('DOMContentLoaded', () => {
@@ -319,6 +326,98 @@ test('a story with a failed picture shows as text, and reads in full', async ({
   const original = dialog.locator('[data-id="reader-original"]');
   await expect(original).toHaveAttribute('href', 'https://example.com/e2e_02');
   await expect(original).toHaveAttribute('target', '_blank');
+  expect(phone.errors).toEqual([]);
+  await phone.context.close();
+});
+
+const IPHONE_SAFARI =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
+/** Open the first story, then Next to the preview-only one (e2e_06). */
+async function openPreviewStory(page: Page): Promise<Locator> {
+  await page.goto('/');
+  await expect(count(page)).toHaveText('12');
+  await swipeTo(page, 'up', 1);
+  await story(page, 'e2e_01').tap();
+  const dialog = overlay(page);
+  for (const id of ['e2e_02', 'e2e_03', 'e2e_04', 'e2e_05', 'e2e_06']) {
+    await dialog.locator('[data-id="reader-next"]').tap();
+    await expect(dialog.locator('h1')).toHaveText(title(id));
+  }
+  return dialog;
+}
+
+test('in a phone browser a preview story offers the original, not Studio', async ({
+  browser,
+}) => {
+  const phone = await openPhone(browser, { userAgent: IPHONE_SAFARI });
+  const dialog = await openPreviewStory(phone.page);
+  await expect(dialog.locator('[data-reader-text]')).toHaveAttribute(
+    'data-reader-text',
+    'feed',
+  );
+  await expect(dialog.locator('[data-id="preview-only-e2e_06"]')).toHaveText(
+    'This site only shares a preview.',
+  );
+  // Studio's phone apps are not in the stores: no ad on a phone.
+  await expect(dialog.locator('[data-id^="studio-ad-"]')).toHaveCount(0);
+  await expect(dialog.locator('[data-id="reader-original"]')).toHaveAttribute(
+    'href',
+    'https://example.com/e2e_06',
+  );
+  expect(phone.errors).toEqual([]);
+  await phone.context.close();
+});
+
+test("in Studio's phone app a preview story is read on the phone itself", async ({
+  browser,
+}) => {
+  const phone = await openPhone(browser, { userAgent: IPHONE_SAFARI });
+  const { page } = phone;
+  // The iOS app's bridge, faked: it answers browse.extract with a page that
+  // has the full story inside page furniture. No desktop is paired, so a
+  // browse call that went to the desktop proxy would fail.
+  await page.addInitScript(() => {
+    const paragraphs = Array.from(
+      { length: 12 },
+      (_, i) =>
+        `<p>Phone story paragraph ${i}, with enough plain words to read like the reporting it is.</p>`,
+    ).join('');
+    const calls: string[] = [];
+    Object.assign(window, {
+      __studioCalls: calls,
+      UglyNative: {
+        platform: 'ios',
+        invoke: (channel: string, payload: { url?: string } | undefined) => {
+          calls.push(`${channel} ${payload?.url ?? ''}`.trim());
+          if (channel === 'browse.extract')
+            return Promise.resolve({
+              url: payload?.url,
+              title: 'Story',
+              format: 'html',
+              content: `<html><head><title>Story</title></head><body><nav>Menu</nav><article><h1>Story</h1>${paragraphs}</article><footer>Footer</footer></body></html>`,
+              length: 1,
+            });
+          return Promise.resolve(undefined);
+        },
+        subscribe: () => () => undefined,
+      },
+    });
+  });
+  const dialog = await openPreviewStory(page);
+  const text = dialog.locator('[data-reader-text]');
+  await expect(text).toHaveAttribute('data-reader-text', 'page');
+  await expect(text).toContainText('Phone story paragraph 11');
+  await expect(text).not.toContainText('Footer');
+  await expect(dialog.locator('[data-id^="studio-ad-"]')).toHaveCount(0);
+  const calls = await page.evaluate(
+    () => (window as unknown as { __studioCalls: string[] }).__studioCalls,
+  );
+  expect(calls.filter((c) => c.startsWith('browse.'))).toEqual([
+    'browse.extract https://example.com/e2e_06',
+  ]);
+  // The read never asked a desktop's grant store first.
+  expect(calls.filter((c) => c.startsWith('permissions.'))).toEqual([]);
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
