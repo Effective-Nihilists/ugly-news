@@ -1,0 +1,423 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const enqueued: { name: string; input: unknown }[] = [];
+vi.mock('../../../server/reader/queue', () => ({
+  enqueueTask: async (name: string, input: unknown) => {
+    enqueued.push({ name, input });
+  },
+}));
+
+import { ingestFeed } from '../../../server/reader/ingest';
+import type { SafeFetchResult } from '../../../server/reader/safeFetch';
+import { createReaderWorkers } from '../../../server/reader/workers';
+import type { ReaderDb } from '../../../server/reader/db';
+import { catalog } from '../../../shared/reader/catalog';
+
+const NOW = Date.UTC(2026, 11, 14, 12);
+const HOUR = 3_600_000;
+const FEED_URL = 'https://example.com/feed';
+const site = { id: 'example', feedUrl: FEED_URL };
+
+type Row = Record<string, unknown> & { _id: string };
+
+/** In-memory stand-in for the D1 TypedDB: the calls the importer makes. */
+function memDb(opts: { failGetDocFor?: string } = {}) {
+  const tables = new Map<string, Map<string, Row>>();
+  const table = (c: { name: string }) => {
+    let t = tables.get(c.name);
+    if (!t) tables.set(c.name, (t = new Map()));
+    return t;
+  };
+  const db = {
+    getDoc: async (c: { name: string }, id: string) => {
+      if (id === opts.failGetDocFor) throw new Error(`boom for ${id}`);
+      return table(c).get(id) ?? null;
+    },
+    getByIds: async (c: { name: string }, ids: string[]) =>
+      ids.map((id) => table(c).get(id) ?? null),
+    getDocs: async (
+      c: { name: string },
+      filter: Record<string, unknown>,
+      o?: { limit?: number },
+    ) =>
+      [...table(c).values()]
+        .filter((d) => Object.entries(filter).every(([k, v]) => d[k] === v))
+        .slice(0, o?.limit ?? Infinity),
+    setDoc: async (
+      c: { name: string },
+      doc: Row,
+      o?: { skipIfExists?: boolean },
+    ) => {
+      if (o?.skipIfExists && table(c).has(doc._id)) return false;
+      table(c).set(doc._id, doc);
+      return true;
+    },
+  };
+  return {
+    db: db as unknown as ReaderDb,
+    stories: () => [...table({ name: 'readerStory' }).values()],
+    feed: (id: string) => table({ name: 'readerFeed' }).get(id),
+    seedFeed: (row: Row) => table({ name: 'readerFeed' }).set(row._id, row),
+  };
+}
+
+function rss(items: string[]): string {
+  return `<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>${items.join('')}</channel></rss>`;
+}
+
+function rssItem(
+  i: number,
+  o: { date?: string | null; body?: string; img?: string } = {},
+): string {
+  const date =
+    o.date === null
+      ? ''
+      : `<pubDate>${o.date ?? new Date(NOW - i * HOUR).toUTCString()}</pubDate>`;
+  const body = o.body ?? `Short post ${i}.`;
+  const img = o.img ? `<enclosure url="${o.img}" type="image/jpeg"/>` : '';
+  return `<item><title>Post ${i}</title><link>https://example.com/p/${i}</link><guid>g${i}</guid>${date}<description><![CDATA[<p>${body}</p>]]></description>${img}</item>`;
+}
+
+function ok(
+  xml: string,
+  headers: Record<string, string> = {},
+): SafeFetchResult {
+  return {
+    status: 200,
+    url: FEED_URL,
+    headers: new Headers({ 'content-type': 'application/rss+xml', ...headers }),
+    bytes: new TextEncoder().encode(xml),
+  };
+}
+
+function fetcherOf(fn: (url: string) => SafeFetchResult) {
+  return vi.fn(async (url: string, _o: { headers?: Record<string, string> }) =>
+    fn(url),
+  );
+}
+
+beforeEach(() => {
+  enqueued.length = 0;
+});
+
+describe('ingestFeed', () => {
+  it('sends If-None-Match and If-Modified-Since and stops on 304', async () => {
+    const m = memDb();
+    m.seedFeed({
+      _id: 'example',
+      feedUrl: FEED_URL,
+      etag: '"abc"',
+      lastModified: 'Sun, 13 Dec 2026 10:00:00 GMT',
+      nextCheckAt: NOW - 1,
+      lastOkAt: NOW - HOUR,
+      failingSince: null,
+      lastError: null,
+      lastItemAt: NOW - HOUR,
+      dayKey: '2026-12-14',
+      dayCount: 3,
+      postsPerDay: 0.1,
+    });
+    const fetcher = fetcherOf(() => ({
+      status: 304,
+      url: FEED_URL,
+      headers: new Headers(),
+      bytes: new Uint8Array(),
+    }));
+    const r = await ingestFeed(m.db, site, NOW, fetcher);
+    expect(fetcher.mock.calls[0]![1].headers).toMatchObject({
+      'if-none-match': '"abc"',
+      'if-modified-since': 'Sun, 13 Dec 2026 10:00:00 GMT',
+    });
+    expect(r).toEqual({ status: 'not-modified', saved: 0 });
+    expect(m.stories()).toEqual([]);
+    // Quiet feed keeps its estimate: next check in 6 h.
+    expect(m.feed('example')!['nextCheckAt']).toBe(NOW + 6 * HOUR);
+    expect(m.feed('example')!['etag']).toBe('"abc"');
+  });
+
+  it('stores the validators from a 200', async () => {
+    const m = memDb();
+    const fetcher = fetcherOf(() =>
+      ok(rss([rssItem(1)]), {
+        'etag': '"v2"',
+        'last-modified': 'Mon, 14 Dec 2026 11:00:00 GMT',
+      }),
+    );
+    const r = await ingestFeed(m.db, site, NOW, fetcher);
+    expect(r).toEqual({ status: 'ok', saved: 1 });
+    expect(fetcher.mock.calls[0]![1].headers).not.toHaveProperty(
+      'if-none-match',
+    );
+    expect(m.feed('example')).toMatchObject({
+      etag: '"v2"',
+      lastModified: 'Mon, 14 Dec 2026 11:00:00 GMT',
+      lastOkAt: NOW,
+      lastItemAt: NOW - HOUR,
+    });
+  });
+
+  it('stores the first-seen time for undated items', async () => {
+    const m = memDb();
+    await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() => ok(rss([rssItem(1, { date: null })]))),
+    );
+    expect(m.stories()[0]).toMatchObject({
+      publishedAt: NOW,
+      firstSeenAt: NOW,
+      siteId: 'example',
+      url: 'https://example.com/p/1',
+      title: 'Post 1',
+    });
+  });
+
+  it('marks feedFullText when the feed text has 150+ words', async () => {
+    const m = memDb();
+    const long = Array.from({ length: 160 }, (_, i) => `word${i}`).join(' ');
+    await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() =>
+        ok(rss([rssItem(1, { body: long }), rssItem(2, { body: 'Short.' })])),
+      ),
+    );
+    const byTitle = new Map(m.stories().map((s) => [s['title'], s]));
+    expect(byTitle.get('Post 1')).toMatchObject({
+      feedFullText: true,
+      articleState: 'feed',
+    });
+    expect(byTitle.get('Post 2')).toMatchObject({
+      feedFullText: false,
+      articleState: 'todo',
+    });
+  });
+
+  it('sets imageState todo when the item has a picture, none otherwise', async () => {
+    const m = memDb();
+    await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() =>
+        ok(
+          rss([
+            rssItem(1, { img: 'https://cdn.example.com/a.jpg' }),
+            rssItem(2),
+          ]),
+        ),
+      ),
+    );
+    const byTitle = new Map(m.stories().map((s) => [s['title'], s]));
+    expect(byTitle.get('Post 1')).toMatchObject({
+      imageState: 'todo',
+      imageSrc: 'https://cdn.example.com/a.jpg',
+      imageKey: null,
+    });
+    expect(byTitle.get('Post 2')).toMatchObject({
+      imageState: 'none',
+      imageSrc: null,
+    });
+  });
+
+  it('does not rewrite stories it already has', async () => {
+    const m = memDb();
+    const fetcher = fetcherOf(() => ok(rss([rssItem(1), rssItem(2)])));
+    expect((await ingestFeed(m.db, site, NOW, fetcher)).saved).toBe(2);
+    expect((await ingestFeed(m.db, site, NOW + HOUR, fetcher)).saved).toBe(0);
+    expect(m.stories()).toHaveLength(2);
+  });
+
+  it('records failingSince on the first failure and clears it on success', async () => {
+    const m = memDb();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const failing = fetcherOf(() => {
+      throw new Error('connect ECONNREFUSED');
+    });
+    const r1 = await ingestFeed(m.db, site, NOW, failing);
+    expect(r1.status).toBe('failed');
+    expect(r1.error).toContain('ECONNREFUSED');
+    expect(m.feed('example')).toMatchObject({
+      failingSince: NOW,
+      nextCheckAt: NOW + HOUR,
+    });
+    expect(String(m.feed('example')!['lastError'])).toContain('ECONNREFUSED');
+
+    const r2 = await ingestFeed(
+      m.db,
+      site,
+      NOW + HOUR,
+      fetcherOf(() => ({ ...ok(''), status: 500 })),
+    );
+    expect(r2).toMatchObject({ status: 'failed', error: 'HTTP 500' });
+    expect(m.feed('example')!['failingSince']).toBe(NOW);
+
+    await ingestFeed(
+      m.db,
+      site,
+      NOW + 2 * HOUR,
+      fetcherOf(() => ok(rss([]))),
+    );
+    expect(m.feed('example')).toMatchObject({
+      failingSince: null,
+      lastError: null,
+    });
+    expect(warn.mock.calls.map((c) => String(c[0])).join('\n')).toContain(
+      '[reader] feed example failed',
+    );
+    warn.mockRestore();
+  });
+
+  it('fails a page that is not a feed', async () => {
+    const m = memDb();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const r = await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() => ok('<html><body>hi</body></html>')),
+    );
+    expect(r.status).toBe('failed');
+    expect(r.error).toContain('Not a feed');
+    vi.restoreAllMocks();
+  });
+
+  it('resets dayCount when the UTC day changes', async () => {
+    const m = memDb();
+    m.seedFeed({
+      _id: 'example',
+      feedUrl: FEED_URL,
+      etag: null,
+      lastModified: null,
+      nextCheckAt: NOW - 1,
+      lastOkAt: null,
+      failingSince: null,
+      lastError: null,
+      lastItemAt: null,
+      dayKey: '2026-12-13',
+      dayCount: 25,
+      postsPerDay: 0,
+    });
+    const r = await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() => ok(rss([rssItem(1), rssItem(2)]))),
+    );
+    expect(r.saved).toBe(2);
+    expect(m.feed('example')).toMatchObject({
+      dayKey: '2026-12-14',
+      dayCount: 2,
+    });
+  });
+
+  it('stops at the daily limit within the same UTC day', async () => {
+    const m = memDb();
+    m.seedFeed({
+      _id: 'example',
+      feedUrl: FEED_URL,
+      etag: null,
+      lastModified: null,
+      nextCheckAt: NOW - 1,
+      lastOkAt: null,
+      failingSince: null,
+      lastError: null,
+      lastItemAt: null,
+      dayKey: '2026-12-14',
+      dayCount: 24,
+      postsPerDay: 0,
+    });
+    const r = await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() => ok(rss([rssItem(1), rssItem(2)]))),
+    );
+    expect(r.saved).toBe(1);
+    expect(m.feed('example')!['dayCount']).toBe(25);
+  });
+
+  it('skips a link another site already saved', async () => {
+    const m = memDb();
+    await ingestFeed(
+      m.db,
+      { id: 'other', feedUrl: 'https://other.example/feed' },
+      NOW,
+      fetcherOf(() => ok(rss([rssItem(1)]))),
+    );
+    const r = await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() => ok(rss([rssItem(1), rssItem(2)]))),
+    );
+    expect(r.saved).toBe(1);
+  });
+
+  it('checks a busy feed again in an hour', async () => {
+    const m = memDb();
+    await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() =>
+        ok(rss(Array.from({ length: 20 }, (_, i) => rssItem(i)))),
+      ),
+    );
+    expect(m.feed('example')!['nextCheckAt']).toBe(NOW + HOUR);
+  });
+});
+
+describe('reader workers', () => {
+  const [a, b, c] = catalog.sites;
+
+  it('a broken feed does not stop the batch', async () => {
+    const m = memDb({ failGetDocFor: b!.id });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetcher = fetcherOf((url) =>
+      ok(rss([rssItem(url === a!.feedUrl ? 1 : 2)])),
+    );
+    const workers = createReaderWorkers(() => m.db, {
+      fetcher,
+      now: () => NOW,
+    });
+    await workers.readerFeedBatch({ siteIds: [a!.id, b!.id, c!.id] });
+    const sites = new Set(m.stories().map((s) => s['siteId']));
+    expect(sites).toEqual(new Set([a!.id, c!.id]));
+    expect(err.mock.calls.map((x) => String(x[0])).join('\n')).toContain(
+      `boom for ${b!.id}`,
+    );
+    err.mockRestore();
+  });
+
+  it('readerHourly queues every due built-in site, 10 to a batch', async () => {
+    const m = memDb();
+    m.seedFeed({
+      _id: a!.id,
+      feedUrl: a!.feedUrl,
+      etag: null,
+      lastModified: null,
+      nextCheckAt: NOW + HOUR,
+      lastOkAt: NOW,
+      failingSince: null,
+      lastError: null,
+      lastItemAt: null,
+      dayKey: '2026-12-14',
+      dayCount: 0,
+      postsPerDay: 0,
+    });
+    const workers = createReaderWorkers(() => m.db, { now: () => NOW });
+    await workers.readerHourly();
+    const ids = enqueued.flatMap((e) => {
+      expect(e.name).toBe('readerFeedBatch');
+      const { siteIds } = e.input as { siteIds: string[] };
+      expect(siteIds.length).toBeLessThanOrEqual(10);
+      return siteIds;
+    });
+    expect(ids).toHaveLength(catalog.sites.length - 1);
+    expect(ids).not.toContain(a!.id);
+    expect(enqueued).toHaveLength(Math.ceil((catalog.sites.length - 1) / 10));
+  });
+});

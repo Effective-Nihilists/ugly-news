@@ -1,4 +1,4 @@
-import { defineWorkers } from 'ugly-app/shared';
+import { defineWorker, defineWorkers, z } from 'ugly-app/shared';
 
 // Hourly and daily Cloudflare Cron Triggers for the reader's workers. Workers
 // WITH a `schedule` run on cron (and Node's clock tick in dev); workers
@@ -9,5 +9,20 @@ import { defineWorkers } from 'ugly-app/shared';
 export const HOURLY = '7 * * * *';
 export const DAILY = '0 10 * * *';
 
-// Empty until the reader's feed workers land.
-export const cronTasks = defineWorkers({});
+export const cronTasks = defineWorkers({
+  // ── Scheduled ──────────────────────────────────────────────────────────
+  // Hourly: queue a readerFeedBatch for every site whose next check is due.
+  readerHourly: defineWorker({
+    schedule: HOURLY,
+    description: 'Queue feed checks for every due site, 10 sites a job',
+    timeout: 60_000,
+  }),
+
+  // ── Queue-only jobs ────────────────────────────────────────────────────
+  // Check up to 10 feeds, 4 at a time. One failing site never fails the job.
+  readerFeedBatch: defineWorker({
+    input: z.object({ siteIds: z.array(z.string()).max(50) }),
+    description: 'Fetch and store new stories for a batch of sites',
+    timeout: 180_000,
+  }),
+});

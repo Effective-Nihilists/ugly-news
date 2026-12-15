@@ -1,0 +1,267 @@
+// Fetch one feed and save its new items as readerStory rows. No AI, no
+// language filter, no page scraping: the feed's own HTML, sanitised, plus the
+// publisher's picture address. Every failure is recorded on the site's
+// readerFeed row; none is thrown for a bad feed.
+import { dbDefaults } from 'ugly-app/shared';
+import { collections } from '../../shared/collections';
+import type { ReaderFeed, ReaderStory } from '../../shared/reader/types';
+import { withD1Retry } from './d1-retry';
+import type { ReaderDb } from './db';
+import { decodeFeedBytes, parseFeed, type ParsedItem } from './parseFeed';
+import { safeFetch, type SafeFetchResult } from './safeFetch';
+import { sanitizeHtml, wordCount } from './sanitize';
+import {
+  DAILY_STORY_LIMIT,
+  guidHashOf,
+  importable,
+  newestFirst,
+  nextCheckDelayMs,
+  postsPerDayOf,
+  selectNewItems,
+  storyTime,
+  urlHashOf,
+  utcDayKey,
+} from './select';
+
+export type Fetcher = typeof safeFetch;
+
+export interface IngestResult {
+  status: 'ok' | 'not-modified' | 'failed';
+  saved: number;
+  error?: string;
+}
+
+const FEED_FETCH = { timeoutMs: 20_000, maxBytes: 8 * 1024 * 1024 };
+const FAILED_RETRY_MS = 3_600_000;
+const FULL_TEXT_WORDS = 150;
+/** Feed HTML above this is cut: one pathological item must not hit D1's row limit. */
+const MAX_FEED_HTML_CHARS = 200_000;
+
+/**
+ * Render an error for a log MESSAGE. Telemetry keeps only the message string,
+ * so the detail has to be inline.
+ */
+export function describeError(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  return String(error);
+}
+
+function freshFeed(site: { feedUrl: string }, now: number): ReaderFeed {
+  return {
+    _id: '',
+    feedUrl: site.feedUrl,
+    etag: null,
+    lastModified: null,
+    nextCheckAt: now,
+    lastOkAt: null,
+    failingSince: null,
+    lastError: null,
+    lastItemAt: null,
+    dayKey: utcDayKey(now),
+    dayCount: 0,
+    postsPerDay: 0,
+    ...dbDefaults(),
+  };
+}
+
+function capHtml(html: string): string {
+  return html.length <= MAX_FEED_HTML_CHARS
+    ? html
+    : html.slice(0, MAX_FEED_HTML_CHARS);
+}
+
+function toStory(
+  siteId: string,
+  item: ParsedItem,
+  url: string,
+  now: number,
+): ReaderStory {
+  const guidHash = guidHashOf(item.guid);
+  const feedHtml = capHtml(sanitizeHtml(item.html, url));
+  const feedFullText = wordCount(feedHtml) >= FULL_TEXT_WORDS;
+  return {
+    _id: `${siteId}_${guidHash}`,
+    siteId,
+    guidHash,
+    urlHash: urlHashOf(url),
+    url,
+    title: item.title,
+    author: item.author,
+    publishedAt: storyTime(item, now),
+    firstSeenAt: now,
+    feedHtml,
+    feedFullText,
+    imageSrc: item.imageUrl,
+    imageKey: null,
+    imageW: null,
+    imageH: null,
+    imageState: item.imageUrl ? 'todo' : 'none',
+    articleHtml: null,
+    articleState: feedFullText ? 'feed' : 'todo',
+    prepareAt: null,
+    ...dbDefaults(),
+  };
+}
+
+/**
+ * What the database already holds for these items: guid hashes stored for this
+ * site, and link hashes stored for any site. Guids are one batched id read;
+ * links are one indexed lookup each, newest first, stopping once `room` unseen
+ * items are found, so a first check of a long feed costs at most `room` lookups
+ * past the duplicates.
+ */
+async function existingHashes(
+  db: ReaderDb,
+  siteId: string,
+  items: ParsedItem[],
+  room: number,
+  now: number,
+): Promise<{ guids: Set<string>; urls: Set<string> }> {
+  const guids = new Set<string>();
+  const urls = new Set<string>();
+  const candidates = newestFirst(importable(items, now), now);
+  if (candidates.length === 0 || room <= 0) return { guids, urls };
+
+  const ids = [
+    ...new Set(candidates.map((i) => `${siteId}_${guidHashOf(i.guid)}`)),
+  ];
+  const found = await withD1Retry(() =>
+    db.getByIds(collections.readerStory, ids),
+  );
+  for (const doc of found) if (doc) guids.add(doc.guidHash);
+
+  const pending = new Set<string>();
+  for (const item of candidates) {
+    if (pending.size >= room) break;
+    if (item.url === null || guids.has(guidHashOf(item.guid))) continue;
+    const h = urlHashOf(item.url);
+    if (pending.has(h) || urls.has(h)) continue;
+    const hit = await withD1Retry(() =>
+      db.getDocs(collections.readerStory, { urlHash: h }, { limit: 1 }),
+    );
+    if (hit.length > 0) urls.add(h);
+    else pending.add(h);
+  }
+  return { guids, urls };
+}
+
+async function saveFeed(db: ReaderDb, feed: ReaderFeed): Promise<void> {
+  await withD1Retry(() => db.setDoc(collections.readerFeed, feed));
+}
+
+/** Fetch, parse and store one feed. Never throws for a bad feed; may for D1. */
+export async function ingestFeed(
+  db: ReaderDb,
+  site: { id: string; feedUrl: string },
+  now: number,
+  fetcher: Fetcher = safeFetch,
+): Promise<IngestResult> {
+  const prev = await withD1Retry(() =>
+    db.getDoc(collections.readerFeed, site.id),
+  );
+  const feed: ReaderFeed = {
+    ...(prev ?? freshFeed(site, now)),
+    _id: site.id,
+    feedUrl: site.feedUrl,
+  };
+
+  const fail = async (error: string): Promise<IngestResult> => {
+    console.warn(`[reader] feed ${site.id} failed (${site.feedUrl}): ${error}`);
+    await saveFeed(db, {
+      ...feed,
+      failingSince: feed.failingSince ?? now,
+      lastError: error.slice(0, 500),
+      nextCheckAt: now + FAILED_RETRY_MS,
+      updated: new Date(),
+    });
+    return { status: 'failed', saved: 0, error };
+  };
+
+  const headers: Record<string, string> = {
+    accept:
+      'application/rss+xml, application/atom+xml, application/rdf+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5',
+  };
+  if (feed.etag) headers['if-none-match'] = feed.etag;
+  if (feed.lastModified) headers['if-modified-since'] = feed.lastModified;
+
+  // Only the fetch and parse sit inside the try: a D1 error while recording
+  // the outcome must propagate, not be recorded as a feed failure.
+  let res: SafeFetchResult;
+  try {
+    res = await fetcher(site.feedUrl, { ...FEED_FETCH, headers });
+  } catch (error) {
+    return fail(describeError(error));
+  }
+  if (res.status === 304) {
+    await saveFeed(db, {
+      ...feed,
+      nextCheckAt: now + nextCheckDelayMs(feed.postsPerDay),
+      lastOkAt: now,
+      failingSince: null,
+      lastError: null,
+      updated: new Date(),
+    });
+    return { status: 'not-modified', saved: 0 };
+  }
+  if (res.status < 200 || res.status >= 300) return fail(`HTTP ${res.status}`);
+  let items: ParsedItem[];
+  try {
+    const text = decodeFeedBytes(res.bytes, res.headers.get('content-type'));
+    items = parseFeed(text, res.url || site.feedUrl, now);
+  } catch (error) {
+    return fail(describeError(error));
+  }
+  const etag = res.headers.get('etag');
+  const lastModified = res.headers.get('last-modified');
+
+  const today = utcDayKey(now);
+  const dayCount = feed.dayKey === today ? feed.dayCount : 0;
+  const room = Math.max(0, DAILY_STORY_LIMIT - dayCount);
+  const existing = await existingHashes(db, site.id, items, room, now);
+  const fresh = selectNewItems(items, {
+    existingGuidHashes: existing.guids,
+    existingUrlHashes: existing.urls,
+    dayCount,
+    now,
+  });
+
+  let saved = 0;
+  for (const item of fresh) {
+    try {
+      if (item.url === null) continue;
+      const story = toStory(site.id, item, item.url, now);
+      const wrote = await withD1Retry(() =>
+        db.setDoc(collections.readerStory, story, { skipIfExists: true }),
+      );
+      if (wrote) saved += 1;
+    } catch (error) {
+      console.error(
+        `[reader] failed to save item [${site.id}] ${item.url ?? '(no link)'}: ${describeError(error)}`,
+      );
+    }
+  }
+
+  const dated = items
+    .map((i) => i.publishedAt)
+    .filter((t): t is number => t !== null);
+  const newest = dated.length > 0 ? Math.max(...dated) : null;
+  const postsPerDay = postsPerDayOf(items, now);
+  await saveFeed(db, {
+    ...feed,
+    etag,
+    lastModified,
+    nextCheckAt: now + nextCheckDelayMs(postsPerDay),
+    lastOkAt: now,
+    failingSince: null,
+    lastError: null,
+    lastItemAt:
+      newest === null
+        ? feed.lastItemAt
+        : Math.max(newest, feed.lastItemAt ?? newest),
+    dayKey: today,
+    dayCount: dayCount + saved,
+    postsPerDay,
+    updated: new Date(),
+  });
+  return { status: 'ok', saved };
+}

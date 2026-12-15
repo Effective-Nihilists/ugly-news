@@ -8,15 +8,25 @@ import {
   CollectionDO,
   SessionDO,
   createWorkersApp,
+  getAppContext,
 } from 'ugly-app/server/adapter/workers';
 import { messages, requests } from '../shared/api';
 import { collections } from '../shared/collections';
 import { cronTasks } from '../shared/cron';
-import { setReaderPush } from './reader/db';
+import { setReaderPush, type ReaderDb } from './reader/db';
+import { createReaderWorkers } from './reader/workers';
 import { d1Migrations } from './migrations-d1';
 
+// The request-scoped TypedDB: each Worker invocation binds the adapter and db
+// to its own `env`, so there is no module singleton here.
+function wdb(): ReaderDb {
+  const db: ReaderDb | null = getAppContext().typedDb;
+  if (!db) throw new Error('[reader/workers] typedDb not ready');
+  return db;
+}
+
 const app = createWorkersApp({ requests, messages }, {}, collections, (cfg) => {
-  cfg.setWorkers(cronTasks, {});
+  cfg.setWorkers(cronTasks, createReaderWorkers(wdb));
   cfg.setD1Migrations(d1Migrations);
 });
 

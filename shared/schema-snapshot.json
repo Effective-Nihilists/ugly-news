@@ -326,6 +326,191 @@
       }
     }
   },
+  "readerStory": {
+    "fields": {
+      "articleHtml": {
+        "type": "string",
+        "required": true,
+        "nullable": true
+      },
+      "articleState": {
+        "type": "enum",
+        "values": [
+          "feed",
+          "todo",
+          "pending",
+          "full",
+          "preview"
+        ],
+        "required": true
+      },
+      "author": {
+        "type": "string",
+        "required": true,
+        "nullable": true
+      },
+      "feedFullText": {
+        "type": "boolean",
+        "required": true
+      },
+      "feedHtml": {
+        "type": "string",
+        "required": true
+      },
+      "firstSeenAt": {
+        "type": "number",
+        "required": true
+      },
+      "guidHash": {
+        "type": "string",
+        "required": true
+      },
+      "imageH": {
+        "type": "number",
+        "required": true,
+        "nullable": true
+      },
+      "imageKey": {
+        "type": "string",
+        "required": true,
+        "nullable": true
+      },
+      "imageSrc": {
+        "type": "string",
+        "required": true,
+        "nullable": true
+      },
+      "imageState": {
+        "type": "enum",
+        "values": [
+          "none",
+          "todo",
+          "pending",
+          "ready",
+          "failed"
+        ],
+        "required": true
+      },
+      "imageW": {
+        "type": "number",
+        "required": true,
+        "nullable": true
+      },
+      "prepareAt": {
+        "type": "number",
+        "required": true,
+        "nullable": true
+      },
+      "publishedAt": {
+        "type": "number",
+        "required": true
+      },
+      "siteId": {
+        "type": "string",
+        "required": true
+      },
+      "title": {
+        "type": "string",
+        "required": true
+      },
+      "url": {
+        "type": "string",
+        "required": true
+      },
+      "urlHash": {
+        "type": "string",
+        "required": true
+      }
+    },
+    "indexes": [
+      {
+        "fields": {
+          "siteId": 1,
+          "publishedAt": -1
+        }
+      },
+      {
+        "fields": {
+          "urlHash": 1
+        }
+      },
+      {
+        "fields": {
+          "publishedAt": 1
+        }
+      }
+    ]
+  },
+  "readerFeed": {
+    "fields": {
+      "dayCount": {
+        "type": "number",
+        "required": true
+      },
+      "dayKey": {
+        "type": "string",
+        "required": true
+      },
+      "etag": {
+        "type": "string",
+        "required": true,
+        "nullable": true
+      },
+      "failingSince": {
+        "type": "number",
+        "required": true,
+        "nullable": true
+      },
+      "feedUrl": {
+        "type": "string",
+        "required": true
+      },
+      "lastError": {
+        "type": "string",
+        "required": true,
+        "nullable": true
+      },
+      "lastItemAt": {
+        "type": "number",
+        "required": true,
+        "nullable": true
+      },
+      "lastModified": {
+        "type": "string",
+        "required": true,
+        "nullable": true
+      },
+      "lastOkAt": {
+        "type": "number",
+        "required": true,
+        "nullable": true
+      },
+      "nextCheckAt": {
+        "type": "number",
+        "required": true
+      },
+      "postsPerDay": {
+        "type": "number",
+        "required": true
+      }
+    }
+  },
+  "readerUserSite": {
+    "fields": {
+      "feedUrl": {
+        "type": "string",
+        "required": true
+      },
+      "name": {
+        "type": "string",
+        "required": true
+      },
+      "siteUrl": {
+        "type": "string",
+        "required": true
+      }
+    }
+  },
   "newsFeed": {
     "fields": {
       "category": {

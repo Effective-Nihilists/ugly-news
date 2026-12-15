@@ -16,6 +16,11 @@ import {
   UserNewsSavedSchema,
   UserNewsSourceFollowSchema,
 } from './news/schemas';
+import {
+  ReaderFeedSchema,
+  ReaderStorySchema,
+  ReaderUserSiteSchema,
+} from './reader/schemas';
 
 // ─── Schemas & Types ─────────────────────────────────────────────────────────
 
@@ -102,6 +107,49 @@ export const collections = defineCollections({
   },
   collabDoc: {
     schema: CollabDocSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+  },
+
+  // ─── Reader ─────────────────────────────────────────────────────────────
+  // Imported feed items. Indexes: the per-site list (siteId, newest first),
+  // the cross-site duplicate check on the normalised link (urlHash), and the
+  // 30-day retention sweep (publishedAt). Each costs a row write per insert;
+  // stories are written once and never rewritten by the importer.
+  readerStory: {
+    schema: ReaderStorySchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+    indexes: [
+      { fields: { siteId: 1, publishedAt: -1 } },
+      { fields: { urlHash: 1 } },
+      { fields: { publishedAt: 1 } },
+    ],
+  },
+  // Per-site poll state, read by id only (no index, so no index writes).
+  readerFeed: {
+    schema: ReaderFeedSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+  },
+  // Sites users added by feed address, read by id only.
+  readerUserSite: {
+    schema: ReaderUserSiteSchema,
     meta: {
       db: d1,
       cache: false,

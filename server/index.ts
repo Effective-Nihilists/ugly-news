@@ -16,7 +16,8 @@ import { messages, requests } from '../shared/api';
 import type { Todo } from '../shared/collections';
 import { collections } from '../shared/collections';
 import { resolveUserEmail } from './reader/userEmail';
-import { readerPush, setReaderDb, setReaderPush } from './reader/db';
+import { readerDb, readerPush, setReaderDb, setReaderPush } from './reader/db';
+import { createReaderWorkers } from './reader/workers';
 import { cronTasks } from '../shared/cron';
 import { experiments } from '../shared/experiments';
 import en from '../shared/lang/en';
@@ -138,7 +139,7 @@ const app = createApp(
       criticalKeys: stringsDef.criticalKeys,
       getTable: (lang) => tables[lang] ?? tables[stringsDef.defaultLang]!,
     });
-    configurator.setWorkers(cronTasks, {});
+    configurator.setWorkers(cronTasks, createReaderWorkers(readerDb));
     configurator.setOnEmail(async (inbound: InboundEmail) => {
       await Promise.resolve();
       console.log('[Email] Received:', {

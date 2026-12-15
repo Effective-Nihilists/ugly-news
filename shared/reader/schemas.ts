@@ -1,0 +1,81 @@
+import { z } from 'zod';
+
+// ─── Reader collections ──────────────────────────────────────────────────────
+// Plain feed reader state. No AI fields: what a feed published, sanitised, plus
+// the bookkeeping the importer and the story preparer need.
+
+export const readerImageStates = [
+  'none',
+  'todo',
+  'pending',
+  'ready',
+  'failed',
+] as const;
+export type ReaderImageState = (typeof readerImageStates)[number];
+
+/**
+ * `feed`: the feed carried the full post. `todo`: only a summary; fetch the page
+ * on first open. `pending`: a fetch is running. `full`: the cleaned page is in
+ * `articleHtml`. `preview`: the page was blocked or could not be cleaned.
+ */
+export const readerArticleStates = [
+  'feed',
+  'todo',
+  'pending',
+  'full',
+  'preview',
+] as const;
+export type ReaderArticleState = (typeof readerArticleStates)[number];
+
+/** One imported feed item. `_id = ${siteId}_${guidHash}`. */
+export const ReaderStorySchema = z.object({
+  siteId: z.string(),
+  guidHash: z.string(),
+  /** Hash of the link without fragment, `utm_*` params or trailing slash. */
+  urlHash: z.string(),
+  url: z.string(),
+  title: z.string(),
+  author: z.string().nullable(),
+  /** Publish time (epoch ms); the first-seen time when the feed gave no date. */
+  publishedAt: z.number(),
+  firstSeenAt: z.number(),
+  /** The feed's own HTML, sanitised. */
+  feedHtml: z.string(),
+  /** True when the feed text is the full post (150+ words). */
+  feedFullText: z.boolean(),
+  /** The publisher's picture address; never fetched at import time. */
+  imageSrc: z.string().nullable(),
+  /** R2 key of our resized copy, once prepared. */
+  imageKey: z.string().nullable(),
+  imageW: z.number().nullable(),
+  imageH: z.number().nullable(),
+  imageState: z.enum(readerImageStates),
+  articleHtml: z.string().nullable(),
+  articleState: z.enum(readerArticleStates),
+  prepareAt: z.number().nullable(),
+});
+
+/** Per-site poll state. `_id = siteId`. Created on the first check. */
+export const ReaderFeedSchema = z.object({
+  feedUrl: z.string(),
+  etag: z.string().nullable(),
+  lastModified: z.string().nullable(),
+  nextCheckAt: z.number(),
+  lastOkAt: z.number().nullable(),
+  failingSince: z.number().nullable(),
+  lastError: z.string().nullable(),
+  /** Newest item date seen in the feed, for "last post" when nothing is new. */
+  lastItemAt: z.number().nullable(),
+  /** UTC day (YYYY-MM-DD) that `dayCount` counts stories for. */
+  dayKey: z.string(),
+  dayCount: z.number(),
+  /** Estimated posts a day over the last week; sets the check interval. */
+  postsPerDay: z.number(),
+});
+
+/** A site a user added by feed address. `_id = u_${hash(feedUrl)}`. */
+export const ReaderUserSiteSchema = z.object({
+  feedUrl: z.string(),
+  siteUrl: z.string(),
+  name: z.string(),
+});
