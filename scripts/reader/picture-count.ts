@@ -14,10 +14,15 @@
  *
  * The daily clean-up deletes stories after 30 days, so only the current and
  * the previous month are complete: run it near the end of each month.
+ *
+ * Then the Images binding's own count per UTC day (readerImagesDay), which is
+ * kept for good: days past the daily cap (IMAGES_DAILY_CAP) are marked, and
+ * the error log has one "daily cap ... reached" line for each.
  */
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { z } from 'zod';
+import { IMAGES_DAILY_CAP } from '../../server/reader/imagesCap';
 import { READER_PICTURE_PREFIX } from '../../server/reader/pictureBucket';
 
 interface SyncDb {
@@ -56,3 +61,30 @@ for (const r of rows) {
   console.log(`${p.data.month}  ${String(p.data.pictures).padStart(7)}`);
 }
 console.log(`total    ${String(total).padStart(7)}`);
+
+const DaySchema = z.object({ day: z.string(), count: z.number() });
+let days: unknown[] = [];
+try {
+  days = file
+    .prepare(
+      `SELECT json_extract(data,'$.day') AS day, json_extract(data,'$.count') AS count
+       FROM "readerImagesDay" ORDER BY day`,
+    )
+    .all();
+} catch {
+  // No binding conversion yet: the table is created on first use.
+}
+if (days.length > 0)
+  console.log('\nImages binding, by UTC day (asked / allowed)');
+for (const r of days) {
+  const p = DaySchema.safeParse(r);
+  if (!p.success) {
+    console.error('bad row', p.error.message);
+    continue;
+  }
+  const allowed = Math.min(p.data.count, IMAGES_DAILY_CAP);
+  const capped = p.data.count > IMAGES_DAILY_CAP ? '  cap reached' : '';
+  console.log(
+    `${p.data.day}  ${String(p.data.count).padStart(7)} ${String(allowed).padStart(7)}${capped}`,
+  );
+}

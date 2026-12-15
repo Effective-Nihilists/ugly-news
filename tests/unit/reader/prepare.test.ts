@@ -14,6 +14,10 @@ import type { ImageCodec } from '../../../server/reader/codec';
 import type { ReaderDb } from '../../../server/reader/db';
 import type { SafeFetchResult } from '../../../server/reader/safeFetch';
 import {
+  IMAGES_DAILY_CAP,
+  takeImagesConversion,
+} from '../../../server/reader/imagesCap';
+import {
   PREPARE_RETRY_MS,
   prepareStory,
   readerPrepare,
@@ -292,6 +296,7 @@ function storyDeps(
   return {
     deps: {
       images,
+      allowImages: () => Promise.resolve(true),
       codec: codec.factory,
       fetcher,
       storage: { put: putFn },
@@ -564,5 +569,54 @@ describe('prepareStory: articles', () => {
     await expect(prepareStory(flaky, 'the-verge_1', t.deps)).rejects.toThrow(
       'internal error',
     );
+  });
+});
+
+describe('the daily Images cap', () => {
+  it('lets IMAGES_DAILY_CAP conversions through a UTC day, then says no and logs once', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const answers: boolean[] = [];
+    for (let i = 0; i < IMAGES_DAILY_CAP + 5; i++)
+      answers.push(await takeImagesConversion(db, NOW));
+    expect(answers.filter(Boolean)).toHaveLength(IMAGES_DAILY_CAP);
+    expect(answers.slice(IMAGES_DAILY_CAP).every((a) => !a)).toBe(true);
+    expect(err).toHaveBeenCalledTimes(1);
+    expect(String(err.mock.calls[0]?.[0])).toContain(
+      `daily cap of ${IMAGES_DAILY_CAP} Images conversions reached for 2026-12-14`,
+    );
+    // Kept in D1: the count shows the day's demand.
+    const row = await db.getDoc(
+      collections.readerImagesDay,
+      'images_2026-12-14',
+    );
+    expect(row?.count).toBe(IMAGES_DAILY_CAP + 5);
+    // A new UTC day starts again.
+    expect(await takeImagesConversion(db, NOW + 24 * 3_600_000)).toBe(true);
+  });
+
+  it('IMAGES_DAILY_CAP keeps a 31-day month inside the 5,000 free transformations', () => {
+    expect(IMAGES_DAILY_CAP * 31).toBeLessThanOrEqual(5_000);
+  });
+
+  it('over the cap the picture goes through the codec, never the binding', async () => {
+    await put(story('the-verge', 1, pictureOnly));
+    const images = fakeImages();
+    const t = storyDeps(response(jpegHeader(40, 30)), images);
+    t.deps.allowImages = () => Promise.resolve(false);
+    await prepareStory(db, 'the-verge_1', t.deps);
+    expect(images.toWebp).not.toHaveBeenCalled();
+    expect(t.codec.codec.encodeWebp).toHaveBeenCalled();
+    expect((await get('the-verge_1')).imageState).toBe('ready');
+  });
+
+  it('a cap that cannot be read uses the codec', async () => {
+    await put(story('the-verge', 1, pictureOnly));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const images = fakeImages();
+    const t = storyDeps(response(jpegHeader(40, 30)), images);
+    t.deps.allowImages = () => Promise.reject(new Error('D1 down'));
+    await prepareStory(db, 'the-verge_1', t.deps);
+    expect(images.toWebp).not.toHaveBeenCalled();
+    expect((await get('the-verge_1')).imageState).toBe('ready');
   });
 });

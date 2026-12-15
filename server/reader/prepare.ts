@@ -1,7 +1,8 @@
 // Preparing stories just before they are shown. The client sends the ids of the
 // next ~10 stories; each one with work left is marked `pending` and gets one
 // readerPrepareStory job. The job converts the lead picture to a WebP in R2 once
-// for every reader (the Images binding first, our WASM codec as the fallback)
+// for every reader (the Images binding first, up to a global daily cap, and our
+// WASM codec as the fallback)
 // and, for summary-only feeds, fetches and cleans the article.
 import type { ImagesAdapter, StorageAdapter } from 'ugly-app/server';
 import type { DocFields } from 'ugly-app/shared';
@@ -131,6 +132,11 @@ export async function readerPrepare(
 export interface PrepareStoryDeps {
   /** The Cloudflare Images binding; undefined on Node dev. */
   images?: ImagesAdapter | undefined;
+  /**
+   * Counts one binding conversion against the global daily cap and says
+   * whether it may go ahead (takeImagesConversion). False: use the codec.
+   */
+  allowImages: () => Promise<boolean>;
   /** The fallback WASM codec, loaded only when needed. */
   codec: () => Promise<ImageCodec>;
   fetcher: Fetcher;
@@ -163,6 +169,21 @@ async function store(
     imageW: webp.width,
     imageH: webp.height,
   };
+}
+
+/** The daily cap's answer; a failure to read it uses the codec. */
+async function mayUseBinding(
+  storyId: string,
+  deps: PrepareStoryDeps,
+): Promise<boolean> {
+  try {
+    return await deps.allowImages();
+  } catch (e) {
+    console.warn(
+      `[reader/prepare] ${storyId}: could not read the Images cap, using the codec: ${describeError(e)}`,
+    );
+    return false;
+  }
 }
 
 async function preparePicture(
@@ -199,7 +220,7 @@ async function preparePicture(
     const comic = catalog.siteById.get(s.siteId)?.comic ?? false;
     const quality = comic ? COMIC_QUALITY : PICTURE_QUALITY;
 
-    if (deps.images) {
+    if (deps.images && (await mayUseBinding(storyId, deps))) {
       let webp: Awaited<ReturnType<ImagesAdapter['toWebp']>> | null = null;
       try {
         webp = await deps.images.toWebp(bytes, {

@@ -11,6 +11,7 @@ import type { ReaderDb } from './db';
 import { describeError, ingestFeed, type Fetcher } from './ingest';
 import { enqueueTask } from './queue';
 import type { ImageCodec } from './codec';
+import { takeImagesConversion } from './imagesCap';
 import { prepareStory, type PrepareStoryDeps } from './prepare';
 import { MAX_PRUNE_ROUNDS, pruneReader } from './retention';
 import { safeFetch } from './safeFetch';
@@ -250,7 +251,13 @@ export function createReaderWorkers(
       }
     },
     readerPrepareStory: async ({ storyId }) => {
-      await prepareStory(getDb(), storyId, { ...pictures(), codec, fetcher });
+      const db = getDb();
+      await prepareStory(db, storyId, {
+        ...pictures(),
+        allowImages: () => takeImagesConversion(db, now()),
+        codec,
+        fetcher,
+      });
     },
   };
 }

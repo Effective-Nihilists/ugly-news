@@ -96,6 +96,7 @@ for (const storyId of jobs) {
   const t = Date.now();
   await prepareStory(db, storyId, {
     images: undefined,
+    allowImages: () => Promise.resolve(false),
     codec: wasmCodec,
     fetcher: safeFetch,
     storage: {

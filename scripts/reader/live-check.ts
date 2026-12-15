@@ -107,6 +107,7 @@ await readerPrepare(
 for (const storyId of jobs) {
   await prepareStory(db, storyId, {
     images: undefined,
+    allowImages: () => Promise.resolve(false),
     codec: wasmCodec,
     fetcher: safeFetch,
     storage: {

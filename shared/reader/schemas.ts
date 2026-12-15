@@ -114,6 +114,16 @@ export const ReaderMarkBatchSchema = z.object({
   at: z.number(),
 });
 
+/**
+ * Pictures converted through the Cloudflare Images binding on one UTC day,
+ * `_id = images_${YYYY-MM-DD}`. Counts every attempt, also those turned away
+ * by the daily cap, so the row shows the day's demand.
+ */
+export const ReaderImagesDaySchema = z.object({
+  day: z.string(),
+  count: z.number(),
+});
+
 /** A saved story. `_id = ${userId}_${storyId}`. Saved stories do not expire. */
 export const ReaderSavedSchema = z.object({
   userId: z.string(),

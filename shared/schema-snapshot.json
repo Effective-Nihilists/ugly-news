@@ -632,6 +632,18 @@
       }
     ]
   },
+  "readerImagesDay": {
+    "fields": {
+      "count": {
+        "type": "number",
+        "required": true
+      },
+      "day": {
+        "type": "string",
+        "required": true
+      }
+    }
+  },
   "newsFeed": {
     "fields": {
       "category": {

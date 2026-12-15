@@ -2,6 +2,7 @@ import type { InferDocType } from 'ugly-app/shared';
 import type { StoryLayout } from './layout';
 import type {
   ReaderFeedSchema,
+  ReaderImagesDaySchema,
   ReaderMarkBatchSchema,
   ReaderPrefsSchema,
   ReaderSavedSchema,
@@ -15,6 +16,7 @@ export type ReaderUserSite = InferDocType<typeof ReaderUserSiteSchema>;
 export type ReaderPrefs = InferDocType<typeof ReaderPrefsSchema>;
 export type ReaderMarkBatch = InferDocType<typeof ReaderMarkBatchSchema>;
 export type ReaderSaved = InferDocType<typeof ReaderSavedSchema>;
+export type ReaderImagesDay = InferDocType<typeof ReaderImagesDaySchema>;
 
 /** The picture states a card shows; the importer's `todo` reads as `pending`. */
 export type StoryCardImageState = 'none' | 'pending' | 'ready' | 'failed';

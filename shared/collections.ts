@@ -18,6 +18,7 @@ import {
 } from './news/schemas';
 import {
   ReaderFeedSchema,
+  ReaderImagesDaySchema,
   ReaderMarkBatchSchema,
   ReaderPrefsSchema,
   ReaderSavedSchema,
@@ -197,6 +198,17 @@ export const collections = defineCollections({
       cascadeFrom: null,
     },
     indexes: [{ fields: { userId: 1 } }, { fields: { storyId: 1 } }],
+  },
+  // Images binding conversions per UTC day, for the daily cap. Read by id.
+  readerImagesDay: {
+    schema: ReaderImagesDaySchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
   },
 
   // ─── Legacy news collections (legacy, read by nothing) ─────────────────
