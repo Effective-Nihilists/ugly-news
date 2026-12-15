@@ -210,10 +210,30 @@ test('first sign-in shows the picker with nothing selected', async ({
 }) => {
   seed(account);
   const { context, page, errors } = await open(browser, 'phone');
+  // Feedback 2026-12-15: the reader showed first, then the page "completely
+  // changed", and the router went to /groups 20 times. The reader must never
+  // paint for a first sign-in, and the redirect must happen once.
+  await page.addInitScript(() => {
+    const w = window as unknown as { readerPainted: boolean };
+    w.readerPainted = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-reader-pager]')) w.readerPainted = true;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const routes: string[] = [];
+  page.on('console', (m) => {
+    if (m.text().startsWith('[Router] /groups')) routes.push(m.text());
+  });
   await page.goto('/');
   await expect(page).toHaveURL(/\/groups$/);
-  // The reader slides out before the page is judged.
   await expect(page.locator('[data-reader-pager]')).toHaveCount(0);
+  await expect(page.locator('[data-id^="follow-"]')).toHaveCount(GROUP_COUNT);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { readerPainted: boolean }).readerPainted,
+    ),
+  ).toBe(false);
+  expect(routes).toHaveLength(1);
   await expect(page.locator('[data-id^="follow-"]')).toHaveCount(GROUP_COUNT);
   await expect(
     page.locator('[data-id^="follow-"][aria-pressed="true"]'),

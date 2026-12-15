@@ -1,31 +1,55 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { DesktopPager } from '../reader/DesktopPager';
 import { useReaderApi, useUserId } from '../reader/api';
 import { PhonePager } from '../reader/PhonePager';
-import { installTheme } from '../reader/theme';
+import { color, installTheme } from '../reader/theme';
 import { useWide } from '../reader/useWide';
 import { useRouter } from '../router';
 
-/** A signed-in user who has not picked groups yet starts on the groups page. */
-function useFirstSignIn(): void {
+/**
+ * Where a signed-in user starts: 'reader', or 'groups' for one who has not
+ * picked groups yet. 'unknown' while their prefs load, so the reader never
+ * paints and then changes into the groups page. Signed out: 'reader' at once.
+ * The redirect happens once: router state changes re-render this page while
+ * the groups page loads, and must not fetch and redirect again.
+ */
+function useStart(): 'unknown' | 'reader' | 'groups' {
   const api = useReaderApi();
   const userId = useUserId();
   const router = useRouter();
+  const routerRef = useRef(router);
+  routerRef.current = router;
+  const [start, setStart] = useState<'unknown' | 'reader' | 'groups'>(
+    userId ? 'unknown' : 'reader',
+  );
   useEffect(() => {
-    if (!userId) return;
+    if (!userId) {
+      setStart('reader');
+      return;
+    }
     let live = true;
+    setStart('unknown');
     api.prefsGet().then(
       ({ prefs }) => {
-        if (live && !prefs.onboarded) router.replace('groups', {});
+        if (!live) return;
+        if (prefs.onboarded) {
+          setStart('reader');
+          return;
+        }
+        setStart('groups');
+        routerRef.current.replace('groups', {});
       },
       (err: unknown) => {
+        // The reader has its own retry for a failed load.
         console.error('[reader] checking first sign-in failed', err);
+        if (live) setStart('reader');
       },
     );
     return () => {
       live = false;
     };
-  }, [api, userId, router]);
+  }, [api, userId]);
+  return start;
 }
 
 // The reader: the phone's swipe pager under 900 px, the computer's page pager
@@ -35,7 +59,11 @@ export default function HomePage(): React.ReactElement {
   useEffect(() => {
     installTheme();
   }, []);
-  useFirstSignIn();
+  const start = useStart();
   const wide = useWide();
+  if (start !== 'reader')
+    return (
+      <div aria-hidden style={{ height: '100%', background: color('bg') }} />
+    );
   return wide ? <DesktopPager /> : <PhonePager />;
 }
