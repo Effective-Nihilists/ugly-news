@@ -183,7 +183,13 @@ function PreviewNote({
   };
   if (page.state === 'ready') return null;
   if (page.state === 'loading')
-    return <PageLoadingNote storyId={storyId} style={muted} />;
+    return (
+      <PageLoadingNote
+        storyId={storyId}
+        style={muted}
+        progress={page.progress}
+      />
+    );
   if (page.state === 'failed')
     return (
       <p data-id={`page-failed-${storyId}`} style={muted}>

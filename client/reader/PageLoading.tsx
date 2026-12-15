@@ -1,8 +1,9 @@
 // What the reader shows while Ugly Studio reads a story's page: a bar under the
-// top bar that keeps moving, and a line that says what is happening. Studio
-// answers only once, at the end, so both follow the time since the read began:
-// the bar eases toward 90 % (it never stalls, never claims to be done) and
-// fills when the story arrives. Owner, 2026-12-15: "more dynamic".
+// top bar that keeps moving, and a line that says what is happening. A Studio
+// that reports progress moves the bar with the real load; otherwise, and in
+// between, both follow the time since the read began: the bar eases toward
+// 90 % (never stalls, never claims to be done) and fills when the story
+// arrives. Owner, 2026-12-15: "more dynamic".
 import React, { useEffect, useState } from 'react';
 import { color } from './theme';
 
@@ -11,8 +12,15 @@ export function loadShare(ms: number): number {
   return 0.9 * (1 - Math.exp(-ms / 3500));
 }
 
-/** The line under the summary after `ms`. */
-export function loadStage(ms: number): string {
+/** The bar's share: the real progress where known, never behind the clock. */
+export function barShare(ms: number, progress: number | undefined): number {
+  const timed = loadShare(ms);
+  return progress === undefined ? timed : Math.max(timed, progress * 0.95);
+}
+
+/** The line under the summary after `ms`; `progress` 1 means loaded. */
+export function loadStage(ms: number, progress?: number): string {
+  if (progress === 1) return 'Pulling out the text…';
   if (ms < 1500) return 'Opening the page…';
   if (ms < 4500) return 'Loading the story…';
   if (ms < 9000) return 'Pulling out the text…';
@@ -38,8 +46,11 @@ export function useElapsed(on: boolean): number {
 /** The bar. Mount it per story (key) so each read starts from empty. */
 export function PageLoadingBar({
   loading,
+  progress,
 }: {
   loading: boolean;
+  /** 0..1 where Studio reports it. */
+  progress?: number | undefined;
 }): React.ReactElement | null {
   const ms = useElapsed(loading);
   const [gone, setGone] = useState(!loading);
@@ -54,7 +65,7 @@ export function PageLoadingBar({
     };
   }, [loading]);
   if (gone) return null;
-  const share = loading ? loadShare(ms) : 1;
+  const share = loading ? barShare(ms, progress) : 1;
   return (
     <div
       data-id="page-loading-bar"
@@ -92,9 +103,11 @@ export function PageLoadingBar({
 export function PageLoadingNote({
   storyId,
   style,
+  progress,
 }: {
   storyId: string;
   style: React.CSSProperties;
+  progress?: number | undefined;
 }): React.ReactElement {
   const ms = useElapsed(true);
   return (
@@ -108,7 +121,7 @@ export function PageLoadingNote({
         <span />
         <span />
       </span>
-      {loadStage(ms)}
+      {loadStage(ms, progress)}
     </p>
   );
 }

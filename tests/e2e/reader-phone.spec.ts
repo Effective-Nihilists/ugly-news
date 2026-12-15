@@ -426,47 +426,80 @@ test("in Studio's phone app a preview story is read on the phone itself", async 
 }) => {
   const phone = await openPhone(browser, { userAgent: IPHONE_SAFARI });
   const { page } = phone;
-  // The iOS app's bridge, faked: it answers browse.extract with a page that
-  // has the full story inside page furniture. No desktop is paired, so a
+  // The iOS app's bridge, faked. It streams the read (browse.extractStream):
+  // load progress, then an early read once the DOM is parsed, and holds the
+  // final read until the test lets it finish. No desktop is paired, so a
   // browse call that went to the desktop proxy would fail.
   await page.addInitScript(() => {
-    const paragraphs = Array.from(
-      { length: 12 },
-      (_, i) =>
-        `<p>Phone story paragraph ${i}, with enough plain words to read like the reporting it is.</p>`,
-    ).join('');
+    const story = (word: string) =>
+      `<html><head><title>Story</title></head><body><nav>Menu</nav><article><h1>Story</h1>${Array.from(
+        { length: 12 },
+        (_, i) =>
+          `<p>${word} story paragraph ${i}, with enough plain words to read like the reporting it is.</p>`,
+      ).join('')}</article><footer>Footer</footer></body></html>`;
     const calls: string[] = [];
+    const listeners = new Map<string, (d: unknown) => void>();
     Object.assign(window, {
       __studioCalls: calls,
       UglyNative: {
         platform: 'ios',
-        invoke: (channel: string, payload: { url?: string } | undefined) => {
+        invoke: (
+          channel: string,
+          payload: { url?: string; id?: string } | undefined,
+        ) => {
           calls.push(`${channel} ${payload?.url ?? ''}`.trim());
-          if (channel === 'browse.extract')
-            return Promise.resolve({
+          if (channel === 'browse.extractStream') {
+            const emit = (d: unknown) =>
+              listeners.get(`browse.progress:${payload?.id}`)?.(d);
+            const page = (word: string) => ({
               url: payload?.url,
               title: 'Story',
               format: 'html',
-              content: `<html><head><title>Story</title></head><body><nav>Menu</nav><article><h1>Story</h1>${paragraphs}</article><footer>Footer</footer></body></html>`,
+              content: story(word),
               length: 1,
             });
+            emit({ stage: 'loading' });
+            emit({ stage: 'loading', progress: 0.4 });
+            setTimeout(() => {
+              emit({ stage: 'interactive', page: page('Early') });
+            }, 200);
+            return new Promise((resolve) => {
+              Object.assign(window, {
+                __finishRead: () => {
+                  emit({ stage: 'loaded', progress: 1 });
+                  resolve(page('Phone'));
+                },
+              });
+            });
+          }
           return Promise.resolve(undefined);
         },
-        subscribe: () => () => undefined,
+        subscribe: (event: string, cb: (d: unknown) => void) => {
+          listeners.set(event, cb);
+          return () => {
+            listeners.delete(event);
+          };
+        },
       },
     });
   });
   const dialog = await openPreviewStory(page);
   const text = dialog.locator('[data-reader-text]');
+  // The early read shows before the page has finished loading.
   await expect(text).toHaveAttribute('data-reader-text', 'page');
-  await expect(text).toContainText('Phone story paragraph 11');
+  await expect(text).toContainText('Early story paragraph 11');
   await expect(text).not.toContainText('Footer');
+  // Then the final read replaces it.
+  await page.evaluate(() => {
+    (window as unknown as { __finishRead: () => void }).__finishRead();
+  });
+  await expect(text).toContainText('Phone story paragraph 11');
   await expect(dialog.locator('[data-id^="studio-ad-"]')).toHaveCount(0);
   const calls = await page.evaluate(
     () => (window as unknown as { __studioCalls: string[] }).__studioCalls,
   );
   expect(calls.filter((c) => c.startsWith('browse.'))).toEqual([
-    'browse.extract https://example.com/e2e_06',
+    'browse.extractStream https://example.com/e2e_06',
   ]);
   // The read never asked a desktop's grant store first.
   expect(calls.filter((c) => c.startsWith('permissions.'))).toEqual([]);

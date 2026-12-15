@@ -369,7 +369,11 @@ export function ReaderOverlay({
     >
       {m.phone ? <PhoneBar m={m} /> : <ComputerBar m={m} />}
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
-        <PageLoadingBar key={card.id} loading={page.state === 'loading'} />
+        <PageLoadingBar
+          key={card.id}
+          loading={page.state === 'loading'}
+          progress={page.state === 'loading' ? page.progress : undefined}
+        />
         {/* A new story starts at the top. */}
         <SimpleScrollView key={card.id}>
           <article

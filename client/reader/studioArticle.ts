@@ -5,7 +5,7 @@
 // (`native.browse`), and the article is cut out and cleaned here: Readability,
 // then DOMPurify. In a plain browser the reader shows the feed's summary and
 // "See original", plus a small Ugly Studio ad on a computer.
-import { useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { native, nativePlatform, permissions } from 'ugly-app/native';
 import type { StoryFull } from '../../shared/reader/types';
 
@@ -83,37 +83,86 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-async function readPage(url: string): Promise<string | null> {
-  if (!(await allowBrowse())) return null;
+export type PageRead =
+  /** Not in Studio, or the feed has the full post: show the feed text. */
+  | { state: 'off' }
+  /** Reading; `progress` (0..1) where Studio reports it. */
+  | { state: 'loading'; progress?: number }
+  /** The article: first the early read, then the final one. */
+  | { state: 'ready'; html: string }
+  | { state: 'failed' };
+
+const OFF: PageRead = { state: 'off' };
+
+/** One read per address, with the components that show it. */
+interface PageEntry {
+  read: PageRead;
+  listeners: Set<() => void>;
+}
+
+/** Kept even when a read failed, so it is not repeated. */
+const pages = new Map<string, PageEntry>();
+
+function set(e: PageEntry, read: PageRead): void {
+  e.read = read;
+  for (const l of e.listeners) l();
+}
+
+/**
+ * Read a story's page in Studio. With a Studio that reports progress
+ * (ugly-app 0.1.1144+) the article shows as soon as the page's DOM is parsed,
+ * often seconds before the page finishes loading, and the bar follows the
+ * real load; the final read then replaces it. Older Studios answer once.
+ */
+async function readPage(url: string, e: PageEntry): Promise<void> {
+  if (!(await allowBrowse())) {
+    set(e, { state: 'failed' });
+    return;
+  }
   try {
-    const page = await withTimeout(
-      native.browse.extract(url, { format: 'html', waitMs: SETTLE_MS }),
-      READ_TIMEOUT_MS,
-    );
     // Readability and DOMPurify load only here, never on phones.
     const { articleFromHtml } = await import('./pageArticle');
-    return articleFromHtml(page.content, page.url || url);
+    const page = await withTimeout(
+      native.browse.extract(url, {
+        format: 'html',
+        waitMs: SETTLE_MS,
+        onProgress: (p) => {
+          if (e.read.state !== 'loading') return;
+          if (p.stage === 'interactive') {
+            const html = articleFromHtml(p.page.content, p.page.url || url);
+            if (html) set(e, { state: 'ready', html });
+          } else if (p.stage === 'loaded') {
+            set(e, { state: 'loading', progress: 1 });
+          } else if (p.progress !== undefined) {
+            set(e, { state: 'loading', progress: p.progress });
+          }
+        },
+      }),
+      READ_TIMEOUT_MS,
+    );
+    const html = articleFromHtml(page.content, page.url || url);
+    // The final read wins; if it found nothing, an early article stays.
+    if (html) set(e, { state: 'ready', html });
+    else if (e.read.state !== 'ready') set(e, { state: 'failed' });
   } catch (err) {
     console.warn('[reader] reading the page failed', url, err);
-    return null;
+    if (e.read.state !== 'ready') set(e, { state: 'failed' });
   }
 }
 
-/** One read per address; a failed read is kept too, so it is not repeated. */
-const pages = new Map<string, Promise<string | null>>();
-
-function pageFor(url: string): Promise<string | null> {
-  let p = pages.get(url);
-  if (!p) {
-    p = readPage(url);
-    pages.set(url, p);
+function pageFor(url: string): PageEntry {
+  let e = pages.get(url);
+  if (!e) {
+    e = { read: { state: 'loading' }, listeners: new Set() };
+    pages.set(url, e);
+    void readPage(url, e);
     while (pages.size > CACHE_MAX) {
       const oldest = pages.keys().next().value;
       if (oldest === undefined) break;
       pages.delete(oldest);
     }
   }
-  return p;
+  return e;
 }
 
 /** Whether a story's page should be read here. */
@@ -123,34 +172,24 @@ function wantsPage(full: StoryFull | undefined): full is StoryFull {
 
 /** Start reading a story's page ahead of time (the next story). */
 export function readAhead(full: StoryFull | undefined): void {
-  if (wantsPage(full)) void pageFor(full.url);
+  if (wantsPage(full)) pageFor(full.url);
 }
-
-export type PageRead =
-  /** Not in Studio, or the feed has the full post: show the feed text. */
-  | { state: 'off' }
-  | { state: 'loading' }
-  | { state: 'ready'; html: string }
-  | { state: 'failed' };
 
 /** The story's page as read in Studio, for the reader view. */
 export function usePageRead(full: StoryFull | undefined): PageRead {
   const want = wantsPage(full);
   const url = full?.url;
-  const [read, setRead] = useState<{ url: string; html: string | null }>();
-  useEffect(() => {
-    if (!want || !url) return;
-    let live = true;
-    void pageFor(url).then((html) => {
-      if (live) setRead({ url, html });
-    });
-    return () => {
-      live = false;
-    };
-  }, [want, url]);
-  if (!want || !url) return { state: 'off' };
-  if (read?.url !== url) return { state: 'loading' };
-  return read.html === null
-    ? { state: 'failed' }
-    : { state: 'ready', html: read.html };
+  // Starting the read here is safe to repeat: one read per address.
+  const entry = want && url ? pageFor(url) : null;
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      if (!entry) return () => undefined;
+      entry.listeners.add(cb);
+      return () => {
+        entry.listeners.delete(cb);
+      };
+    },
+    [entry],
+  );
+  return useSyncExternalStore(subscribe, () => entry?.read ?? OFF);
 }

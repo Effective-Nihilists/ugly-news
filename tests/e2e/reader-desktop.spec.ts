@@ -404,7 +404,8 @@ test('inside Studio a preview story shows the page read with the user session', 
   const desk = await openDesk(browser);
   const { page } = desk;
   // Studio's bridge, faked: browse is granted, and the page it "loads" has
-  // the full story inside page furniture and a script.
+  // the full story inside page furniture and a script. An older Studio: it
+  // does not know browse.extractStream, so the read falls back to extract.
   await page.addInitScript(() => {
     const words = (n: number): string =>
       Array.from(
@@ -421,6 +422,10 @@ test('inside Studio a preview story shows the page read with the user session', 
           calls.push(`${channel} ${payload?.url ?? ''}`.trim());
           if (channel === 'permissions.query')
             return Promise.resolve({ granted: { browse: 'granted' } });
+          if (channel === 'browse.extractStream')
+            return Promise.reject(
+              new Error('NativeUnavailable: browse.extractStream'),
+            );
           if (channel === 'browse.extract')
             return Promise.resolve({
               url: payload.url,
@@ -454,9 +459,9 @@ test('inside Studio a preview story shows the page read with the user session', 
   const calls = await page.evaluate(
     () => (window as unknown as { __studioCalls: string[] }).__studioCalls,
   );
-  expect(calls).toContain('browse.extract https://example.com/e2e_06');
   // Only summary-only stories are read: never the full feed posts around it.
   expect(calls.filter((c) => c.startsWith('browse.extract'))).toEqual([
+    'browse.extractStream https://example.com/e2e_06',
     'browse.extract https://example.com/e2e_06',
   ]);
   expect(desk.errors).toEqual([]);
