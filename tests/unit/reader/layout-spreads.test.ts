@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { packSpreads, settledSpreads } from '../../../shared/reader/layout';
+import {
+  packSpreads,
+  PHONE_PAGE_ROOM,
+  settledSpreads,
+} from '../../../shared/reader/layout';
 import { card, comic, visual } from './cards';
 
 const ids = (cs: { id: string }[]) => cs.map((c) => c.id);
@@ -134,5 +138,27 @@ describe('settledSpreads', () => {
     const before = pages(first, false);
     expect(pages(more, false).slice(0, before.length)).toEqual(before);
     expect(pages(more, true).slice(0, before.length)).toEqual(before);
+  });
+});
+
+describe('phone pages', () => {
+  const phone = (cs: Parameters<typeof packSpreads>[0]) =>
+    packSpreads(cs, PHONE_PAGE_ROOM).map((s) => ids(s.cards));
+
+  it('hold three stories, a wide comic taking two', () => {
+    expect(phone(['a', 'b', 'c', 'd'].map((id) => card(id)))).toEqual([
+      ['a', 'b', 'c'],
+      ['d'],
+    ]);
+    expect(
+      phone([comic('strip', 1200, 400), card('a'), card('b'), visual('v')]),
+    ).toEqual([['strip', 'a'], ['b', 'v']]);
+  });
+
+  it('hold back the open page while more are coming', () => {
+    const cs = ['a', 'b', 'c', 'd'].map((id) => card(id));
+    expect(
+      settledSpreads(cs, false, PHONE_PAGE_ROOM).map((s) => ids(s.cards)),
+    ).toEqual([['a', 'b', 'c']]);
   });
 });

@@ -155,6 +155,58 @@ export function spreadCells(spread: Spread, pageIndex: number): Cell[] {
   return out;
 }
 
+/**
+ * A phone page (one to three stories), in one column: the lead picture over
+ * the rest, which stack under it with a small picture beside the text. With
+ * no pictures, the stories share the height evenly.
+ */
+export function phoneCells(spread: Spread): Cell[] {
+  const cards = spread.cards;
+  const out: Cell[] = [];
+  const all = span(1, 13);
+  const put = (card: StoryCard, row: string, kind: CellKind) =>
+    out.push({ card, kind, column: all, row });
+  const isComic = (c: StoryCard) => c.layout === 'comic';
+
+  if (cards.length === 1) {
+    const c = cards[0]!;
+    put(c, FULL_ROWS, isComic(c) ? 'comic' : 'big');
+    return out;
+  }
+  const comic = cards.find(isComic);
+  const lead = comic ?? pickHero(cards);
+  if (!lead) {
+    // No pictures: equal text cells, top to bottom.
+    const h = GRID_ROWS / cards.length;
+    cards.forEach((c, j) => {
+      put(c, span(j * h + 1, (j + 1) * h + 1), 'col');
+    });
+    return out;
+  }
+  const rest = cards.filter((c) => c !== lead);
+  // Two pictures and nothing else: two halves, each picture over its text.
+  if (!comic && rest.length === 1 && hasPicture(rest[0]!)) {
+    put(lead, span(1, 7), 'big');
+    put(rest[0]!, span(7, 13), 'big');
+    return out;
+  }
+  // The lead takes the top 8 rows over one story, or 6 over two; the rest
+  // share what is left evenly. A comic shows whole, so it takes the rows its
+  // shape needs (on a phone about 360 px wide and 700 px tall, plus its
+  // headline), and the story under it gets the rest.
+  const leadRows = isComic(lead)
+    ? Math.min(8, Math.max(4, Math.ceil(((ratio(lead) * 360 + 80) / 700) * 12)))
+    : rest.length === 1
+      ? 8
+      : 6;
+  put(lead, span(1, leadRows + 1), isComic(lead) ? 'comic' : 'big');
+  const h = (GRID_ROWS - leadRows) / rest.length;
+  rest.forEach((c, j) => {
+    put(c, span(leadRows + 1 + j * h, leadRows + 1 + (j + 1) * h), 'side');
+  });
+  return out;
+}
+
 /** Where a page put its stories, by story id: a layout kept once seen. */
 export type FrozenLayouts = Map<
   string,
@@ -171,6 +223,8 @@ export function placedCells(
   pageIndex: number,
   frozen: FrozenLayouts,
   onScreen: boolean,
+  /** A phone page: `phoneCells`. */
+  phone = false,
 ): Cell[] {
   const key = spread.cards.map((c) => c.id).join('|');
   const kept = frozen.get(key);
@@ -178,7 +232,7 @@ export function placedCells(
     const byId = new Map(spread.cards.map((c) => [c.id, c]));
     return kept.map(({ id, ...at }) => ({ ...at, card: byId.get(id)! }));
   }
-  const cells = spreadCells(spread, pageIndex);
+  const cells = phone ? phoneCells(spread) : spreadCells(spread, pageIndex);
   if (onScreen) {
     frozen.set(
       key,

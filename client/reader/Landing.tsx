@@ -1,7 +1,7 @@
 // The landing page (page 0 of the phone pager) and the filter controls it
 // shares with the menu popup: the stories-waiting count, Unread / Read / Saved,
 // and the groups as filters (several at once).
-import React, { useRef } from 'react';
+import React from 'react';
 import { Pressable } from 'ugly-app/client';
 import { formatUnreadCount } from '../../shared/reader/marks';
 import { color } from './theme';
@@ -286,9 +286,6 @@ export function FilterPrompts({
   return null;
 }
 
-/** A finger moving right by this much on the landing page opens the first story. */
-const SWIPE_PX = 60;
-
 export function Landing({
   model,
   onStart,
@@ -296,25 +293,10 @@ export function Landing({
   model: FilterModel;
   onStart: () => void;
 }): React.ReactElement {
-  // The pager cannot scroll left of the landing page, so a swipe to the right
-  // is caught here: a swipe either way opens the first story.
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  // The phone pager is vertical: a swipe up from here opens the first page.
   return (
     <div
       data-reader-landing=""
-      onTouchStart={(e) => {
-        const t = e.changedTouches[0];
-        touch.current = t ? { x: t.clientX, y: t.clientY } : null;
-      }}
-      onTouchEnd={(e) => {
-        const t = e.changedTouches[0];
-        const from = touch.current;
-        touch.current = null;
-        if (!t || !from) return;
-        const dx = t.clientX - from.x;
-        const dy = t.clientY - from.y;
-        if (dx > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) onStart();
-      }}
       className="reader-noscrollbar"
       style={{
         height: '100%',
@@ -354,7 +336,7 @@ export function Landing({
           textAlign: 'center',
         }}
       >
-        Swipe to start reading
+        Swipe up to start reading
       </Pressable>
     </div>
   );

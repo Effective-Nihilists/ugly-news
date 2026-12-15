@@ -1,5 +1,6 @@
-// The phone reader: landing page, swipe pager, read marks, menu popup and
-// picture fallbacks, at 390×844 with touch. Stories come from the test-only
+// The phone reader: landing page, pages of up to three stories swiped up and
+// down, the reader view, read marks, menu popup and picture fallbacks, at
+// 390×844 with touch. Stories come from the test-only
 // seed script (direct writes to the local e2e SQLite file); the account is a
 // testAccount() bot, never the owner's login.
 //
@@ -102,20 +103,20 @@ async function expectAt(page: Page, index: number): Promise<void> {
   );
 }
 
-/** A finger drag across the middle of the screen; `left` moves to the next page. */
-async function swipe(page: Page, dir: 'left' | 'right'): Promise<void> {
+/** A finger drag down the middle of the screen; `up` moves to the next page. */
+async function swipe(page: Page, dir: 'up' | 'down'): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
-  const y = 520;
-  const [from, to] = dir === 'left' ? [330, 50] : [50, 330];
+  const x = 195;
+  const [from, to] = dir === 'up' ? [700, 160] : [160, 700];
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
-    touchPoints: [{ x: from, y }],
+    touchPoints: [{ x, y: from }],
   });
   const steps = 12;
   for (let i = 1; i <= steps; i++) {
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
-      touchPoints: [{ x: from + ((to - from) * i) / steps, y }],
+      touchPoints: [{ x, y: from + ((to - from) * i) / steps }],
     });
   }
   await cdp.send('Input.dispatchTouchEvent', {
@@ -125,13 +126,30 @@ async function swipe(page: Page, dir: 'left' | 'right'): Promise<void> {
   await cdp.detach();
 }
 
-async function swipeTo(page: Page, dir: 'left' | 'right', index: number) {
+async function swipeTo(page: Page, dir: 'up' | 'down', index: number) {
   await swipe(page, dir);
   await expectAt(page, index);
 }
 
-const storyTitle = (page: Page, index: number) =>
-  page.locator(`[data-pager-page="${index}"] h2`);
+/** The ids of the stories on pager page `index`, top to bottom. */
+async function pageIds(page: Page, index: number): Promise<string[]> {
+  return page
+    .locator(`[data-pager-page="${index}"] [data-id^="open-story-"]`)
+    .evaluateAll((els) =>
+      els.map((e) => (e.getAttribute('data-id') ?? '').slice('open-story-'.length)),
+    );
+}
+
+/** The end page's "Back to the start", on pager page `index` only. */
+const atEnd = (page: Page, index: number) =>
+  page.locator(`[data-pager-page="${index}"] [data-id="back-to-start"]`).count();
+
+const story = (page: Page, id: string) =>
+  page.locator(`[data-id="open-story-${id}"]`);
+
+/** The reader view; the newest, as a closing one fades out for ~200 ms. */
+const overlay = (page: Page) =>
+  page.getByRole('dialog', { name: 'Story' }).last();
 
 const count = (page: Page) => page.locator('[data-reader-count]').first();
 
@@ -158,7 +176,7 @@ test.beforeEach(async ({ page }) => {
   await subscribe(page, account);
 });
 
-test('swipes through three stories, closes, reopens and sees only unread stories', async ({
+test('swipes up through pages, closes, reopens and sees only unread stories', async ({
   browser,
 }) => {
   const phone = await openPhone(browser);
@@ -167,24 +185,25 @@ test('swipes through three stories, closes, reopens and sees only unread stories
   await expect(count(page)).toHaveText('12');
   await expectAt(page, 0);
 
-  // A swipe from the landing page opens the first story.
-  await measure(page, () => swipeTo(page, 'left', 1));
-  await expect(storyTitle(page, 1)).toHaveText(title('e2e_01'));
-  // The meta line: site, author, age.
-  await expect(page.locator('[data-pager-page="1"] article')).toContainText(
-    'NPR News Ana Ruiz, ',
-  );
-  await swipeTo(page, 'left', 2);
-  await expect(storyTitle(page, 2)).toHaveText(title('e2e_02'));
-  await swipeTo(page, 'left', 3);
-  await measure(page, () => swipeTo(page, 'left', 4));
-  await expect(storyTitle(page, 4)).toHaveText(title('e2e_04'));
+  // A swipe up from the landing page opens the first page.
+  await measure(page, () => swipeTo(page, 'up', 1));
+  const first = await pageIds(page, 1);
+  // Up to three stories a page, newest first.
+  expect(first[0]).toBe('e2e_01');
+  expect(first.length).toBeGreaterThan(1);
+  expect(first.length).toBeLessThanOrEqual(3);
+  await expect(story(page, 'e2e_01')).toBeInViewport();
+  await swipeTo(page, 'up', 2);
+  const second = await pageIds(page, 2);
+  await measure(page, () => swipeTo(page, 'up', 3));
+  const third = await pageIds(page, 3);
 
-  // Close right after the swipe, then come back.
+  // The two pages swiped past are read; close and come back.
+  const left = 12 - first.length - second.length;
   await reopen(phone);
-  await expect(count(phone.page)).toHaveText('9');
-  await swipeTo(phone.page, 'left', 1);
-  await expect(storyTitle(phone.page, 1)).toHaveText(title('e2e_04'));
+  await expect(count(phone.page)).toHaveText(String(left));
+  await swipeTo(phone.page, 'up', 1);
+  expect((await pageIds(phone.page, 1))[0]).toBe(third[0]);
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
@@ -194,20 +213,45 @@ test('swiping back marks nothing', async ({ browser }) => {
   const { page } = phone;
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
-  // Swiping right from the landing page also opens the first story.
-  await swipeTo(page, 'right', 1);
-  await swipeTo(page, 'left', 2);
-  await swipeTo(page, 'left', 3);
-  // Back to the first story, then back again to the landing page.
-  await measure(page, () => swipeTo(page, 'right', 2));
-  await swipeTo(page, 'right', 1);
-  await measure(page, () => swipeTo(page, 'right', 0));
-  // Only the two stories moved forward past are read.
-  await expect(count(page)).toHaveText('10');
+  await swipeTo(page, 'up', 1);
+  const first = await pageIds(page, 1);
+  await swipeTo(page, 'up', 2);
+  // Back to the first page, then back again to the landing page.
+  await measure(page, () => swipeTo(page, 'down', 1));
+  await measure(page, () => swipeTo(page, 'down', 0));
+  // Only the page moved forward past is read.
+  const left = String(12 - first.length);
+  await expect(count(page)).toHaveText(left);
   await reopen(phone);
-  await expect(count(phone.page)).toHaveText('10');
-  await swipeTo(phone.page, 'left', 1);
-  await expect(storyTitle(phone.page, 1)).toHaveText(title('e2e_03'));
+  await expect(count(phone.page)).toHaveText(left);
+  expect(phone.errors).toEqual([]);
+  await phone.context.close();
+});
+
+test('tapping a story opens it, and Next moves through the list', async ({
+  browser,
+}) => {
+  const phone = await openPhone(browser);
+  const { page } = phone;
+  await page.goto('/');
+  await expect(count(page)).toHaveText('12');
+  await swipeTo(page, 'up', 1);
+  const dialog = overlay(page);
+  await measure(
+    page,
+    async () => {
+      await story(page, 'e2e_01').tap();
+      await expect(dialog).toBeVisible();
+    },
+    () => dialog,
+  );
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_01'));
+  await expect(dialog).toContainText('NPR News Ana Ruiz, ');
+  await dialog.locator('[data-id="reader-next"]').tap();
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_02'));
+  await dialog.locator('[data-id="reader-close"]').tap();
+  await expect(dialog).toBeHidden();
+  await expectAt(page, 1);
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
@@ -219,20 +263,22 @@ test('menu popup changes the filter to the first match', async ({
   const { page } = phone;
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
-  await swipeTo(page, 'left', 1);
-  await swipeTo(page, 'left', 2);
-  await swipeTo(page, 'left', 3);
+  await swipeTo(page, 'up', 1);
+  const first = await pageIds(page, 1);
+  await swipeTo(page, 'up', 2);
 
   const menu = page.getByRole('dialog', { name: 'Menu' });
   await measure(
     page,
     async () => {
-      await control(page, 3, 'open-menu').tap();
+      await control(page, 2, 'open-menu').tap();
       await expect(menu).toBeVisible();
     },
     () => menu,
   );
-  await expect(menu.locator('[data-reader-count]')).toHaveText('10');
+  await expect(menu.locator('[data-reader-count]')).toHaveText(
+    String(12 - first.length),
+  );
   await menu.locator('[data-id="menu-group-comics"]').tap();
   await expect(menu.locator('[data-id="menu-group-comics"]')).toHaveAttribute(
     'aria-pressed',
@@ -242,33 +288,33 @@ test('menu popup changes the filter to the first match', async ({
   await expect(menu).toBeHidden();
 
   await expectAt(page, 1);
-  await expect(storyTitle(page, 1)).toHaveText(title('e2e_04'));
+  expect((await pageIds(page, 1))[0]).toBe('e2e_04');
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
 
-test('a story with a failed picture shows the text layout', async ({
+// The owner asked how stories without pictures look on the phone: as text
+// cells sharing the page, never a picture box with nothing in it.
+test('a story with a failed picture shows as text, and reads in full', async ({
   browser,
 }) => {
   const phone = await openPhone(browser);
   const { page } = phone;
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
-  await swipeTo(page, 'left', 1);
+  await swipeTo(page, 'up', 1);
   // The story before it has a ready picture.
-  await expect(page.locator('[data-pager-page="1"] article img')).toHaveCount(
-    1,
-  );
-  await swipeTo(page, 'left', 2);
-  const article = page.locator('[data-pager-page="2"] article');
-  await expect(article).toHaveAttribute('data-picture', 'none');
-  await expect(article.locator('img')).toHaveCount(0);
-  await expect(article.locator('h2')).toHaveText(title('e2e_02'));
+  await expect(story(page, 'e2e_01').locator('img')).toHaveCount(1);
+  await expect(story(page, 'e2e_02').locator('img')).toHaveCount(0);
+  await expect(story(page, 'e2e_02')).toContainText(title('e2e_02'));
+  await story(page, 'e2e_02').tap();
+  const dialog = overlay(page);
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_02'));
   // Its feed text is shown, and the original is one tap away.
-  await expect(article).toContainText('preparing it failed');
-  await expect(
-    article.locator('[data-id="see-original-e2e_02"]'),
-  ).toHaveAttribute('target', '_blank');
+  await expect(dialog).toContainText('preparing it failed');
+  const original = dialog.locator('[data-id="reader-original"]');
+  await expect(original).toHaveAttribute('href', 'https://example.com/e2e_02');
+  await expect(original).toHaveAttribute('target', '_blank');
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
@@ -284,9 +330,20 @@ test('signed-out visitors see built-in groups and a sign-in prompt', async ({
   ).toBeVisible();
   await expect(page.locator('[data-id="sign-in"]')).toBeVisible();
   await expect(count(page)).not.toHaveText(/^\s*$/);
-  await swipeTo(page, 'left', 1);
+  // Signed out, the landing page lists every group and scrolls: a swipe up
+  // scrolls it to the end, and the next one turns to the first page.
+  for (let i = 0; i < 4; i++) {
+    await swipe(page, 'up');
+    await page.waitForTimeout(700);
+    if ((await pager(page).getAttribute('data-reader-index')) === '1') break;
+  }
+  await expectAt(page, 1);
+  await page
+    .locator('[data-pager-page="1"] [data-id^="open-story-"]')
+    .first()
+    .tap();
   await expect(
-    page.locator('[data-pager-page="1"] [data-id^="story-sign-in-"]'),
+    overlay(page).locator('[data-id^="story-sign-in-"]'),
   ).toBeVisible();
   expect(phone.errors).toEqual([]);
   await phone.context.close();
@@ -297,27 +354,33 @@ test('"Back to the start" builds a fresh unread list', async ({ browser }) => {
   const { page } = phone;
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
-  // Read every story (Unread, all groups), then reach the end page.
-  for (let i = 1; i <= SEED_STORIES.length + 1; i++)
-    await swipeTo(page, 'left', i);
-  await expect(page.locator('[data-id="back-to-start"]')).toBeVisible();
-  await page.locator('[data-id="back-to-start"]').tap();
+  // Read every page (Unread, all groups), then reach the end page.
+  const back = page.locator('[data-id="back-to-start"]');
+  for (let i = 1; i <= SEED_STORIES.length + 1; i++) {
+    await swipeTo(page, 'up', i);
+    // Neighbour pages are mounted too: look on the page on screen.
+    if ((await atEnd(page, i)) > 0) break;
+  }
+  await expect(back).toBeVisible();
+  await back.tap();
   await expectAt(page, 0);
   await expect(count(page)).toHaveText('0');
   // The pager animates back from the end page; a swipe during that turn is
   // ignored, as with any page turn. Wait for it to land.
   await expect
     .poll(() =>
-      page.locator('[data-pager-scroller]').evaluate((el) => el.scrollLeft),
+      page.locator('[data-pager-scroller]').evaluate((el) => el.scrollTop),
     )
     .toBe(0);
   await page.waitForTimeout(200);
   // The new list has none of the stories just read.
-  await swipeTo(page, 'left', 1);
+  await swipeTo(page, 'up', 1);
   await expect(page.locator('[data-pager-page="1"]')).toContainText(
     'All caught up',
   );
-  await expect(page.locator('[data-pager-page="1"] article')).toHaveCount(0);
+  await expect(
+    page.locator('[data-pager-page="1"] [data-id^="open-story-"]'),
+  ).toHaveCount(0);
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
@@ -335,26 +398,21 @@ test('phone screenshots', async ({ browser }) => {
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
   await page.waitForTimeout(800);
-  await page.screenshot({ path: `${dir}/phone-1-landing.png` });
-  const shots: [number, string][] = [
-    [1, 'news-with-picture'],
-    [2, 'failed-picture-text'],
-    [4, 'comic'],
-    [5, 'visual'],
-    [6, 'preview-only'],
-    [7, 'pending-picture'],
-  ];
-  let at = 0;
-  for (const [index, name] of shots) {
-    while (at < index) {
-      at++;
-      await swipeTo(page, 'left', at);
-    }
+  await page.screenshot({ path: `${dir}/phone-0-landing.png` });
+  const back = page.locator('[data-id="back-to-start"]');
+  for (let i = 1; i <= SEED_STORIES.length; i++) {
+    await swipeTo(page, 'up', i);
+    // Neighbour pages are mounted too: look on the page on screen.
+    if ((await atEnd(page, i)) > 0) break;
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${dir}/phone-${index + 1}-${name}.png` });
+    await page.screenshot({ path: `${dir}/phone-${i}-page.png` });
+    if (i !== 1) continue;
+    // The reader view, from the first page.
+    await story(page, 'e2e_01').tap();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${dir}/phone-reader.png` });
+    await overlay(page).locator('[data-id="reader-close"]').tap();
+    await expect(overlay(page)).toBeHidden();
   }
-  await control(page, at, 'open-menu').tap();
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${dir}/phone-9-menu.png` });
   await phone.context.close();
 });

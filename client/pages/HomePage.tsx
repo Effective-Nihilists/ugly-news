@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { DesktopPager } from '../reader/DesktopPager';
 import { useReaderApi, useUserId } from '../reader/api';
-import { PhonePager } from '../reader/PhonePager';
+import { ReaderPager } from '../reader/ReaderPager';
 import { color, installTheme } from '../reader/theme';
 import { useWide } from '../reader/useWide';
 import { useRouter } from '../router';
@@ -65,5 +64,7 @@ export default function HomePage(): React.ReactElement {
     return (
       <div aria-hidden style={{ height: '100%', background: color('bg') }} />
     );
-  return wide ? <DesktopPager /> : <PhonePager />;
+  // Keyed, so crossing the width starts the other reader fresh (its pages
+  // pack differently, so the page index would point somewhere else).
+  return <ReaderPager key={wide ? 'wide' : 'phone'} phone={!wide} />;
 }

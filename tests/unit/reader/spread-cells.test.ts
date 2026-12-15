@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Spread } from '../../../shared/reader/layout';
 import type { StoryCard } from '../../../shared/reader/types';
 import {
+  phoneCells,
   placedCells,
   spreadCells,
   type FrozenLayouts,
@@ -197,5 +198,63 @@ describe('spreadCells', () => {
     const s = spread([pic('a', 600, 900), pic('b'), card('c')]);
     placedCells(s, 0, frozen, false);
     expect(frozen.size).toBe(0);
+  });
+});
+
+const onPhone = (s: Spread) =>
+  phoneCells(s).map((c) => [c.card.id, c.kind, c.column, c.row]);
+
+describe('phoneCells', () => {
+  it('one story fills the phone page', () => {
+    expect(onPhone(spread([pic('a')]))).toEqual([
+      ['a', 'big', '1 / 13', '1 / 13'],
+    ]);
+    expect(onPhone(spread([comic('c', 800, 1000)]))[0]?.[1]).toBe('comic');
+  });
+
+  it('the lead picture on top, the rest stacked under it', () => {
+    expect(onPhone(spread([card('a'), pic('b'), card('c')]))).toEqual([
+      ['b', 'big', '1 / 13', '1 / 7'],
+      ['a', 'side', '1 / 13', '7 / 10'],
+      ['c', 'side', '1 / 13', '10 / 13'],
+    ]);
+    expect(onPhone(spread([pic('a'), card('b')]))).toEqual([
+      ['a', 'big', '1 / 13', '1 / 9'],
+      ['b', 'side', '1 / 13', '9 / 13'],
+    ]);
+  });
+
+  it('two pictures share the page in halves', () => {
+    expect(onPhone(spread([pic('a'), pic('b')]))).toEqual([
+      ['a', 'big', '1 / 13', '1 / 7'],
+      ['b', 'big', '1 / 13', '7 / 13'],
+    ]);
+  });
+
+  it('a comic leads, with the other story under it', () => {
+    // A wide strip takes the rows its shape needs, the story the rest.
+    expect(onPhone(spread([card('a'), comic('c', 740, 400)]))).toEqual([
+      ['c', 'comic', '1 / 13', '1 / 6'],
+      ['a', 'side', '1 / 13', '6 / 13'],
+    ]);
+    // A taller strip (h/w 0.77) needs 7 rows.
+    expect(onPhone(spread([card('a'), comic('c', 600, 460)]))[0]?.[3]).toBe(
+      '1 / 8',
+    );
+  });
+
+  // The owner asked how stories without pictures look: they share the page
+  // evenly instead of each taking a whole screen.
+  it('stories with no pictures share the page evenly', () => {
+    expect(onPhone(spread([card('a'), card('b'), card('c')]))).toEqual([
+      ['a', 'col', '1 / 13', '1 / 5'],
+      ['b', 'col', '1 / 13', '5 / 9'],
+      ['c', 'col', '1 / 13', '9 / 13'],
+    ]);
+  });
+
+  it('placedCells uses the phone layout when asked', () => {
+    const s = spread([card('a'), card('b')]);
+    expect(placedCells(s, 0, new Map(), false, true)).toEqual(phoneCells(s));
   });
 });

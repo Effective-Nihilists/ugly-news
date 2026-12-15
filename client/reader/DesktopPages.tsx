@@ -12,7 +12,7 @@ import {
   type FilterModel,
 } from './Landing';
 import { GRID_ROWS, type Cell, type CellKind } from './spreadCells';
-import { ageText, pictureMode } from './StoryCardView';
+import { ageText, pictureMode } from './storyCard';
 import { color } from './theme';
 
 export function DesktopLanding({
@@ -159,6 +159,15 @@ const KINDS: Record<CellKind, KindStyle> = {
   },
 };
 
+/** The same five styles at phone size. */
+const PHONE_KINDS: Record<CellKind, KindStyle> = {
+  big: { ...KINDS.big, gap: 10, titleSize: 22, lines: [2, 6] },
+  side: { ...KINDS.side, gap: 12, pictureWidth: '34%', titleSize: 17, lines: [2, 3] },
+  col: { ...KINDS.col, gap: 8, titleSize: 20, lines: [2, 5] },
+  wide: { ...KINDS.wide, titleSize: 28 },
+  comic: { ...KINDS.comic, gap: 8, titleSize: 18, lines: [1, 2] },
+};
+
 function clamp(lines: number): React.CSSProperties {
   return {
     display: '-webkit-box',
@@ -174,12 +183,14 @@ function StoryCell({
   column,
   row,
   onOpen,
+  phone,
 }: {
   card: StoryCard;
   kind: CellKind;
   column: string;
   row: string;
   onOpen: () => void;
+  phone: boolean;
 }): React.ReactElement {
   const src = card.image?.src;
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
@@ -187,7 +198,7 @@ function StoryCell({
     setBrokenSrc(null);
   }, [src]);
   const mode = pictureMode(card, src !== undefined && brokenSrc === src);
-  const k = KINDS[kind];
+  const k = (phone ? PHONE_KINDS : KINDS)[kind];
   const comic = card.layout === 'comic';
   const picture: React.CSSProperties = {
     display: 'block',
@@ -234,6 +245,10 @@ function StoryCell({
           }}
           style={{
             ...picture,
+            // Beside the text, a square: never a sliver as tall as the cell.
+            ...(kind === 'side'
+              ? { aspectRatio: '1', alignSelf: 'flex-start', flex: 'none' }
+              : {}),
             objectFit: comic ? 'contain' : 'cover',
             objectPosition: comic ? 'left top' : 'center',
           }}
@@ -241,7 +256,13 @@ function StoryCell({
       ) : mode === 'pending' ? (
         <span
           aria-hidden="true"
-          style={{ ...picture, background: color('bg') }}
+          style={{
+            ...picture,
+            ...(kind === 'side'
+              ? { aspectRatio: '1', alignSelf: 'flex-start', flex: 'none' }
+              : {}),
+            background: color('bg'),
+          }}
         />
       ) : null}
       <span
@@ -254,7 +275,13 @@ function StoryCell({
           order: kind === 'comic' ? -1 : 0,
         }}
       >
-        <span style={{ display: 'block', fontSize: 15, marginBottom: 4 }}>
+        <span
+          style={{
+            display: 'block',
+            fontSize: phone ? 13 : 15,
+            marginBottom: phone ? 2 : 4,
+          }}
+        >
           <b>{card.siteName}</b>{' '}
           <span style={{ color: color('muted') }}>
             {ageText(card.publishedAt, Date.now())}
@@ -267,7 +294,7 @@ function StoryCell({
             // A hero with no picture leads with a bigger headline.
             fontSize:
               !hasPicture && kind === 'big'
-                ? KINDS.wide.titleSize
+                ? (phone ? PHONE_KINDS : KINDS).wide.titleSize
                 : k.titleSize,
             fontWeight: 800,
             lineHeight: 1.1,
@@ -281,8 +308,8 @@ function StoryCell({
           <span
             style={{
               ...clamp(k.lines[hasPicture ? 0 : 1]),
-              marginTop: 8,
-              fontSize: 16,
+              marginTop: phone ? 4 : 8,
+              fontSize: phone ? 15 : 16,
               color: color('muted'),
             }}
           >
@@ -294,7 +321,11 @@ function StoryCell({
   );
 }
 
-/** One full-height computer page. `pageIndex` is the spread's, 0-based. */
+/**
+ * One full-height page of stories: a computer page, or with `phone` a phone
+ * page (one column, smaller type, room for the safe area). `pageIndex` is the
+ * spread's, 0-based.
+ */
 export function SpreadPage({
   spread,
   cells,
@@ -302,7 +333,9 @@ export function SpreadPage({
   onOpen,
   onOpenMenu,
   keep,
+  phone = false,
 }: {
+  phone?: boolean;
   spread: Spread;
   /** Where its stories sit (`placedCells`). */
   cells: Cell[];
@@ -323,8 +356,11 @@ export function SpreadPage({
         boxSizing: 'border-box',
         background: color('page'),
         color: color('text'),
-        // Room at the bottom for "Keep this page unread".
-        padding: '28px 40px 72px 76px',
+        // Room at the bottom for "Keep this page unread"; on a phone, room at
+        // the top for the menu and for the notch and home bar.
+        padding: phone
+          ? 'calc(64px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(70px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))'
+          : '28px 40px 72px 76px',
       }}
     >
       <div
@@ -333,7 +369,7 @@ export function SpreadPage({
           display: 'grid',
           gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
           gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
-          gap: '26px 30px',
+          gap: phone ? '16px 12px' : '26px 30px',
         }}
       >
         {cells.map((c) => (
@@ -343,6 +379,7 @@ export function SpreadPage({
             kind={c.kind}
             column={c.column}
             row={c.row}
+            phone={phone}
             onOpen={() => {
               onOpen(c.card.id);
             }}
@@ -356,8 +393,8 @@ export function SpreadPage({
         onPress={onOpenMenu}
         style={{
           position: 'absolute',
-          left: 16,
-          top: 20,
+          left: phone ? 'calc(8px + var(--safe-area-inset-left))' : 16,
+          top: phone ? 'calc(10px + var(--safe-area-inset-top))' : 20,
           width: 44,
           height: 44,
           display: 'grid',
@@ -401,8 +438,8 @@ export function SpreadPage({
           onPress={keep.toggle}
           style={{
             position: 'absolute',
-            right: 40,
-            bottom: 14,
+            right: phone ? 'calc(16px + var(--safe-area-inset-right))' : 40,
+            bottom: phone ? 'calc(14px + var(--safe-area-inset-bottom))' : 14,
             minHeight: 44,
             padding: '0 18px',
             borderRadius: 22,

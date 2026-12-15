@@ -21,7 +21,7 @@ import type { StoryCard, StoryFull } from '../../shared/reader/types';
 import { useReaderApi, useUserId } from '../reader/api';
 import { createStore } from '../reader/MenuPopup';
 import { ReaderOverlay, type OverlayModel } from '../reader/ReaderOverlay';
-import { ageText } from '../reader/StoryCardView';
+import { ageText } from '../reader/storyCard';
 import { color, installTheme } from '../reader/theme';
 import { usePrefs } from '../reader/usePrefs';
 import { useRouter } from '../router';

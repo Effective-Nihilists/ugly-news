@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bigCount, type FilterModel } from '../../../client/reader/Landing';
-import { ageText, pictureMode } from '../../../client/reader/StoryCardView';
+import { ageText, pictureMode } from '../../../client/reader/storyCard';
 import type { StoryCard } from '../../../shared/reader/types';
 import { card } from './cards';
 

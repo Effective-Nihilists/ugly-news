@@ -7,7 +7,7 @@ import { Pressable, SimpleScrollView } from 'ugly-app/client';
 import type { StoryCard, StoryFull } from '../../shared/reader/types';
 import type { Store } from './MenuPopup';
 import { ReaderView } from './ReaderView';
-import { ageText, pictureMode } from './StoryCardView';
+import { ageText, pictureMode } from './storyCard';
 import { SiteName, type SiteAccount } from './SitePopup';
 import { color } from './theme';
 

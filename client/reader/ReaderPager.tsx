@@ -1,7 +1,9 @@
-// The computer reader: one controlled vertical Pager. Page 0 is the landing
-// page, page p + 1 is spread p (`packSpreads`), and the last page says what
-// comes next. One page turns per wheel notch or trackpad flick, and with the
-// arrow keys, Page Up, Page Down and Space. Moving forward past a page marks
+// The reader, on a computer and on a phone: one controlled vertical Pager.
+// Page 0 is the landing page, page p + 1 is spread p (`packSpreads`: up to five
+// stories on a computer, three on a phone), and the last page says what comes
+// next. A phone turns pages by swiping up and down; a computer turns one page
+// per wheel notch or trackpad flick, and with the arrow keys, Page Up, Page
+// Down and Space. Tapping a story opens it in the reader view. Moving forward past a page marks
 // its stories read unless the page is kept unread (`desktopMarks`); opening a
 // story marks that one, and Next in the reader view marks the story left
 // (`phoneMarks`). Moving back, changing filters and loading never mark.
@@ -14,10 +16,16 @@ import React, {
   useState,
 } from 'react';
 import { Pager, type PopupHandle } from 'ugly-app/client';
-import { settledSpreads, type Spread } from '../../shared/reader/layout';
+import {
+  PAGE_ROOM,
+  PHONE_PAGE_ROOM,
+  settledSpreads,
+  type Spread,
+} from '../../shared/reader/layout';
 import { useRouter } from '../router';
 import { useReaderApi, useUserId } from './api';
 import { DesktopLanding, SpreadPage } from './DesktopPages';
+import { Landing } from './Landing';
 import { desktopMarks, phoneMarks } from './marking';
 import { createStore } from './MenuPopup';
 import { usePagerTrace } from './pagerTrace';
@@ -32,6 +40,11 @@ import { ReaderOverlay, type OverlayModel } from './ReaderOverlay';
 import { progressOf } from './storiesState';
 import { color } from './theme';
 import { usePrepareAhead } from './usePrepareAhead';
+
+const PHONE_MENU_OPTIONS = {
+  slideFrom: 'top',
+  backgroundStyle: { alignItems: 'flex-start' },
+} as const;
 
 const MENU_OPTIONS = {
   slideFrom: 'top',
@@ -59,7 +72,12 @@ function keyStep(e: KeyboardEvent): number {
   }
 }
 
-export function DesktopPager(): React.ReactElement {
+export function ReaderPager({
+  phone = false,
+}: {
+  /** The phone reader: three stories a page, swiped up and down. */
+  phone?: boolean;
+}): React.ReactElement {
   const router = useRouter();
   const userId = useUserId();
   const api = useReaderApi();
@@ -77,7 +95,10 @@ export function DesktopPager(): React.ReactElement {
     setKept(new Set());
     frozen.current = new Map();
   }, []);
-  const session = useReaderSession({ onNewList, menuOptions: MENU_OPTIONS });
+  const session = useReaderSession({
+    onNewList,
+    menuOptions: phone ? PHONE_MENU_OPTIONS : MENU_OPTIONS,
+  });
   const { signedIn, filter, stories, model, openMenu, menuIsOpen, goHome } =
     session;
   const { list, markRead, markUnread, toggleSave, loadMore, mergePrepared } =
@@ -87,8 +108,9 @@ export function DesktopPager(): React.ReactElement {
   // waits for the next batch (or the end of the list), so nothing on screen
   // reflows or slips past unread when a batch arrives.
   const spreads = useMemo(
-    () => settledSpreads(list, stories.done),
-    [list, stories.done],
+    () =>
+      settledSpreads(list, stories.done, phone ? PHONE_PAGE_ROOM : PAGE_ROOM),
+    [list, stories.done, phone],
   );
   const latest = useRef({ list, spreads, kept, index, openId });
   latest.current = { list, spreads, kept, index, openId };
@@ -289,19 +311,20 @@ export function DesktopPager(): React.ReactElement {
   );
 
   const renderItem = (i: number): React.ReactElement => {
-    if (i === 0)
-      return (
-        <DesktopLanding
-          model={model}
-          onStart={() => {
-            setIndex(1);
-          }}
-        />
+    if (i === 0) {
+      const start = () => {
+        setIndex(1);
+      };
+      return phone ? (
+        <Landing model={model} onStart={start} />
+      ) : (
+        <DesktopLanding model={model} onStart={start} />
       );
+    }
     if (i === endIndex)
       return (
         <EndPage
-          wide
+          wide={!phone}
           filter={filter}
           loading={stories.loading}
           done={stories.done}
@@ -318,8 +341,9 @@ export function DesktopPager(): React.ReactElement {
     return (
       <SpreadPage
         spread={spread}
-        cells={placedCells(spread, i - 1, frozen.current, i === index)}
+        cells={placedCells(spread, i - 1, frozen.current, i === index, phone)}
         pageIndex={i - 1}
+        phone={phone}
         onOpen={openStory}
         onOpenMenu={openMenu}
         keep={
@@ -346,7 +370,7 @@ export function DesktopPager(): React.ReactElement {
   return (
     <div
       ref={rootRef}
-      data-reader-desktop=""
+      {...(phone ? { 'data-reader-pager': '' } : { 'data-reader-desktop': '' })}
       data-reader-index={index}
       style={{
         position: 'relative',
@@ -374,7 +398,22 @@ export function DesktopPager(): React.ReactElement {
         orientation="vertical"
         wheelPaging
       />
-      {index >= 1 && index < endIndex && (
+      {phone && index >= 1 && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            bottom: 0,
+            height: 4,
+            width: `${progress * 100}%`,
+            background: color('bg'),
+            transition: 'width 0.2s',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      {!phone && index >= 1 && index < endIndex && (
         <div
           aria-hidden="true"
           style={{

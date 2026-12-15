@@ -34,7 +34,9 @@ const TALL_COMIC_RATIO = 0.8;
  * Room on one page, in story slots. Five (feedback 2026-12-15: a page of two
  * or three stories left most of the screen empty).
  */
-const PAGE_ROOM = 5;
+export const PAGE_ROOM = 5;
+/** Room on a phone page: up to three stories, one column. */
+export const PHONE_PAGE_ROOM = 3;
 const TEMPLATES = ['one', 'two', 'three', 'four', 'five'] as const;
 
 /**
@@ -61,7 +63,7 @@ interface Packed {
   open: number | null;
 }
 
-function pack(cards: StoryCard[]): Packed {
+function pack(cards: StoryCard[], room: number): Packed {
   const pages: StoryCard[][] = [];
   let page: StoryCard[] = [];
   let used = 0;
@@ -81,10 +83,10 @@ function pack(cards: StoryCard[]): Packed {
       continue;
     }
     const size = slots(c);
-    if (used + size > PAGE_ROOM) close();
+    if (used + size > room) close();
     page.push(c);
     used += size;
-    if (used >= PAGE_ROOM) close();
+    if (used >= room) close();
   }
   // Whatever is left is the open page, with the comics waiting behind it.
   const open = page.length > 0 ? pages.length : null;
@@ -106,8 +108,11 @@ function pack(cards: StoryCard[]): Packed {
  * (feedback 2026-12-15: short pages left the screen empty). Otherwise the
  * list's order is kept. The template is named for the number of stories.
  */
-export function packSpreads(cards: StoryCard[]): Spread[] {
-  return pack(cards).spreads;
+export function packSpreads(
+  cards: StoryCard[],
+  room: number = PAGE_ROOM,
+): Spread[] {
+  return pack(cards, room).spreads;
 }
 
 /**
@@ -118,8 +123,12 @@ export function packSpreads(cards: StoryCard[]): Spread[] {
  * open page, and the tall comics waiting behind it, are held back. Pages before
  * it never change as stories are added, since packing is greedy from the start.
  */
-export function settledSpreads(cards: StoryCard[], done: boolean): Spread[] {
-  const { spreads, open } = pack(cards);
+export function settledSpreads(
+  cards: StoryCard[],
+  done: boolean,
+  room: number = PAGE_ROOM,
+): Spread[] {
+  const { spreads, open } = pack(cards, room);
   if (done || open === null) return spreads;
   return spreads.slice(0, open);
 }
