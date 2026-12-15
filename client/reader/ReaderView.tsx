@@ -13,6 +13,7 @@ import {
   usePageRead,
   type PageRead,
 } from './studioArticle';
+import { PageLoadingNote } from './PageLoading';
 import { color } from './theme';
 
 /** Links to a new tab, safely; pictures load lazily. */
@@ -182,11 +183,7 @@ function PreviewNote({
   };
   if (page.state === 'ready') return null;
   if (page.state === 'loading')
-    return (
-      <p data-id={`page-loading-${storyId}`} style={muted} aria-live="polite">
-        Opening the full story…
-      </p>
-    );
+    return <PageLoadingNote storyId={storyId} style={muted} />;
   if (page.state === 'failed')
     return (
       <p data-id={`page-failed-${storyId}`} style={muted}>

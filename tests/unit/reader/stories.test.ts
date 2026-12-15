@@ -9,6 +9,7 @@ import { ingestFeed } from '../../../server/reader/ingest';
 import { readerMark, readerSave } from '../../../server/reader/marks';
 import { UNREAD_COUNT_CAP } from '../../../shared/reader/marks';
 import {
+  readerMarkAllRead,
   readerStories,
   readerStory,
   type StoriesDeps,
@@ -443,6 +444,59 @@ describe('readerStories', () => {
       groupIds: [],
     });
     expect(r.stories[0]!.siteName).toBe('gone.example');
+  });
+});
+
+describe('mark all read', () => {
+  // Owner, 2026-12-15: the menu's "Mark all read".
+  it('marks every unread story read, and one marked unread later comes back', async () => {
+    await subscribe(['tech']);
+    await put(
+      story('the-verge', 1),
+      story('the-verge', 2),
+      story('techcrunch', 3),
+    );
+    const r = await readerMarkAllRead(deps, USER, { groupIds: [] });
+    expect(r.marked).toBe(3);
+    let unread = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(unread)).toEqual([]);
+    expect(unread.unreadCount).toBe(0);
+    const read = await readerStories(deps, USER, {
+      filter: 'read',
+      groupIds: [],
+    });
+    expect(read.stories.every((c) => c.read)).toBe(true);
+    expect(read.stories).toHaveLength(3);
+
+    await readerMark(
+      db,
+      USER,
+      [{ s: 'the-verge_2', r: false, at: NOW + 5 }],
+      NOW + 5,
+    );
+    unread = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(unread)).toEqual(['the-verge_2']);
+  });
+
+  it('marks only the groups picked, and nothing when nothing is unread', async () => {
+    await subscribe(['tech', 'comics']);
+    await put(story('the-verge', 1), story('xkcd', 2));
+    const r = await readerMarkAllRead(deps, USER, { groupIds: ['tech'] });
+    expect(r.marked).toBe(1);
+    const unread = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(unread)).toEqual(['xkcd_2']);
+    expect(
+      (await readerMarkAllRead(deps, USER, { groupIds: ['tech'] })).marked,
+    ).toBe(0);
   });
 });
 

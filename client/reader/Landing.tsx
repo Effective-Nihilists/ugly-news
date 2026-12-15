@@ -29,6 +29,11 @@ export interface FilterModel {
   signIn: () => void;
   openGroups: () => void;
   openSettings: () => void;
+  /** Whether turning pages and opening stories mark them read. */
+  trackRead: boolean;
+  setTrackRead: (on: boolean) => void;
+  /** Mark every story in the Unread list read; resolves when done. */
+  markAllRead: () => Promise<void>;
 }
 
 const VIEWS: { filter: StoryFilter; name: string }[] = [

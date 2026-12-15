@@ -7,6 +7,7 @@ export const PrefsDataSchema = z.object({
   siteOff: z.array(z.string()),
   mySites: z.array(z.string()),
   onboarded: z.boolean(),
+  trackRead: z.boolean().optional(),
 });
 
 export const PrefsOpSchema = z.discriminatedUnion('op', [
@@ -23,6 +24,7 @@ export const PrefsOpSchema = z.discriminatedUnion('op', [
     siteId: z.string().min(1).max(200),
   }),
   z.object({ op: z.literal('onboarded') }),
+  z.object({ op: z.literal('trackRead'), on: z.boolean() }),
 ]);
 
 export const UserSiteSchema = z.object({
@@ -120,6 +122,15 @@ export const readerRequests = {
     input: z.object({ ops: z.array(MarkOpSchema).min(1).max(500) }),
     output: z.object({ ok: z.literal(true) }),
     rateLimit: { max: 60, window: 60 },
+  }),
+
+  /** The menu's "Mark all read": every story the Unread list has now. */
+  readerMarkAllRead: authReq({
+    input: z.object({
+      groupIds: z.array(z.string().min(1).max(200)).max(200),
+    }),
+    output: z.object({ marked: z.number() }),
+    rateLimit: { max: 10, window: 60 },
   }),
 
   readerSave: authReq({

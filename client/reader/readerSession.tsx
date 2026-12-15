@@ -35,12 +35,21 @@ function groupName(id: string): string {
   return catalog.groupById.get(id)?.name ?? id;
 }
 
-/** The groups offered as filters: the user's own, or every built-in one. */
-function useReaderGroups(userId: string | null): ReaderGroup[] {
+/**
+ * The groups offered as filters (the user's own, or every built-in one), and
+ * whether reading marks stories read (`trackRead`, a pref; missing means yes).
+ */
+function useReaderGroups(userId: string | null): {
+  groups: ReaderGroup[];
+  trackRead: boolean;
+  setTrackRead: (on: boolean) => void;
+} {
   const api = useReaderApi();
   const [mine, setMine] = useState<ReaderGroup[] | null>(null);
+  const [trackRead, setTrack] = useState(true);
   useEffect(() => {
     setMine(null);
+    setTrack(true);
     if (!userId) return;
     let live = true;
     api.prefsGet().then(
@@ -49,6 +58,7 @@ function useReaderGroups(userId: string | null): ReaderGroup[] {
         const ids = [...prefs.groups];
         if (prefs.mySites.length > 0) ids.push(MY_SITES_GROUP_ID);
         setMine(ids.map((id) => ({ id, name: groupName(id) })));
+        setTrack(prefs.trackRead !== false);
       },
       (err: unknown) => {
         console.error('[reader] loading groups failed', err);
@@ -58,13 +68,24 @@ function useReaderGroups(userId: string | null): ReaderGroup[] {
       live = false;
     };
   }, [api, userId]);
-  return useMemo(
+  const groups = useMemo(
     () =>
       userId
         ? (mine ?? [])
         : catalog.groups.map((g) => ({ id: g.id, name: g.name })),
     [mine, userId],
   );
+  const setTrackRead = useCallback(
+    (on: boolean) => {
+      setTrack(on);
+      api.prefsSet([{ op: 'trackRead', on }]).catch((err: unknown) => {
+        console.error('[reader] saving read tracking failed', err);
+        setTrack(!on);
+      });
+    },
+    [api],
+  );
+  return { groups, trackRead, setTrackRead };
 }
 
 /**
@@ -231,6 +252,8 @@ export interface ReaderSession {
   /** "Back to the start": a fresh Unread list over all groups. */
   goHome: () => void;
   signIn: () => void;
+  /** Whether turning pages and opening stories mark them read. */
+  trackRead: boolean;
 }
 
 /**
@@ -249,7 +272,8 @@ export function useReaderSession({
   const router = useRouter();
   const userId = useUserId();
   const signedIn = userId !== null;
-  const groups = useReaderGroups(userId);
+  const { groups, trackRead, setTrackRead } = useReaderGroups(userId);
+  const api = useReaderApi();
 
   const [filter, setFilterState] = useState<StoryFilter>('unread');
   const [selected, setSelected] = useState<string[]>([]);
@@ -287,6 +311,14 @@ export function useReaderSession({
     router.push('settings', {});
   }, [router]);
 
+  const { rebuild } = stories;
+  // The Unread list in view, all read at once; then a fresh list.
+  const markAllRead = useCallback(async () => {
+    await api.markAllRead(selected);
+    if (filter === 'unread') changeFilters({});
+    rebuild();
+  }, [api, selected, filter, changeFilters, rebuild]);
+
   const model: FilterModel = useMemo(
     () => ({
       signedIn,
@@ -312,8 +344,14 @@ export function useReaderSession({
       signIn,
       openGroups,
       openSettings,
+      trackRead,
+      setTrackRead,
+      markAllRead,
     }),
     [
+      trackRead,
+      setTrackRead,
+      markAllRead,
       signedIn,
       filter,
       groups,
@@ -357,7 +395,6 @@ export function useReaderSession({
 
   const menuIsOpen = useCallback(() => menuOpen.current !== null, []);
 
-  const { rebuild } = stories;
   const goHome = useCallback(() => {
     // Always a fresh Unread list: stories read on the way leave it, even when
     // the filter was already Unread with no groups.
@@ -374,5 +411,6 @@ export function useReaderSession({
     menuIsOpen,
     goHome,
     signIn,
+    trackRead,
   };
 }

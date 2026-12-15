@@ -1,14 +1,18 @@
-// The computer's reader view: one story over the page, opened with
-// `openPopup`, with Back, Previous, Next, See original and Save. Popup
+// The reader view: one story over the page, opened with `openPopup`. On a
+// computer: Back, Previous, Next, See original and Save. On a phone one row:
+// Back, then Share, Save and See original (owner, 2026-12-15). Popup
 // content is fixed when it opens, so it reads the story from a store the pager
 // updates (as the menu does).
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, SimpleScrollView } from 'ugly-app/client';
+import { native } from 'ugly-app/native';
 import type { StoryCard, StoryFull } from '../../shared/reader/types';
 import type { Store } from './MenuPopup';
+import { PageLoadingBar } from './PageLoading';
 import { ReaderView } from './ReaderView';
 import { ageText, pictureMode } from './storyCard';
 import { SiteName, type SiteAccount } from './SitePopup';
+import { usePageRead } from './studioArticle';
 import { color } from './theme';
 
 export interface OverlayModel {
@@ -25,6 +29,8 @@ export interface OverlayModel {
   signIn: () => void;
   /** For the site popup, which opens from this popup (no app context here). */
   account: SiteAccount;
+  /** The phone layout: one row, no Previous and Next. */
+  phone: boolean;
 }
 
 const barButton: React.CSSProperties = {
@@ -66,12 +72,283 @@ function Picture({ card }: { card: StoryCard }): React.ReactElement | null {
   );
 }
 
+/** The usual back control, top left (owner, 2026-12-15). */
+function BackButton({
+  'data-id': dataId,
+  onPress,
+}: {
+  'data-id': string;
+  'onPress': () => void;
+}): React.ReactElement {
+  return (
+    <Pressable
+      as="button"
+      data-id={dataId}
+      aria-label="Back"
+      onPress={onPress}
+      style={{
+        ...barButton,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 4,
+        padding: '0 8px 0 0',
+        marginLeft: -6,
+      }}
+    >
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+      Back
+    </Pressable>
+  );
+}
+
+function ComputerBar({ m }: { m: OverlayModel }): React.ReactElement {
+  const { card } = m;
+  return (
+    <div
+      style={{
+        flex: 'none',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        // A phone (settings' saved stories) puts the rest on a second row.
+        flexWrap: 'wrap',
+        whiteSpace: 'nowrap',
+        // Zero insets on a computer; on a phone (settings' saved stories)
+        // the bar clears the notch.
+        padding:
+          'calc(12px + var(--safe-area-inset-top)) calc(20px + var(--safe-area-inset-right)) 12px calc(20px + var(--safe-area-inset-left))',
+        background: color('bg'),
+        color: color('ink'),
+        fontWeight: 700,
+      }}
+    >
+      <BackButton data-id="reader-close" onPress={m.close} />
+      <Pressable
+        as="button"
+        data-id="reader-prev"
+        disabled={!m.hasPrev}
+        onPress={m.prev}
+        style={{
+          ...barButton,
+          padding: '0 18px',
+          borderRadius: 22,
+          background: color('chip'),
+        }}
+      >
+        Previous
+      </Pressable>
+      <Pressable
+        as="button"
+        data-id="reader-next"
+        disabled={!m.hasNext}
+        onPress={m.next}
+        style={{
+          ...barButton,
+          padding: '0 22px',
+          borderRadius: 22,
+          background: color('on'),
+          color: color('onInk'),
+        }}
+      >
+        Next
+      </Pressable>
+      <a
+        href={card.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-id="reader-original"
+        style={{
+          marginLeft: 'auto',
+          minHeight: 44,
+          display: 'grid',
+          placeItems: 'center',
+          padding: '0 12px',
+          color: 'inherit',
+          textUnderlineOffset: 3,
+        }}
+      >
+        See original
+      </a>
+      <Pressable
+        as="button"
+        data-id="reader-save"
+        aria-label={m.signedIn ? undefined : 'Sign in to save'}
+        onPress={m.signedIn ? m.toggleSave : m.signIn}
+        style={barButton}
+      >
+        {card.saved ? 'Saved' : 'Save'}
+      </Pressable>
+    </div>
+  );
+}
+
+function ShareIcon(): React.ReactElement {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" />
+      <path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" />
+    </svg>
+  );
+}
+
+function SaveIcon({ saved }: { saved: boolean }): React.ReactElement {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill={saved ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5V21l-7-4.5L5 21V4.5A1.5 1.5 0 0 1 6.5 3z" />
+    </svg>
+  );
+}
+
+/**
+ * The phone's share sheet. Where there is none (Studio on a computer, some
+ * browsers) the link is copied instead.
+ */
+async function shareStory(card: StoryCard): Promise<'shared' | 'copied'> {
+  const data = { title: card.title, url: card.url };
+  try {
+    await native.system.share(data);
+    return 'shared';
+  } catch (err) {
+    // The person closed the sheet: nothing more to do.
+    if (err instanceof Error && err.name === 'AbortError') return 'shared';
+    await navigator.clipboard.writeText(card.url);
+    return 'copied';
+  }
+}
+
+const iconButton: React.CSSProperties = {
+  width: 44,
+  height: 44,
+  display: 'grid',
+  placeItems: 'center',
+  border: 0,
+  padding: 0,
+  background: 'none',
+  color: 'inherit',
+};
+
+function PhoneBar({ m }: { m: OverlayModel }): React.ReactElement {
+  const { card } = m;
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => {
+      setCopied(false);
+    }, 2000);
+    return () => {
+      clearTimeout(t);
+    };
+  }, [copied]);
+  return (
+    <div
+      style={{
+        flex: 'none',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 2,
+        whiteSpace: 'nowrap',
+        padding:
+          'calc(6px + var(--safe-area-inset-top)) calc(10px + var(--safe-area-inset-right)) 6px calc(14px + var(--safe-area-inset-left))',
+        background: color('bg'),
+        color: color('ink'),
+        fontWeight: 700,
+      }}
+    >
+      <BackButton data-id="reader-close" onPress={m.close} />
+      <div style={{ flex: 1 }} />
+      <Pressable
+        as="button"
+        data-id="reader-share"
+        aria-label={copied ? 'Link copied' : 'Share'}
+        onPress={() => {
+          void shareStory(card).then(
+            (how) => {
+              if (how === 'copied') setCopied(true);
+            },
+            (err: unknown) => {
+              console.warn('[reader] sharing failed', err);
+            },
+          );
+        }}
+        style={iconButton}
+      >
+        {copied ? (
+          <span style={{ fontSize: 14, padding: '0 6px' }}>Copied</span>
+        ) : (
+          <ShareIcon />
+        )}
+      </Pressable>
+      <Pressable
+        as="button"
+        data-id="reader-save"
+        aria-label={
+          m.signedIn ? (card.saved ? 'Saved' : 'Save') : 'Sign in to save'
+        }
+        aria-pressed={m.signedIn ? card.saved : undefined}
+        onPress={m.signedIn ? m.toggleSave : m.signIn}
+        style={iconButton}
+      >
+        <SaveIcon saved={card.saved} />
+      </Pressable>
+      <a
+        href={card.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-id="reader-original"
+        style={{
+          minHeight: 44,
+          display: 'grid',
+          placeItems: 'center',
+          padding: '0 4px 0 10px',
+          color: 'inherit',
+          textUnderlineOffset: 3,
+        }}
+      >
+        See original
+      </a>
+    </div>
+  );
+}
+
 export function ReaderOverlay({
   store,
 }: {
   store: Store<OverlayModel | null>;
 }): React.ReactElement | null {
   const m = useSyncExternalStore(store.subscribe, store.get);
+  // The same read ReaderView shows (one per address), for the top bar.
+  const page = usePageRead(m?.full);
   if (!m) return null;
   const { card } = m;
   return (
@@ -90,111 +367,9 @@ export function ReaderOverlay({
         flexDirection: 'column',
       }}
     >
-      <div
-        style={{
-          flex: 'none',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          // A phone (settings' saved stories) puts the rest on a second row.
-          flexWrap: 'wrap',
-          whiteSpace: 'nowrap',
-          // Zero insets on a computer; on a phone (settings' saved stories)
-          // the bar clears the notch.
-          padding:
-            'calc(12px + var(--safe-area-inset-top)) calc(20px + var(--safe-area-inset-right)) 12px calc(20px + var(--safe-area-inset-left))',
-          background: color('bg'),
-          color: color('ink'),
-          fontWeight: 700,
-        }}
-      >
-        {/* The usual back control, top left (owner, 2026-12-15). */}
-        <Pressable
-          as="button"
-          data-id="reader-close"
-          aria-label="Back"
-          onPress={m.close}
-          style={{
-            ...barButton,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-            padding: '0 8px 0 0',
-            marginLeft: -6,
-          }}
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-          Back
-        </Pressable>
-        <Pressable
-          as="button"
-          data-id="reader-prev"
-          disabled={!m.hasPrev}
-          onPress={m.prev}
-          style={{
-            ...barButton,
-            padding: '0 18px',
-            borderRadius: 22,
-            background: color('chip'),
-          }}
-        >
-          Previous
-        </Pressable>
-        <Pressable
-          as="button"
-          data-id="reader-next"
-          disabled={!m.hasNext}
-          onPress={m.next}
-          style={{
-            ...barButton,
-            padding: '0 22px',
-            borderRadius: 22,
-            background: color('on'),
-            color: color('onInk'),
-          }}
-        >
-          Next
-        </Pressable>
-        <a
-          href={card.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-id="reader-original"
-          style={{
-            marginLeft: 'auto',
-            minHeight: 44,
-            display: 'grid',
-            placeItems: 'center',
-            padding: '0 12px',
-            color: 'inherit',
-            textUnderlineOffset: 3,
-          }}
-        >
-          See original
-        </a>
-        <Pressable
-          as="button"
-          data-id="reader-save"
-          aria-label={m.signedIn ? undefined : 'Sign in to save'}
-          onPress={m.signedIn ? m.toggleSave : m.signIn}
-          style={barButton}
-        >
-          {card.saved ? 'Saved' : 'Save'}
-        </Pressable>
-      </div>
+      {m.phone ? <PhoneBar m={m} /> : <ComputerBar m={m} />}
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+        <PageLoadingBar key={card.id} loading={page.state === 'loading'} />
         {/* A new story starts at the top. */}
         <SimpleScrollView key={card.id}>
           <article

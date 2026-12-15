@@ -28,6 +28,7 @@ export interface ReaderApi {
   stories(input: StoriesInput): Promise<StoriesPage>;
   story(storyId: string): Promise<Out<'readerStory'>>;
   mark(ops: In<'readerMark'>['ops']): Promise<void>;
+  markAllRead(groupIds: string[]): Promise<number>;
   save(storyId: string, saved: boolean): Promise<boolean>;
   prepare(storyIds: string[]): Promise<PrepareState[]>;
   prefsGet(): Promise<Out<'readerPrefsGet'>>;
@@ -68,6 +69,12 @@ export function createReaderApi(request: RequestFn): ReaderApi {
     mark: async (ops) => {
       check('readerMark', r.readerMark, await request('readerMark', { ops }));
     },
+    markAllRead: async (groupIds) =>
+      check(
+        'readerMarkAllRead',
+        r.readerMarkAllRead,
+        await request('readerMarkAllRead', { groupIds }),
+      ).marked,
     save: async (storyId, saved) =>
       check(
         'readerSave',

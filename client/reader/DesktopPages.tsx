@@ -333,117 +333,59 @@ function StoryCell({
  * spread's, 0-based.
  */
 /**
- * The menu button and "Keep this page unread". On a computer they sit on each
- * page; on a phone ReaderPager shows one set, fixed over the pager, for the
- * page in view.
+ * The menu button: a round, shadowed disc over the page, so the stories can
+ * use the whole screen (owner, 2026-12-15). On a computer it sits on each
+ * page; on a phone ReaderPager shows one, fixed over the pager, and the
+ * stories scroll under it.
  */
 export function PageControls({
   pageId,
   onOpenMenu,
-  keep,
   phone,
 }: {
   pageId: string;
   onOpenMenu: () => void;
-  keep: { kept: boolean; toggle: () => void } | null;
   phone: boolean;
 }): React.ReactElement {
-  const menuButton = (
+  return (
     <Pressable
       as="button"
       data-id={`open-menu-${pageId}`}
       aria-label="Open menu"
       onPress={onOpenMenu}
       style={{
+        position: 'absolute',
         ...(phone
-          ? { marginLeft: -8 }
-          : { position: 'absolute', left: 16, top: 20 }),
+          ? {
+              top: 'calc(10px + var(--safe-area-inset-top))',
+              left: 'calc(10px + var(--safe-area-inset-left))',
+            }
+          : { left: 16, top: 20 }),
         width: 44,
         height: 44,
         display: 'grid',
         placeItems: 'center',
         border: 0,
         padding: 0,
-        background: 'none',
-      }}
-    >
-      <span
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          // The page colour, a little see-through over a picture, so the
-          // disc sits quietly in either theme.
-          background: `color-mix(in srgb, ${color('page')} 82%, transparent)`,
-          color: color('text'),
-          display: 'grid',
-          placeItems: 'center',
-        }}
-      >
-        <svg
-          width="18"
-          height="14"
-          viewBox="0 0 18 14"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M1 1.5h16M1 7h16M1 12.5h16" />
-        </svg>
-      </span>
-    </Pressable>
-  );
-  const keepButton = keep && (
-    <Pressable
-      as="button"
-      data-id={`keep-page-unread-${pageId}`}
-      aria-pressed={keep.kept}
-      onPress={keep.toggle}
-      style={{
-        ...(phone ? {} : { position: 'absolute', right: 40, bottom: 14 }),
-        minHeight: phone ? 40 : 44,
-        padding: phone ? '0 16px' : '0 18px',
         borderRadius: 22,
-        border: 0,
-        background: keep.kept ? color('on') : color('bg'),
-        color: keep.kept ? color('onInk') : color('ink'),
-        font: 'inherit',
-        fontSize: phone ? 14 : 15,
-        fontWeight: 700,
+        background: color('page'),
+        color: color('text'),
+        boxShadow:
+          '0 2px 10px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.04)',
       }}
     >
-      {keep.kept ? 'Kept unread' : 'Keep this page unread'}
+      <svg
+        width="18"
+        height="14"
+        viewBox="0 0 18 14"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <path d="M1 1.5h16M1 7h16M1 12.5h16" />
+      </svg>
     </Pressable>
-  );
-  return phone ? (
-    <div
-      style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding:
-          'calc(8px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) 0 calc(16px + var(--safe-area-inset-left))',
-        // Taps between the buttons reach the story underneath.
-        pointerEvents: 'none',
-      }}
-    >
-      <div style={{ pointerEvents: 'auto' }}>{menuButton}</div>
-      {keepButton && (
-        <div style={{ pointerEvents: 'auto', marginLeft: 'auto' }}>
-          {keepButton}
-        </div>
-      )}
-    </div>
-  ) : (
-    <>
-      {menuButton}
-      {keepButton}
-    </>
   );
 }
 
@@ -453,7 +395,6 @@ export function SpreadPage({
   pageIndex,
   onOpen,
   onOpenMenu,
-  keep,
   phone = false,
 }: {
   phone?: boolean;
@@ -463,8 +404,6 @@ export function SpreadPage({
   pageIndex: number;
   onOpen: (id: string) => void;
   onOpenMenu: () => void;
-  /** "Keep this page unread", shown in the Unread view only. */
-  keep: { kept: boolean; toggle: () => void } | null;
 }): React.ReactElement {
   // Neighbour pages are mounted too: ids carry the page's first story id.
   const pageId = spread.cards[0]?.id ?? String(pageIndex);
@@ -496,9 +435,9 @@ export function SpreadPage({
     </div>
   );
   if (phone)
-    // On a phone the menu and "Keep this page unread" stay put over the
-    // pager (`PageControls` in ReaderPager) and the stories pass under them;
-    // the page keeps room at the top for them. (Owner, 2026-12-15.)
+    // On a phone the menu button floats over the pager (`PageControls` in
+    // ReaderPager) and the stories use the screen up to the notch, passing
+    // under it. (Owner, 2026-12-15.)
     return (
       <div
         data-reader-spread={pageIndex}
@@ -510,7 +449,7 @@ export function SpreadPage({
           background: color('page'),
           color: color('text'),
           padding:
-            'calc(64px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(20px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))',
+            'calc(14px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(20px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))',
         }}
       >
         {grid}
@@ -525,17 +464,11 @@ export function SpreadPage({
         boxSizing: 'border-box',
         background: color('page'),
         color: color('text'),
-        // Room at the bottom for "Keep this page unread".
-        padding: '28px 40px 72px 76px',
+        padding: '28px 40px 28px 76px',
       }}
     >
       {grid}
-      <PageControls
-        pageId={pageId}
-        onOpenMenu={onOpenMenu}
-        keep={keep}
-        phone={false}
-      />
+      <PageControls pageId={pageId} onOpenMenu={onOpenMenu} phone={false} />
     </div>
   );
 }

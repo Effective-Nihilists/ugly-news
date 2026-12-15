@@ -24,6 +24,7 @@ import { ReaderOverlay, type OverlayModel } from '../reader/ReaderOverlay';
 import { ageText } from '../reader/storyCard';
 import { color, installTheme } from '../reader/theme';
 import { usePrefs } from '../reader/usePrefs';
+import { useWide } from '../reader/useWide';
 import { useRouter } from '../router';
 
 const SIDE = 'clamp(16px, 4vw, 48px)';
@@ -179,6 +180,7 @@ export default function SettingsPage(): React.ReactElement {
   const [fulls, setFulls] = useState<Record<string, StoryFull>>({});
   const overlay = useRef<PopupHandle | null>(null);
   const [store] = useState(() => createStore<OverlayModel | null>(null));
+  const wide = useWide();
 
   useEffect(() => {
     if (!openId || fulls[openId]) return;
@@ -241,8 +243,9 @@ export default function SettingsPage(): React.ReactElement {
       },
       signIn: m.signIn,
       account: { api, userId },
+      phone: !wide,
     });
-  }, [store, card, fulls, at, list, update, api, userId, m.signIn]);
+  }, [store, card, fulls, at, list, update, api, userId, m.signIn, wide]);
 
   const openStory = (id: string): void => {
     setOpenId(id);

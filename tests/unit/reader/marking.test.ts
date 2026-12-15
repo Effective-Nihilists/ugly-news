@@ -45,42 +45,20 @@ describe('desktopMarks', () => {
     { template: 'one', cards: [card('g')] },
   ];
 
-  it('turning a desktop page marks every story on it unless kept unread', () => {
-    expect(desktopMarks(0, 1, spreads, new Set<string>())).toEqual(['a', 'b']);
-    expect(desktopMarks(0, 1, spreads, new Set(['a']))).toEqual([]);
-    expect(desktopMarks(2, 3, spreads, new Set<string>())).toEqual(['d', 'f']);
-    // Keeping is by the page's first story, not its position.
-    expect(desktopMarks(0, 1, spreads, new Set(['b']))).toEqual(['a', 'b']);
+  it('turning a desktop page marks every unread story on it', () => {
+    expect(desktopMarks(0, 1, spreads)).toEqual(['a', 'b']);
+    expect(desktopMarks(2, 3, spreads)).toEqual(['d', 'f']);
   });
 
   it('a jump of several pages marks every page passed', () => {
-    expect(desktopMarks(0, 3, spreads, new Set(['c']))).toEqual([
-      'a',
-      'b',
-      'd',
-      'f',
-    ]);
-    expect(desktopMarks(-1, 2, spreads, new Set<string>())).toEqual([
-      'a',
-      'b',
-      'c',
-    ]);
-  });
-
-  it('a kept page stays kept after the pages re-pack', () => {
-    const repacked: Spread[] = [
-      { template: 'one', cards: [card('a')] },
-      { template: 'one', cards: [card('b')] },
-      { template: 'one', cards: [card('c')] },
-    ];
-    // The page starting at 'c' was kept when it was page 1; now it is page 2.
-    expect(desktopMarks(0, 3, repacked, new Set(['c']))).toEqual(['a', 'b']);
+    expect(desktopMarks(0, 3, spreads)).toEqual(['a', 'b', 'c', 'd', 'f']);
+    expect(desktopMarks(-1, 2, spreads)).toEqual(['a', 'b', 'c']);
   });
 
   it('moving back or from the landing page to the first page marks nothing', () => {
-    expect(desktopMarks(3, 1, spreads, new Set<string>())).toEqual([]);
-    expect(desktopMarks(-1, 0, spreads, new Set<string>())).toEqual([]);
-    expect(desktopMarks(1, 1, spreads, new Set<string>())).toEqual([]);
+    expect(desktopMarks(3, 1, spreads)).toEqual([]);
+    expect(desktopMarks(-1, 0, spreads)).toEqual([]);
+    expect(desktopMarks(1, 1, spreads)).toEqual([]);
   });
 });
 

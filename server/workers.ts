@@ -18,7 +18,12 @@ import type { RequestHandlers } from 'ugly-app';
 import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { prepareDeps, readerPrepare } from './reader/prepare';
-import { adapterDeps, readerStories, readerStory } from './reader/stories';
+import {
+  adapterDeps,
+  readerMarkAllRead,
+  readerStories,
+  readerStory,
+} from './reader/stories';
 import { wasmCodec } from './reader/codec-wasm';
 import { createReaderWorkers } from './reader/workers';
 import { d1Migrations } from './migrations-d1';
@@ -41,6 +46,8 @@ const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
     readerSave(wdb(), userId, storyId, saved, Date.now()),
   readerStories: (userId, input) =>
     readerStories(adapterDeps(wdb()), userId, input),
+  readerMarkAllRead: (userId, input) =>
+    readerMarkAllRead(adapterDeps(wdb()), userId, input),
   readerStory: (userId, { storyId }) =>
     readerStory(adapterDeps(wdb()), userId, storyId),
   readerPrepare: (_userId, { storyIds }) =>

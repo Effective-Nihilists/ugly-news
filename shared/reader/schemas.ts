@@ -87,6 +87,8 @@ export const ReaderPrefsSchema = z.object({
    * followed source brings only its last day. Missing for a site: no limit.
    */
   siteSince: z.record(z.string(), z.number()).optional(),
+  /** Missing means yes: pages and opened stories mark read. */
+  trackRead: z.boolean().optional(),
 });
 
 /** One read/unread decision. `at` is the client's time of the action. */

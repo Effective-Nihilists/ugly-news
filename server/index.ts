@@ -21,7 +21,12 @@ import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { prepareDeps, readerPrepare } from './reader/prepare';
 import { fetcherFromEnv } from './reader/safeFetch';
-import { adapterDeps, readerStories, readerStory } from './reader/stories';
+import {
+  adapterDeps,
+  readerMarkAllRead,
+  readerStories,
+  readerStory,
+} from './reader/stories';
 import { wasmCodec } from './reader/codec-wasm';
 import { createReaderWorkers } from './reader/workers';
 import { cronTasks } from '../shared/cron';
@@ -51,6 +56,8 @@ const app = createApp(
       }),
     readerStories: (userId, input) =>
       readerStories(adapterDeps(readerDb()), userId, input),
+    readerMarkAllRead: (userId, input) =>
+      readerMarkAllRead(adapterDeps(readerDb()), userId, input),
     readerStory: (userId, { storyId }) =>
       readerStory(adapterDeps(readerDb()), userId, storyId),
     readerPrepare: (_userId, { storyIds }) =>

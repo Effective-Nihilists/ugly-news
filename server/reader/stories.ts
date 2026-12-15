@@ -21,7 +21,7 @@ import type {
 } from '../../shared/reader/types';
 import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
-import { readerSavedIds, readIdsFor, savedId } from './marks';
+import { readerMark, readerSavedIds, readIdsFor, savedId } from './marks';
 import { loadPrefs } from './prefs';
 import { plainText, wordCount } from './sanitize';
 
@@ -357,6 +357,55 @@ async function listSites(
   if (groupIds.length === 0) return { ids: [...active], siteSince };
   const chosen = groupSites(prefs.mySites);
   return { ids: [...active].filter((id) => chosen.has(id)), siteSince };
+}
+
+/** Most stories one "Mark all read" marks; the unread window rarely holds more. */
+const MARK_ALL_MAX = 5000;
+
+const IdRowSchema = z.object({ id: z.string() });
+
+/**
+ * The menu's "Mark all read": every story the Unread list would show now, as
+ * one batch of ordinary read marks. So marking one unread again, other
+ * devices and the Read list all work as for marks made one at a time.
+ */
+export async function readerMarkAllRead(
+  deps: StoriesDeps,
+  userId: string,
+  input: { groupIds: string[] },
+): Promise<{ marked: number }> {
+  const [{ ids: siteIds, siteSince }] = await Promise.all([
+    listSites(deps.db, userId, input.groupIds),
+    ensureStoryTable(deps.db),
+  ]);
+  if (!siteIds.length) return { marked: 0 };
+  const readIds = await readIdsFor(deps.db, userId, deps.now);
+  const where = unreadWhere(
+    siteIds,
+    [...readIds],
+    deps.now - MARK_TTL_MS,
+    siteSince,
+  );
+  const rows = await withD1Retry(() =>
+    deps.sql.all(
+      `SELECT s._id AS id FROM "readerStory" s WHERE ${where.sql} LIMIT ?`,
+      [...where.params, MARK_ALL_MAX],
+    ),
+  );
+  const ids: string[] = [];
+  for (const row of rows) {
+    const p = IdRowSchema.safeParse(row);
+    if (p.success) ids.push(p.data.id);
+    else console.error('[reader/stories] bad id row', p.error.message);
+  }
+  if (!ids.length) return { marked: 0 };
+  await readerMark(
+    deps.db,
+    userId,
+    ids.map((s) => ({ s, r: true, at: deps.now })),
+    deps.now,
+  );
+  return { marked: ids.length };
 }
 
 export async function readerStories(

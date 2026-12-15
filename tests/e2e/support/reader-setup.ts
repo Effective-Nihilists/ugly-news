@@ -31,6 +31,8 @@ export async function subscribe(
           ...SEED_GROUPS.map((groupId) => ({ op: 'subscribe', groupId })),
           // Past the first sign-in, so home opens the reader, not the groups page.
           { op: 'onboarded' },
+          // A test that turns read tracking off must not leave it off.
+          { op: 'trackRead', on: true },
         ],
       },
     },

@@ -140,3 +140,15 @@ describe('stampSiteSince', () => {
     ).toEqual({ a: recent });
   });
 });
+
+describe('the trackRead op', () => {
+  it('turns read tracking off and on; missing means on', () => {
+    const p = P({});
+    expect(p.trackRead).toBeUndefined();
+    const off = applyPrefsOp(p, { op: 'trackRead', on: false }, groups);
+    expect(off.trackRead).toBe(false);
+    expect(
+      applyPrefsOp(off, { op: 'trackRead', on: true }, groups).trackRead,
+    ).toBe(true);
+  });
+});

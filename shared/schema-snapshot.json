@@ -549,6 +549,10 @@
         },
         "required": false
       },
+      "trackRead": {
+        "type": "boolean",
+        "required": false
+      },
       "userId": {
         "type": "string",
         "required": true

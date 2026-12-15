@@ -179,7 +179,7 @@ function measure(
   });
 }
 
-// The menu and keep buttons are one set over the pager, for the page in view.
+// The menu button is one, over the pager, for the page in view.
 const control = (page: Page, index: number, name: string) =>
   page.locator(`[data-reader-controls="${index}"] [data-id^="${name}-"]`);
 
@@ -220,19 +220,17 @@ test('swipes up through pages, closes, reopens and sees only unread stories', as
   await phone.context.close();
 });
 
-// Owner, 2026-12-15: the menu and keep buttons stay put while the stories
-// scroll up under them.
-test('the menu and keep buttons stay put during a swipe', async ({
-  browser,
-}) => {
+// Owner, 2026-12-15: the menu button stays put while the stories scroll up
+// under it.
+test('the menu button stays put during a swipe', async ({ browser }) => {
   const phone = await openPhone(browser);
   const { page } = phone;
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
   await swipeTo(page, 'up', 1);
-  const keep = control(page, 1, 'keep-page-unread');
+  await expect(page.locator('[data-id^="keep-page-unread-"]')).toHaveCount(0);
   const menu = control(page, 1, 'open-menu');
-  const before = [await keep.boundingBox(), await menu.boundingBox()];
+  const before = await menu.boundingBox();
   const firstStory = page
     .locator('[data-pager-page="1"] [data-id^="open-story-"]')
     .first();
@@ -254,7 +252,7 @@ test('the menu and keep buttons stay put during a swipe', async ({
   const storyMid = await firstStory.boundingBox();
   // The page moved under the finger; the buttons did not.
   expect(storyBefore!.y - storyMid!.y).toBeGreaterThan(100);
-  expect([await keep.boundingBox(), await menu.boundingBox()]).toEqual(before);
+  expect(await menu.boundingBox()).toEqual(before);
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchEnd',
     touchPoints: [],
@@ -284,7 +282,7 @@ test('swiping back marks nothing', async ({ browser }) => {
   await phone.context.close();
 });
 
-test('tapping a story opens it, and Next moves through the list', async ({
+test('tapping a story opens it, with Back, Share, Save and the original on one row', async ({
   browser,
 }) => {
   const phone = await openPhone(browser);
@@ -303,8 +301,17 @@ test('tapping a story opens it, and Next moves through the list', async ({
   );
   await expect(dialog.locator('h1')).toHaveText(title('e2e_01'));
   await expect(dialog).toContainText('NPR News Ana Ruiz, ');
-  await dialog.locator('[data-id="reader-next"]').tap();
-  await expect(dialog.locator('h1')).toHaveText(title('e2e_02'));
+  // Owner, 2026-12-15: no Previous or Next on a phone; Share, Save and See
+  // original sit on the Back button's row.
+  await expect(dialog.locator('[data-id="reader-next"]')).toHaveCount(0);
+  await expect(dialog.locator('[data-id="reader-prev"]')).toHaveCount(0);
+  const middle = async (id: string) => {
+    const box = await dialog.locator(`[data-id="${id}"]`).boundingBox();
+    return Math.round(box!.y + box!.height / 2);
+  };
+  const row = await middle('reader-close');
+  for (const id of ['reader-share', 'reader-save', 'reader-original'])
+    expect(await middle(id), id).toBe(row);
   await dialog.locator('[data-id="reader-close"]').tap();
   await expect(dialog).toBeHidden();
   await expectAt(page, 1);
@@ -378,17 +385,17 @@ test('a story with a failed picture shows as text, and reads in full', async ({
 const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
-/** Open the first story, then Next to the preview-only one (e2e_06). */
+/** Swipe to the page with the preview-only story (e2e_06) and open it. */
 async function openPreviewStory(page: Page): Promise<Locator> {
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
-  await swipeTo(page, 'up', 1);
-  await story(page, 'e2e_01').tap();
-  const dialog = overlay(page);
-  for (const id of ['e2e_02', 'e2e_03', 'e2e_04', 'e2e_05', 'e2e_06']) {
-    await dialog.locator('[data-id="reader-next"]').tap();
-    await expect(dialog.locator('h1')).toHaveText(title(id));
+  for (let i = 1; i <= 5; i++) {
+    await swipeTo(page, 'up', i);
+    if ((await pageIds(page, i)).includes('e2e_06')) break;
   }
+  await story(page, 'e2e_06').tap();
+  const dialog = overlay(page);
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_06'));
   return dialog;
 }
 

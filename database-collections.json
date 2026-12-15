@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T18:46:34.683Z",
+  "generatedAt": "2026-12-15T21:42:47.929Z",
   "source": "shared/collections.ts",
   "collections": {
     "authMagicLink": {
@@ -720,6 +720,10 @@
               "type": "number",
               "required": true
             },
+            "required": false
+          },
+          "trackRead": {
+            "type": "boolean",
             "required": false
           },
           "userId": {

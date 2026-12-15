@@ -20,13 +20,19 @@ export interface Prefs {
   /** Sites the user added by address (`u_…` ids). */
   mySites: string[];
   onboarded: boolean;
+  /**
+   * Whether turning pages and opening stories mark them read. Missing means
+   * yes; the menu turns it off (owner, 2026-12-15).
+   */
+  trackRead?: boolean | undefined;
 }
 
 export type PrefsOp =
   | { op: 'subscribe' | 'unsubscribe'; groupId: string }
   | { op: 'siteOn' | 'siteOff'; siteId: string }
   | { op: 'removeMySite'; siteId: string }
-  | { op: 'onboarded' };
+  | { op: 'onboarded' }
+  | { op: 'trackRead'; on: boolean };
 
 export function emptyPrefs(): Prefs {
   return {
@@ -101,6 +107,8 @@ export function applyPrefsOp<P extends Prefs>(
       };
     case 'onboarded':
       return { ...p, onboarded: true };
+    case 'trackRead':
+      return { ...p, trackRead: op.on };
   }
 }
 

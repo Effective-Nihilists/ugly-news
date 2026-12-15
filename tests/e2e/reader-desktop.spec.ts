@@ -225,7 +225,7 @@ test('each wheel notch moves one page', async ({ browser }) => {
   await desk.context.close();
 });
 
-test('turning a page marks its stories read and a kept page stays unread', async ({
+test('turning a page marks its stories read; with tracking off nothing is', async ({
   browser,
 }) => {
   const desk = await openDesk(browser);
@@ -235,26 +235,40 @@ test('turning a page marks its stories read and a kept page stays unread', async
   await notch(page, 1);
   await notch(page, 2);
 
-  // Page 2 (e2e_05 to e2e_10) is kept unread; the control toggles.
-  const keep = page.locator('[data-id="keep-page-unread-e2e_05"]');
-  await measureMouse(page, 'click keep', () => keep.click());
-  await expect(keep).toHaveAttribute('aria-pressed', 'true');
-  await keep.click();
-  await expect(keep).toHaveAttribute('aria-pressed', 'false');
-  await keep.click();
-  await expect(keep).toHaveAttribute('aria-pressed', 'true');
+  // Owner, 2026-12-15: "Track read status" in the menu replaced "Keep this
+  // page unread". Turn it off on page 2 (e2e_05 to e2e_10).
+  await expect(page.locator('[data-id^="keep-page-unread-"]')).toHaveCount(0);
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await page.locator('[data-id="open-menu-e2e_05"]').click();
+  const track = menu.locator('[data-id="menu-track-read"]');
+  await expect(track).toHaveAttribute('aria-pressed', 'true');
+  await track.click();
+  await expect(track).toHaveAttribute('aria-pressed', 'false');
+  await menu.locator('[data-id="keep-reading"]').click();
+  await expect(menu).toBeHidden();
 
   await notch(page, 3);
   await notch(page, 4);
-  // Moving back marks nothing.
-  await notch(page, 3, -100);
 
-  // Page 1 (4 stories) and page 3 (1 story) are read; page 2 is not.
+  // Only page 1 (4 stories) is read; the switch stays off after a reload.
   await reopen(desk);
-  await ready(desk.page, '7');
+  await ready(desk.page, '8');
   await notch(desk.page, 1);
   await expect(story(desk.page, 'e2e_05')).toBeInViewport();
-  await expect(story(desk.page, 'e2e_10')).toBeInViewport();
+  await desk.page.locator('[data-id="open-menu-e2e_05"]').click();
+  const menu2 = desk.page.getByRole('dialog', { name: 'Menu' });
+  await expect(menu2.locator('[data-id="menu-track-read"]')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+
+  // "Mark all read" asks for a second tap, then empties the Unread list.
+  const all = menu2.locator('[data-id="menu-mark-all-read"]');
+  await all.click();
+  await expect(all).toHaveText('Tap again to mark them all read');
+  await all.click();
+  await expect(all).toHaveText('All marked read');
+  await expect(menu2.locator('[data-reader-count]')).toHaveText('0');
   expect(desk.errors).toEqual([]);
   await desk.context.close();
 });

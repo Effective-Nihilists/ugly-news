@@ -47,6 +47,7 @@ function prefsData(p: Prefs): Prefs {
     siteOff: p.siteOff,
     mySites: p.mySites,
     onboarded: p.onboarded,
+    ...(p.trackRead === undefined ? {} : { trackRead: p.trackRead }),
   };
 }
 

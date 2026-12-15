@@ -3,10 +3,11 @@
 // stories on a computer, three on a phone), and the last page says what comes
 // next. A phone turns pages by swiping up and down; a computer turns one page
 // per wheel notch or trackpad flick, and with the arrow keys, Page Up, Page
-// Down and Space. Tapping a story opens it in the reader view. Moving forward past a page marks
-// its stories read unless the page is kept unread (`desktopMarks`); opening a
-// story marks that one, and Next in the reader view marks the story left
-// (`phoneMarks`). Moving back, changing filters and loading never mark.
+// Down and Space. Tapping a story opens it in the reader view. Moving forward
+// past a page marks its stories read (`desktopMarks`); opening a story marks
+// that one, and Next in the reader view marks the story left (`phoneMarks`).
+// Moving back, changing filters and loading never mark, and with "Track read
+// status" off in the menu nothing marks at all.
 import React, {
   useCallback,
   useEffect,
@@ -20,7 +21,6 @@ import {
   PAGE_ROOM,
   PHONE_PAGE_ROOM,
   settledSpreads,
-  type Spread,
 } from '../../shared/reader/layout';
 import { useRouter } from '../router';
 import { useReaderApi, useUserId } from './api';
@@ -85,14 +85,11 @@ export function ReaderPager({
   const [index, setIndex] = useState(0);
   /** The story open in the reader view. */
   const [openId, setOpenId] = useState<string | null>(null);
-  /** Pages kept unread, by their first story's id. */
-  const [kept, setKept] = useState<Set<string>>(() => new Set());
 
   /** Each page's layout, kept from when it was first on screen. */
   const frozen = useRef<FrozenLayouts>(new Map());
   const onNewList = useCallback((fromMenu: boolean) => {
     setIndex(fromMenu ? 1 : 0);
-    setKept(new Set());
     frozen.current = new Map();
   }, []);
   const session = useReaderSession({
@@ -112,8 +109,9 @@ export function ReaderPager({
       settledSpreads(list, stories.done, phone ? PHONE_PAGE_ROOM : PAGE_ROOM),
     [list, stories.done, phone],
   );
-  const latest = useRef({ list, spreads, kept, index, openId });
-  latest.current = { list, spreads, kept, index, openId };
+  const { trackRead } = session;
+  const latest = useRef({ list, spreads, index, openId, trackRead });
+  latest.current = { list, spreads, index, openId, trackRead };
 
   const openAt = openId ? list.findIndex((c) => c.id === openId) : -1;
   const openCard = openAt >= 0 ? list[openAt] : undefined;
@@ -152,8 +150,8 @@ export function ReaderPager({
   const onIndexChange = useCallback(
     (to: number, from: number) => {
       trace(from, to);
-      const { spreads: s, kept: k } = latest.current;
-      const ids = desktopMarks(from - 1, to - 1, s, k);
+      const { spreads: s, trackRead: track } = latest.current;
+      const ids = track ? desktopMarks(from - 1, to - 1, s) : [];
       if (ids.length > 0) markRead(ids);
       setIndex(to);
     },
@@ -204,7 +202,7 @@ export function ReaderPager({
 
   const openStory = useCallback(
     (id: string) => {
-      markRead([id]);
+      if (latest.current.trackRead) markRead([id]);
       setOpenId(id);
       if (overlay.current) return;
       overlay.current = router.openPopup(
@@ -231,7 +229,7 @@ export function ReaderPager({
       const to = at + n;
       if (at < 0 || to < 0 || to >= l.length) return;
       // Forward marks the story left, as a phone swipe does; back marks nothing.
-      const ids = phoneMarks(at, to, l);
+      const ids = latest.current.trackRead ? phoneMarks(at, to, l) : [];
       if (ids.length > 0) markRead(ids);
       setOpenId(l[to]!.id);
     },
@@ -264,9 +262,11 @@ export function ReaderPager({
       },
       signIn: session.signIn,
       account,
+      phone,
     };
   }, [
     account,
+    phone,
     openCard,
     openAt,
     fulls,
@@ -291,38 +291,6 @@ export function ReaderPager({
   // ─── Pages ────────────────────────────────────────────────────────────────
   const endIndex = spreads.length + 1;
 
-  const toggleKeep = useCallback(
-    (spread: Spread) => {
-      const keyId = spread.cards[0]?.id;
-      if (keyId === undefined) return;
-      if (latest.current.kept.has(keyId)) {
-        setKept((k) => {
-          const next = new Set(k);
-          next.delete(keyId);
-          return next;
-        });
-        return;
-      }
-      setKept((k) => new Set(k).add(keyId));
-      // Stories opened on this page go back to unread with it.
-      for (const c of spread.cards) if (c.read) markUnread(c.id);
-    },
-    [markUnread],
-  );
-
-  // "Keep this page unread", in the Unread view only.
-  const keepFor = (
-    spread: Spread,
-  ): { kept: boolean; toggle: () => void } | null => {
-    if (filter !== 'unread') return null;
-    const keyId = spread.cards[0]?.id;
-    return {
-      kept: keyId !== undefined && kept.has(keyId),
-      toggle: () => {
-        toggleKeep(spread);
-      },
-    };
-  };
   const shown = index >= 1 ? spreads[index - 1] : undefined;
 
   const renderItem = (i: number): React.ReactElement => {
@@ -360,7 +328,6 @@ export function ReaderPager({
         phone={phone}
         onOpen={openStory}
         onOpenMenu={openMenu}
-        keep={keepFor(spread)}
       />
     );
   };
@@ -413,7 +380,6 @@ export function ReaderPager({
           <PageControls
             pageId={shown.cards[0]?.id ?? String(index - 1)}
             onOpenMenu={openMenu}
-            keep={keepFor(shown)}
             phone
           />
         </div>
