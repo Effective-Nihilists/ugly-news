@@ -10,7 +10,7 @@ to WebP only for stories about to be shown.
 feeds) in queued batches, saves at most 25 new stories per feed per day to D1, and stores
 only the publisher's picture address. When the app builds its list, it asks the server to
 prepare the next ~10 stories; a queue job fetches the picture, converts it to WebP with a
-WASM codec in the Worker, stores it in R2, and, for snippet-only feeds, fetches and cleans
+Cloudflare Images binding (our WASM codec as the dev and quota fallback), stores it in R2, and, for snippet-only feeds, fetches and cleans
 the article. Read marks are append-only batches merged last-writer-wins, compacted daily.
 
 **Tech Stack:** ugly-app (Cloudflare Workers, D1, R2, Queues, cron), React 18, zod,
@@ -532,6 +532,38 @@ it('storyLayout: xkcd is comic, a picture with 40 words is visual, a 600-word pi
 
 ---
 
+### Task 10a: ugly-app exposes the Cloudflare Images binding
+
+Owner's decision (2026-12-14): pictures use the Images binding. ugly-app's deploy already binds
+`IMAGES` on every Worker (`orchestrator.ts`, `cloudflare.IMAGES_BINDING`), but server code
+cannot reach it. Done in `../.worktrees/ugly-app/wasm` like Task 1 (release, poll the tarball,
+`pnpm add ugly-app@<exact>` here).
+
+**Files (ugly-app):**
+- Modify: `src/server/adapter/types.ts` (`images?: ImagesAdapter` on `ServerAdapter`),
+  `src/server/adapter/workers/cf-types.ts` (`IMAGES?` on `WorkersEnv`), the Workers adapter
+  (wrap `env.IMAGES`), `src/server/index.ts` (export the type)
+- Test: a Workers adapter test with a fake `IMAGES` binding
+
+**Interfaces:**
+- Produces, from `'ugly-app/server'`:
+  ```ts
+  interface ImagesAdapter {
+    info(bytes: Uint8Array): Promise<{ width: number; height: number; format: string } | null>;
+    toWebp(bytes: Uint8Array, o: { maxWidth: number; quality: number }):
+      Promise<{ bytes: Uint8Array; width: number; height: number }>;
+  }
+  ```
+  `getAdapter().images` is set on Workers when `env.IMAGES` exists and `undefined` on Node.
+  `toWebp` never upscales (`fit: 'scale-down'`), throws on any binding error (including
+  9422, the free limit), and reads the output size with `info` on the result.
+
+- [ ] Tests (fake binding): `toWebp` passes width, `scale-down`, `image/webp` and quality;
+  returns bytes and size; a binding error rejects; Node adapter has no `images`.
+- [ ] Implement, build, lint, release, bump ugly-news, typecheck ugly-news.
+
+---
+
 ### Task 10: Preparing stories ahead (pictures and articles)
 
 **Files:**
@@ -540,10 +572,10 @@ it('storyLayout: xkcd is comic, a picture with 40 words is visual, a 600-word pi
 - Test: `tests/unit/reader/{prepare,article}.test.ts`
 
 **Interfaces:**
-- Consumes: `convertPicture`, `ImageCodec`, `wasmCodec` (Task 2); `safeFetch`, `sanitizeHtml`, `wordCount` (Task 5).
+- Consumes: `getAdapter().images` / `ImagesAdapter` (Task 10a); `convertPicture`, `ImageCodec`, `wasmCodec` (Task 2, now the fallback); `safeFetch`, `sanitizeHtml`, `wordCount` (Task 5); `READER_PICTURE_BUCKET` / key prefix (Task 11).
 - Produces:
   - Endpoint (req, rate limit 60/min): `readerPrepare({ storyIds: string[] (max 12) }) -> { states: { id: string; imageState; image: StoryCard['image']; articleState }[] }`. Marks `todo` items `pending` with `prepareAt = now` and enqueues one job each; a `pending` item whose `prepareAt` is over 2 minutes old is retried. Article work is only queued for signed-in callers.
-  - `prepareStory(db, storyId, deps: { codec: () => Promise<ImageCodec>; fetcher; storage }): Promise<void>`: picture via `safeFetch` (15 MB, 10 s) then `convertPicture` (quality 90 for comic sites); `webp` → R2 `public` key `reader/img/${storyId}.webp`; `original` (GIF) → keep `imageSrc`, store size; `reject` or error → `failed`. Article when `articleState === 'todo'`: `fetchArticle` → `full` or `preview`.
+  - `prepareStory(db, storyId, deps: { images?: ImagesAdapter; codec: () => Promise<ImageCodec>; fetcher; storage }): Promise<void>`: picture via `safeFetch` (15 MB, 10 s). Animated GIFs keep the publisher address as before. Otherwise `images.toWebp` (maxWidth 1200, quality 80, 90 for comic sites) when `deps.images` is set; when it is unset or throws, fall back to `convertPicture` (its 9 MP limit applies), logging the binding error once per job; `webp` → R2 `public` key `reader/img/${storyId}.webp`; `original` (GIF) → keep `imageSrc`, store size; `reject` or error → `failed`. Article when `articleState === 'todo'`: `fetchArticle` → `full` or `preview`.
   - `fetchArticle(url: string, fetcher = safeFetch): Promise<{ html: string } | null>` (null when blocked, not HTML, or under 150 words after cleaning)
 
 - [ ] **Step 1: Write failing tests**
@@ -552,6 +584,8 @@ it('storyLayout: xkcd is comic, a picture with 40 words is visual, a 600-word pi
 it('unknown story ids are skipped', ...)
 it('does not enqueue twice for a story already pending under 2 minutes', ...)
 it('stores a webp in R2 and sets imageKey, imageW, imageH', ...)   // fake codec + fake storage
+it('uses the Images binding when present and never calls the codec', ...)
+it('falls back to the codec when the binding throws (9422)', ...)
 it('a 403 picture marks the story failed so the client shows the text layout', ...)
 it('rejects pictures over the pixel limit before decoding', ...)   // via convertPicture
 it('keeps animated gifs at the publisher address', ...)
@@ -567,6 +601,8 @@ it('fetchArticle returns null for a 403 and for a cookie-wall page under 150 wor
   `extractWithArticleTag` list is a starting point), then `sanitizeHtml`.
 - [ ] **Step 4: Tests pass. Locally,** call `readerPrepare` for 10 real stories (xkcd,
   Uncrate, Boing Boing included) and look at the WebP files in local storage.
+- [ ] **Step 4b: Add `scripts/reader/picture-count.ts`:** stories with a stored picture, grouped by
+  month first seen, for the monthly cost check in the spec.
 - [ ] **Step 5: Commit.**
 
 ---

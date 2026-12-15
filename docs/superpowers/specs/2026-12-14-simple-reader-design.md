@@ -222,12 +222,25 @@ No AI, embeddings or clustering. Everything here is fetching, cleaning and stori
    the next story or two.
 5. **Daily clean-up.** Delete stories and their pictures after 30 days, except saved ones.
 
-Conversion runs in our own Worker with a WASM codec; Cloudflare's image service costs
-$0.50 per 1,000 and was rejected by the owner. A Worker has 128 MB of memory, and a
-24-megapixel photo needs about 96 MB once decoded, so the first build step measures
-memory and time on large real originals.
+**Pictures use the Cloudflare Images binding** (owner's decision, 2026-12-14, replacing
+the earlier "convert in our own Worker" choice). The binding resizes and converts to WebP
+outside the Worker's 128 MB, so very large photos work, and it is billed per unique
+transformation: 5,000 a month included, then $0.50 per 1,000. Pictures are prepared only
+when a reader is about to see a story, so the count stays small: one daily reader seeing
+300 stories is about 9,000 pictures a month, about $2. The 5,000 included are shared by
+every app on the account. Our WASM codec below stays as the fallback: under `ugly-app dev`
+(no binding in Node) and when the binding fails (for example error 9422, the free limit
+reached), for pictures up to 9 MP.
 
-**Measured** (2026-12-14, `scripts/reader/image-spike.ts`, workerd via Miniflare on an
+**Watch the cost, and move to a Container when it pays.** Each month, count the pictures
+prepared (`scripts/reader/picture-count.ts`: stories with a stored picture, by month first
+seen) and check the Images line on the Cloudflare bill. A Cloudflare Container running
+libvips costs about $2 to $3 a month when it sleeps between bursts and $3 to $8 when kept
+awake, plus the platform work to deploy containers from ugly-app, which it cannot do
+today. Plan the switch when Images costs more than about $5 a month for three months in
+a row (about 15,000 pictures a month).
+
+**Measured for the fallback codec** (2026-12-14, `scripts/reader/image-spike.ts`, workerd via Miniflare on an
 Apple-silicon Mac, 43 real pictures: 37 lead pictures from 24 catalog feeds including
 xkcd, SMBC, Uncrate and Bring a Trailer, plus six Wikimedia photos of 11 to 42 MP).
 The 35 pictures under the limit converted in a median of 142 ms and at worst 306 ms; a
@@ -257,10 +270,11 @@ its deletion, 0.3 s per picture conversion, and one reader seeing 300 stories a 
 | Hourly feed checks | $0.45 | $1.30 |
 | Saving and deleting stories | $0.95 | $3.50 |
 | Database storage | $0.30 | $0.75 |
-| Pictures, prepared when shown | $0.10 | $0.10 |
+| Pictures, prepared when shown (Images binding) | $0 to $2 | $0 to $2 |
 | **Total** | **about $1.80** | **about $5.60** |
 
-Each extra heavy reader adds about $0.10 in pictures.
+Pictures: the first 5,000 a month are included; past that, each reader who sees different
+stories adds up to about $4.50 a month (300 new pictures a day at $0.50 per 1,000).
 
 ## How we know it is done
 
