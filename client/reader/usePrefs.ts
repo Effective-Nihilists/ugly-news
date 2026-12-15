@@ -10,12 +10,7 @@ import {
   type Prefs,
   type PrefsOp,
 } from '../../shared/reader/subscriptions';
-import {
-  useReaderApi,
-  useUserId,
-  type PrefsInfo,
-  type ReaderApi,
-} from './api';
+import { useReaderApi, useUserId, type PrefsInfo, type ReaderApi } from './api';
 import { createPrefsQueue } from './prefsQueue';
 
 export type UserSite = PrefsInfo['userSites'][number];
