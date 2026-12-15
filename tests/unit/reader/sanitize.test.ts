@@ -81,12 +81,12 @@ describe('sanitizeHtml', () => {
     expect(out).toContain('title="t"');
   });
 
-  it('turns h1 into h2 and unwraps unknown containers', () => {
+  it('turns h1 into h2, block containers into bare divs, and unwraps inline ones', () => {
     const out = sanitizeHtml(
-      '<div class="w"><h1>Big</h1><span>s</span><section><font>f</font></section></div>',
+      '<div class="w"><h1>Big</h1><span style="x">s</span><font>f</font></div><section id="a">one</section><article>two</article>',
       BASE,
     );
-    expect(out).toBe('<h2>Big</h2>sf');
+    expect(out).toBe('<div><h2>Big</h2>sf</div><div>one</div><div>two</div>');
   });
 
   it('adds rel="noopener noreferrer" target="_blank" to links and loading="lazy" referrerpolicy="no-referrer" to images', () => {

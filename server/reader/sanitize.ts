@@ -89,6 +89,20 @@ const KEEP = new Set([
   'td',
 ]);
 
+/** Layout blocks kept as attribute-less <div>s. */
+const BLOCK_CONTAINERS = new Set([
+  'div',
+  'section',
+  'article',
+  'header',
+  'footer',
+  'aside',
+  'main',
+  'center',
+  'details',
+  'summary',
+]);
+
 /** Block-level elements that separate words when the markup becomes text. */
 const BLOCKS =
   'p,br,hr,div,section,article,header,footer,aside,li,dt,dd,h1,h2,h3,h4,h5,h6,blockquote,pre,figure,figcaption,table,tr,td,th,caption';
@@ -222,6 +236,13 @@ export function sanitizeHtml(html: string, baseUrl: string): string {
 
     if (tag === 'h1') {
       el.tagName = 'h2';
+      el.attribs = {};
+      continue;
+    }
+    // Block containers stay blocks (bare divs) so their text does not run
+    // together; inline wrappers (span, font, …) are unwrapped below.
+    if (BLOCK_CONTAINERS.has(tag)) {
+      el.tagName = 'div';
       el.attribs = {};
       continue;
     }
