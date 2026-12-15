@@ -21,7 +21,7 @@ export type StaticAssetPath = never;
  * Origin the assets are served from — the R2 bucket's custom domain, which
  * Cloudflare's CDN edge-caches directly. Empty means same-origin.
  */
-export const staticBaseUrl = 'https://static.ugly.press';
+export const staticBaseUrl = 'https://news-static.ugly.bot';
 
 /**
  * Dev serves the files off disk from the vite middleware at same-origin, so an

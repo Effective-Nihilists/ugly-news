@@ -6,7 +6,7 @@
     "workerName": "ugly-news",
     "workerUrl": "https://ugly-news.justin-mann.workers.dev",
     "cloudflareSubdomain": "justin-mann",
-    "neonProjectId": "square-glitter-40136037",
+    "neonProjectId": "",
     "cloudflareAccountId": "9edc7fbe4a55b0b6489df8e7a120526c",
     "r2BucketName": "ugly-news",
     "appDomain": "news.ugly.bot",
@@ -19,7 +19,7 @@
       "push": "",
       "search": ""
     },
-    "lastDeployedAt": "2026-10-22T17:03:01.274Z"
+    "lastDeployedAt": "2026-12-15T15:19:13.260Z"
   },
   "name": "ugly-news",
   "description": "Ugly News is a simple reader for real posts from real sites. Follow groups of sites, turn single sites on or off, or add your own by address. Stories open in a clean reader view with a link to the original. On a phone you swipe through full-screen stories; on a computer you scroll through pages of up to four. Anything you scroll past is marked read, so you always pick up where you left off. No AI, no algorithm, no clickbait: just the posts, in order.",
