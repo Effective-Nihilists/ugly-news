@@ -1,5 +1,5 @@
 // The computer's reader view: one story over the page, opened with
-// `openPopup`, with Previous, Next, See original, Save and Close. Popup
+// `openPopup`, with Back, Previous, Next, See original and Save. Popup
 // content is fixed when it opens, so it reads the story from a store the pager
 // updates (as the menu does).
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
@@ -108,6 +108,36 @@ export function ReaderOverlay({
           fontWeight: 700,
         }}
       >
+        {/* The usual back control, top left (owner, 2026-12-15). */}
+        <Pressable
+          as="button"
+          data-id="reader-close"
+          aria-label="Back"
+          onPress={m.close}
+          style={{
+            ...barButton,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 4,
+            padding: '0 8px 0 0',
+            marginLeft: -6,
+          }}
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+          Back
+        </Pressable>
         <Pressable
           as="button"
           data-id="reader-prev"
@@ -162,14 +192,6 @@ export function ReaderOverlay({
           style={barButton}
         >
           {card.saved ? 'Saved' : 'Save'}
-        </Pressable>
-        <Pressable
-          as="button"
-          data-id="reader-close"
-          onPress={m.close}
-          style={barButton}
-        >
-          Close
         </Pressable>
       </div>
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>

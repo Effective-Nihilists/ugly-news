@@ -353,6 +353,137 @@ export function SpreadPage({
 }): React.ReactElement {
   // Neighbour pages are mounted too: ids carry the page's first story id.
   const pageId = spread.cards[0]?.id ?? String(pageIndex);
+  const grid = (
+    <div
+      style={{
+        height: phone ? undefined : '100%',
+        flex: phone ? 1 : undefined,
+        minHeight: 0,
+        display: 'grid',
+        gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+        gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
+        gap: phone ? '16px 12px' : '26px 30px',
+      }}
+    >
+      {cells.map((c) => (
+        <StoryCell
+          key={c.card.id}
+          card={c.card}
+          kind={c.kind}
+          column={c.column}
+          row={c.row}
+          phone={phone}
+          onOpen={() => {
+            onOpen(c.card.id);
+          }}
+        />
+      ))}
+    </div>
+  );
+  const menuButton = (
+    <Pressable
+      as="button"
+      data-id={`open-menu-${pageId}`}
+      aria-label="Open menu"
+      onPress={onOpenMenu}
+      style={{
+        ...(phone
+          ? { marginLeft: -8 }
+          : { position: 'absolute', left: 16, top: 20 }),
+        width: 44,
+        height: 44,
+        display: 'grid',
+        placeItems: 'center',
+        border: 0,
+        padding: 0,
+        background: 'none',
+      }}
+    >
+      <span
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          // The page colour, a little see-through over a picture, so the
+          // disc sits quietly in either theme.
+          background: `color-mix(in srgb, ${color('page')} 82%, transparent)`,
+          color: color('text'),
+          display: 'grid',
+          placeItems: 'center',
+        }}
+      >
+        <svg
+          width="18"
+          height="14"
+          viewBox="0 0 18 14"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M1 1.5h16M1 7h16M1 12.5h16" />
+        </svg>
+      </span>
+    </Pressable>
+  );
+  const keepButton = keep && (
+    <Pressable
+      as="button"
+      data-id={`keep-page-unread-${pageId}`}
+      aria-pressed={keep.kept}
+      onPress={keep.toggle}
+      style={{
+        ...(phone
+          ? { marginLeft: 'auto' }
+          : { position: 'absolute', right: 40, bottom: 14 }),
+        minHeight: phone ? 40 : 44,
+        padding: phone ? '0 16px' : '0 18px',
+        borderRadius: 22,
+        border: 0,
+        background: keep.kept ? color('on') : color('bg'),
+        color: keep.kept ? color('onInk') : color('ink'),
+        font: 'inherit',
+        fontSize: phone ? 14 : 15,
+        fontWeight: 700,
+      }}
+    >
+      {keep.kept ? 'Kept unread' : 'Keep this page unread'}
+    </Pressable>
+  );
+  if (phone)
+    // On a phone the menu and "Keep this page unread" are a bar at the top
+    // of the page, in its flow, so they always move with it. (Owner,
+    // 2026-12-15: placed over the page, they stayed behind on a swipe on
+    // the iPhone.)
+    return (
+      <div
+        data-reader-spread={pageIndex}
+        style={{
+          height: '100%',
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          background: color('page'),
+          color: color('text'),
+          padding:
+            'calc(8px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(20px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))',
+        }}
+      >
+        <div
+          style={{
+            flex: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 12,
+          }}
+        >
+          {menuButton}
+          {keepButton}
+        </div>
+        {grid}
+      </div>
+    );
   return (
     <div
       data-reader-spread={pageIndex}
@@ -362,104 +493,13 @@ export function SpreadPage({
         boxSizing: 'border-box',
         background: color('page'),
         color: color('text'),
-        // Room at the bottom for "Keep this page unread"; on a phone, room at
-        // the top for the menu and for the notch and home bar.
-        padding: phone
-          ? 'calc(64px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(70px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))'
-          : '28px 40px 72px 76px',
+        // Room at the bottom for "Keep this page unread".
+        padding: '28px 40px 72px 76px',
       }}
     >
-      <div
-        style={{
-          height: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
-          gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
-          gap: phone ? '16px 12px' : '26px 30px',
-        }}
-      >
-        {cells.map((c) => (
-          <StoryCell
-            key={c.card.id}
-            card={c.card}
-            kind={c.kind}
-            column={c.column}
-            row={c.row}
-            phone={phone}
-            onOpen={() => {
-              onOpen(c.card.id);
-            }}
-          />
-        ))}
-      </div>
-      <Pressable
-        as="button"
-        data-id={`open-menu-${pageId}`}
-        aria-label="Open menu"
-        onPress={onOpenMenu}
-        style={{
-          position: 'absolute',
-          left: phone ? 'calc(8px + var(--safe-area-inset-left))' : 16,
-          top: phone ? 'calc(10px + var(--safe-area-inset-top))' : 20,
-          width: 44,
-          height: 44,
-          display: 'grid',
-          placeItems: 'center',
-          border: 0,
-          padding: 0,
-          background: 'none',
-        }}
-      >
-        <span
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 18,
-            // The page colour, a little see-through over a picture, so the
-            // disc sits quietly in either theme.
-            background: `color-mix(in srgb, ${color('page')} 82%, transparent)`,
-            color: color('text'),
-            display: 'grid',
-            placeItems: 'center',
-          }}
-        >
-          <svg
-            width="18"
-            height="14"
-            viewBox="0 0 18 14"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M1 1.5h16M1 7h16M1 12.5h16" />
-          </svg>
-        </span>
-      </Pressable>
-      {keep && (
-        <Pressable
-          as="button"
-          data-id={`keep-page-unread-${pageId}`}
-          aria-pressed={keep.kept}
-          onPress={keep.toggle}
-          style={{
-            position: 'absolute',
-            right: phone ? 'calc(16px + var(--safe-area-inset-right))' : 40,
-            bottom: phone ? 'calc(14px + var(--safe-area-inset-bottom))' : 14,
-            minHeight: 44,
-            padding: '0 18px',
-            borderRadius: 22,
-            border: 0,
-            background: keep.kept ? color('on') : color('bg'),
-            color: keep.kept ? color('onInk') : color('ink'),
-            font: 'inherit',
-            fontSize: 15,
-            fontWeight: 700,
-          }}
-        >
-          {keep.kept ? 'Kept unread' : 'Keep this page unread'}
-        </Pressable>
-      )}
+      {grid}
+      {menuButton}
+      {keepButton}
     </div>
   );
 }
