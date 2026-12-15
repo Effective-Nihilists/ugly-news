@@ -136,13 +136,17 @@ async function pageIds(page: Page, index: number): Promise<string[]> {
   return page
     .locator(`[data-pager-page="${index}"] [data-id^="open-story-"]`)
     .evaluateAll((els) =>
-      els.map((e) => (e.getAttribute('data-id') ?? '').slice('open-story-'.length)),
+      els.map((e) =>
+        (e.getAttribute('data-id') ?? '').slice('open-story-'.length),
+      ),
     );
 }
 
 /** The end page's "Back to the start", on pager page `index` only. */
 const atEnd = (page: Page, index: number) =>
-  page.locator(`[data-pager-page="${index}"] [data-id="back-to-start"]`).count();
+  page
+    .locator(`[data-pager-page="${index}"] [data-id="back-to-start"]`)
+    .count();
 
 const story = (page: Page, id: string) =>
   page.locator(`[data-id="open-story-${id}"]`);

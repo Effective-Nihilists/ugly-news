@@ -162,7 +162,13 @@ const KINDS: Record<CellKind, KindStyle> = {
 /** The same five styles at phone size. */
 const PHONE_KINDS: Record<CellKind, KindStyle> = {
   big: { ...KINDS.big, gap: 10, titleSize: 22, lines: [2, 6] },
-  side: { ...KINDS.side, gap: 12, pictureWidth: '34%', titleSize: 17, lines: [2, 3] },
+  side: {
+    ...KINDS.side,
+    gap: 12,
+    pictureWidth: '34%',
+    titleSize: 17,
+    lines: [2, 3],
+  },
   col: { ...KINDS.col, gap: 8, titleSize: 20, lines: [2, 5] },
   wide: { ...KINDS.wide, titleSize: 28 },
   comic: { ...KINDS.comic, gap: 8, titleSize: 18, lines: [1, 2] },

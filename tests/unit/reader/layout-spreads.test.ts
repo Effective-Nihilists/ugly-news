@@ -152,7 +152,10 @@ describe('phone pages', () => {
     ]);
     expect(
       phone([comic('strip', 1200, 400), card('a'), card('b'), visual('v')]),
-    ).toEqual([['strip', 'a'], ['b', 'v']]);
+    ).toEqual([
+      ['strip', 'a'],
+      ['b', 'v'],
+    ]);
   });
 
   it('hold back the open page while more are coming', () => {
