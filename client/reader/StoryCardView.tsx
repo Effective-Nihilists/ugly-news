@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, SimpleScrollView } from 'ugly-app/client';
 import type { StoryCard, StoryFull } from '../../shared/reader/types';
 import { ReaderView } from './ReaderView';
+import { SiteName } from './SitePopup';
 import { color } from './theme';
 
 export type PictureMode = 'pending' | 'picture' | 'none';
@@ -43,7 +44,11 @@ function Headline({
   return (
     <div style={{ padding: SIDES }}>
       <p style={{ margin: '0 0 8px', fontSize: 15 }}>
-        <b>{card.siteName}</b>{' '}
+        <SiteName
+          storyId={card.id}
+          siteId={card.siteId}
+          siteName={card.siteName}
+        />{' '}
         <span style={{ color: onCobalt ? color('soft') : color('muted') }}>
           {card.author ? `${card.author}, ` : ''}
           {ageText(card.publishedAt, Date.now())}

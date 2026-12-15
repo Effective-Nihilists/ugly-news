@@ -16,7 +16,7 @@ import React, {
 import { Pager, type PopupHandle } from 'ugly-app/client';
 import { settledSpreads, type Spread } from '../../shared/reader/layout';
 import { useRouter } from '../router';
-import { useUserId, type PrepareState } from './api';
+import { useReaderApi, useUserId, type PrepareState } from './api';
 import { DesktopLanding, SpreadPage } from './DesktopPages';
 import { desktopMarks, phoneMarks } from './marking';
 import { createStore } from './MenuPopup';
@@ -61,6 +61,8 @@ function keyStep(e: KeyboardEvent): number {
 export function DesktopPager(): React.ReactElement {
   const router = useRouter();
   const userId = useUserId();
+  const api = useReaderApi();
+  const account = useMemo(() => ({ api, userId }), [api, userId]);
   const [index, setIndex] = useState(0);
   /** The story open in the reader view. */
   const [openId, setOpenId] = useState<string | null>(null);
@@ -248,8 +250,10 @@ export function DesktopPager(): React.ReactElement {
         else markRead([openCard.id]);
       },
       signIn: session.signIn,
+      account,
     };
   }, [
+    account,
     openCard,
     openAt,
     fulls,

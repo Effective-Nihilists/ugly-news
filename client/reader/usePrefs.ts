@@ -10,7 +10,12 @@ import {
   type Prefs,
   type PrefsOp,
 } from '../../shared/reader/subscriptions';
-import { useReaderApi, useUserId, type PrefsInfo } from './api';
+import {
+  useReaderApi,
+  useUserId,
+  type PrefsInfo,
+  type ReaderApi,
+} from './api';
 import { createPrefsQueue } from './prefsQueue';
 
 export type UserSite = PrefsInfo['userSites'][number];
@@ -31,9 +36,18 @@ export interface PrefsModel {
   signIn: () => void;
 }
 
-export function usePrefs(): PrefsModel {
-  const api = useReaderApi();
-  const userId = useUserId();
+/**
+ * Pass `from` where the hook runs outside the app's context (a popup layer
+ * renders outside AppProvider): the api and user id captured by the opener.
+ */
+export function usePrefs(from?: {
+  api: ReaderApi;
+  userId: string | null;
+}): PrefsModel {
+  const ownApi = useReaderApi();
+  const ownUserId = useUserId();
+  const api = from ? from.api : ownApi;
+  const userId = from ? from.userId : ownUserId;
   const signedIn = userId !== null;
   const [info, setInfo] = useState<PrefsInfo | null>(null);
   const [error, setError] = useState<string | null>(null);

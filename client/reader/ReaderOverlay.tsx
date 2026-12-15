@@ -8,6 +8,7 @@ import type { StoryCard, StoryFull } from '../../shared/reader/types';
 import type { Store } from './MenuPopup';
 import { ReaderView } from './ReaderView';
 import { ageText, pictureMode } from './StoryCardView';
+import { SiteName, type SiteAccount } from './SitePopup';
 import { color } from './theme';
 
 export interface OverlayModel {
@@ -22,6 +23,8 @@ export interface OverlayModel {
   toggleSave: () => void;
   toggleRead: () => void;
   signIn: () => void;
+  /** For the site popup, which opens from this popup (no app context here). */
+  account: SiteAccount;
 }
 
 const barButton: React.CSSProperties = {
@@ -183,7 +186,12 @@ export function ReaderOverlay({
             }}
           >
             <p style={{ margin: '0 0 8px', fontSize: 15 }}>
-              <b>{card.siteName}</b>{' '}
+              <SiteName
+                storyId={card.id}
+                siteId={card.siteId}
+                siteName={card.siteName}
+                account={m.account}
+              />{' '}
               <span style={{ color: color('muted') }}>
                 {card.author ? `${card.author}, ` : ''}
                 {ageText(card.publishedAt, Date.now())}

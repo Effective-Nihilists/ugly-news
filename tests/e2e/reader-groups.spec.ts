@@ -355,6 +355,39 @@ test('a site turned off stays off after resubscribing', async ({ browser }) => {
   await context.close();
 });
 
+// Feedback 2026-12-15: a way to opt out of a source from the story itself.
+test("a story's site name opens a popup that turns the site off and on", async ({
+  browser,
+}) => {
+  seed(account);
+  const { context, page, errors } = await open(browser, 'computer');
+  await onboard(page);
+  await api(page, 'readerPrefsSet', {
+    ops: [{ op: 'subscribe', groupId: 'comics' }],
+  });
+  await page.goto('/');
+  await page.keyboard.press('ArrowDown');
+  await page.locator('[data-id="open-story-e2e_04"]').click();
+  const name = page.locator('[data-id="site-name-e2e_04"]');
+  await expect(name).toHaveText('xkcd');
+  await name.click();
+  const toggle = page.locator('[data-id="site-popup-toggle"]');
+  await expect(toggle).toHaveText('Stop showing xkcd');
+  await toggle.click();
+  await expect(toggle).toHaveText('Show xkcd again');
+  await expect.poll(async () => (await prefs(page)).siteOff).toEqual(['xkcd']);
+  await expect(page.locator('[data-id="site-popup"]')).toContainText(
+    'New stories from xkcd will not show up',
+  );
+  await toggle.click();
+  await expect(toggle).toHaveText('Stop showing xkcd');
+  await expect.poll(async () => (await prefs(page)).siteOff).toEqual([]);
+  await page.locator('[data-id="site-popup-groups"]').click();
+  await expect(page).toHaveURL(/\/groups$/);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 test('adding a site by its page address previews and adds it', async ({
   browser,
 }) => {

@@ -18,7 +18,7 @@ import {
 import { catalog } from '../../shared/reader/catalog';
 import { activeSiteIds } from '../../shared/reader/subscriptions';
 import type { StoryCard, StoryFull } from '../../shared/reader/types';
-import { useReaderApi } from '../reader/api';
+import { useReaderApi, useUserId } from '../reader/api';
 import { createStore } from '../reader/MenuPopup';
 import { ReaderOverlay, type OverlayModel } from '../reader/ReaderOverlay';
 import { ageText } from '../reader/StoryCardView';
@@ -161,6 +161,7 @@ export default function SettingsPage(): React.ReactElement {
   }, []);
   const router = useRouter();
   const api = useReaderApi();
+  const userId = useUserId();
   const m = usePrefs();
   const saved = useSaved(m.signedIn);
   const active = useMemo(
@@ -239,8 +240,9 @@ export default function SettingsPage(): React.ReactElement {
           });
       },
       signIn: m.signIn,
+      account: { api, userId },
     });
-  }, [store, card, fulls, at, list, update, api, m.signIn]);
+  }, [store, card, fulls, at, list, update, api, userId, m.signIn]);
 
   const openStory = (id: string): void => {
     setOpenId(id);
