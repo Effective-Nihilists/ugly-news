@@ -110,8 +110,10 @@ function toStory(
 }
 
 /**
- * What the database already holds for these items: guid hashes stored for this
- * site, and link hashes stored for any site. Guids are one batched id read;
+ * What the database already holds for these items: guid hashes and link hashes
+ * stored for this site. Links are checked within the site only (a republished
+ * item under a new guid); a copy on another site is still stored, and the
+ * read side shows one copy per reader. Guids are one batched id read;
  * links are one indexed lookup each, newest first, stopping once `room` unseen
  * items are found, so a first check of a long feed costs at most `room` lookups
  * past the duplicates.
@@ -143,7 +145,7 @@ async function existingHashes(
     const h = urlHashOf(item.url);
     if (pending.has(h) || urls.has(h)) continue;
     const hit = await withD1Retry(() =>
-      db.getDocs(collections.readerStory, { urlHash: h }, { limit: 1 }),
+      db.getDocs(collections.readerStory, { urlHash: h, siteId }, { limit: 1 }),
     );
     if (hit.length > 0) urls.add(h);
     else pending.add(h);

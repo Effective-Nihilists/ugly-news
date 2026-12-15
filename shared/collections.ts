@@ -121,7 +121,8 @@ export const collections = defineCollections({
 
   // ─── Reader ─────────────────────────────────────────────────────────────
   // Imported feed items. Indexes: the per-site list (siteId, newest first),
-  // the cross-site duplicate check on the normalised link (urlHash), and the
+  // the duplicate check on the normalised link (urlHash: within a site at
+  // import, across followed sites when listing), and the
   // 30-day retention sweep (publishedAt). Each costs a row write per insert;
   // stories are written once and never rewritten by the importer.
   readerStory: {

@@ -5,6 +5,7 @@ import { dbDefaults } from 'ugly-app/shared';
 import { collections } from '../../../shared/collections';
 import type { ReaderStory } from '../../../shared/reader/types';
 import type { ReaderDb } from '../../../server/reader/db';
+import { ingestFeed } from '../../../server/reader/ingest';
 import { readerMark, readerSave } from '../../../server/reader/marks';
 import { UNREAD_COUNT_CAP } from '../../../shared/reader/marks';
 import {
@@ -292,6 +293,34 @@ describe('readerStories', () => {
       groupIds: [],
     });
     expect(ids(r)).toEqual(['the-verge_1']);
+  });
+
+  it('a link imported first by a site the reader does not follow still reaches them', async () => {
+    // bbc-world imports the link first; the-verge's own copy must still be
+    // stored, and a reader of the-verge alone must see it.
+    const link = 'https://shared.example/story';
+    const feed = `<?xml version="1.0"?><rss version="2.0"><channel><title>t</title><item><title>Shared</title><link>${link}</link><guid>shared-1</guid><pubDate>${new Date(NOW - HOUR).toUTCString()}</pubDate><description>Short.</description></item></channel></rss>`;
+    const fetcher = async (url: string) => ({
+      status: 200,
+      url,
+      headers: new Headers({ 'content-type': 'application/rss+xml' }),
+      bytes: new TextEncoder().encode(feed),
+    });
+    for (const id of ['bbc-world', 'the-verge']) {
+      const r = await ingestFeed(
+        db,
+        { id, feedUrl: `https://${id}.example/feed` },
+        NOW,
+        fetcher,
+      );
+      expect(r.saved).toBe(1);
+    }
+    await subscribe(['tech']);
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(r.stories.map((s) => s.siteId)).toEqual(['the-verge']);
   });
 
   it('pages with a stable cursor and no repeats', async () => {

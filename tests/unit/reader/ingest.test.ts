@@ -339,7 +339,7 @@ describe('ingestFeed', () => {
     expect(m.feed('example')!['dayCount']).toBe(25);
   });
 
-  it('skips a link another site already saved', async () => {
+  it('stores a link another site already saved, and skips one this site has', async () => {
     const m = memDb();
     await ingestFeed(
       m.db,
@@ -353,7 +353,22 @@ describe('ingestFeed', () => {
       NOW,
       fetcherOf(() => ok(rss([rssItem(1), rssItem(2)]))),
     );
-    expect(r.saved).toBe(1);
+    expect(r.saved).toBe(2);
+    const shared = m
+      .stories()
+      .filter((s) => s['url'] === 'https://example.com/p/1');
+    expect(shared.map((s) => s['siteId']).sort()).toEqual(['example', 'other']);
+
+    // The same link republished on this site under a new guid is skipped.
+    const again = await ingestFeed(
+      m.db,
+      site,
+      NOW + HOUR,
+      fetcherOf(() =>
+        ok(rss([rssItem(1).replace('<guid>g1</guid>', '<guid>g1-new</guid>')])),
+      ),
+    );
+    expect(again.saved).toBe(0);
   });
 
   it('checks a busy feed again in an hour', async () => {

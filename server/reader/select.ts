@@ -70,7 +70,8 @@ export function importable(items: ParsedItem[], now: number): ParsedItem[] {
 
 /**
  * The items to save: newest first, none older than 30 days, none whose guid or
- * normalised link is already stored (or repeated earlier in this feed), and at
+ * normalised link this site already stored (or repeated earlier in this feed;
+ * a copy on another site is kept and deduped when listing), and at
  * most `25 - dayCount` of them. Items without a link are skipped: a story needs
  * an address to open and to deduplicate on.
  */
