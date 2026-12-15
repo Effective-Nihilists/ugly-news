@@ -40,7 +40,8 @@ export interface StoryCard {
 
 /** One story opened in the reader. */
 export interface StoryFull extends StoryCard {
+  /** The feed's own HTML, sanitised. */
   html: string;
-  source: 'feed' | 'article';
+  /** The feed shares only a summary of the post. */
   previewOnly: boolean;
 }

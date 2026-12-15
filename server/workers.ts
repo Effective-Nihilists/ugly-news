@@ -43,8 +43,8 @@ const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
     readerStories(adapterDeps(wdb()), userId, input),
   readerStory: (userId, { storyId }) =>
     readerStory(adapterDeps(wdb()), userId, storyId),
-  readerPrepare: (userId, { storyIds }) =>
-    readerPrepare(prepareDeps(wdb()), userId, storyIds),
+  readerPrepare: (_userId, { storyIds }) =>
+    readerPrepare(prepareDeps(wdb()), storyIds),
 };
 
 const app = createWorkersApp(

@@ -105,8 +105,6 @@ function toDoc(s: SeedStory, i: number): ReaderStory {
     imageW: s.image ? s.image.w : null,
     imageH: s.image ? s.image.h : null,
     imageState: s.image ? s.image.state : 'none',
-    articleHtml: null,
-    articleState: s.article,
     // A pending picture stays pending: it was "just" queued.
     prepareAt: now,
     ...dbDefaults(),

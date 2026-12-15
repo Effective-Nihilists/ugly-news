@@ -53,8 +53,8 @@ const app = createApp(
       readerStories(adapterDeps(readerDb()), userId, input),
     readerStory: (userId, { storyId }) =>
       readerStory(adapterDeps(readerDb()), userId, storyId),
-    readerPrepare: (userId, { storyIds }) =>
-      readerPrepare(prepareDeps(readerDb()), userId, storyIds),
+    readerPrepare: (_userId, { storyIds }) =>
+      readerPrepare(prepareDeps(readerDb()), storyIds),
 
     createTodo: async (userId, { text }) => {
       const _id = crypto.randomUUID();

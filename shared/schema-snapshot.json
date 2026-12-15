@@ -328,22 +328,6 @@
   },
   "readerStory": {
     "fields": {
-      "articleHtml": {
-        "type": "string",
-        "required": true,
-        "nullable": true
-      },
-      "articleState": {
-        "type": "enum",
-        "values": [
-          "feed",
-          "todo",
-          "pending",
-          "full",
-          "preview"
-        ],
-        "required": true
-      },
       "author": {
         "type": "string",
         "required": true,

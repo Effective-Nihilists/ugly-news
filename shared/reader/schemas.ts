@@ -13,20 +13,6 @@ export const readerImageStates = [
 ] as const;
 export type ReaderImageState = (typeof readerImageStates)[number];
 
-/**
- * `feed`: the feed carried the full post. `todo`: only a summary; fetch the page
- * on first open. `pending`: a fetch is running. `full`: the cleaned page is in
- * `articleHtml`. `preview`: the page was blocked or could not be cleaned.
- */
-export const readerArticleStates = [
-  'feed',
-  'todo',
-  'pending',
-  'full',
-  'preview',
-] as const;
-export type ReaderArticleState = (typeof readerArticleStates)[number];
-
 /** One imported feed item. `_id = ${siteId}_${guidHash}`. */
 export const ReaderStorySchema = z.object({
   siteId: z.string(),
@@ -41,7 +27,10 @@ export const ReaderStorySchema = z.object({
   firstSeenAt: z.number(),
   /** The feed's own HTML, sanitised. */
   feedHtml: z.string(),
-  /** True when the feed text is the full post (150+ words). */
+  /**
+   * True when the feed text is the full post (150+ words). Otherwise the
+   * reader shows the summary; inside Ugly Studio the client reads the page.
+   */
   feedFullText: z.boolean(),
   /** The publisher's picture address; never fetched at import time. */
   imageSrc: z.string().nullable(),
@@ -50,8 +39,6 @@ export const ReaderStorySchema = z.object({
   imageW: z.number().nullable(),
   imageH: z.number().nullable(),
   imageState: z.enum(readerImageStates),
-  articleHtml: z.string().nullable(),
-  articleState: z.enum(readerArticleStates),
   prepareAt: z.number().nullable(),
 });
 

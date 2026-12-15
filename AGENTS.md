@@ -20,10 +20,17 @@ no AI anywhere. The design is `docs/superpowers/specs/2026-12-14-simple-reader-d
 
 - `shared/reader/catalog.json` holds the groups and built-in sites; `shared/reader/catalog.ts`
   turns it into ids (a site is identified by its feed address).
-- `server/reader/` holds the importer (`ingest.ts`, `parseFeed.ts`), story preparation
-  (`prepare.ts`: pictures via the Images binding, the WASM codec as fallback; article
-  clean-up in `article.ts`), read marks, prefs and retention. Every outside fetch goes
-  through `safeFetch.ts`; all publisher HTML through `sanitize.ts`.
+- `server/reader/` holds the importer (`ingest.ts`, `parseFeed.ts`), picture preparation
+  (`prepare.ts`: the Images binding, the WASM codec as fallback), read marks, prefs and
+  retention. Every outside fetch goes through `safeFetch.ts`; all feed HTML through
+  `sanitize.ts`. **The server never fetches a story's page** (removed 2026-12-15: Cloudflare
+  addresses got 403s and paywalls).
+- Full stories for summary-only feeds are read **only inside Ugly Studio**:
+  `client/reader/studioArticle.ts` asks Studio's `native.browse.extract` for the rendered
+  page (the user's own session), and `pageArticle.ts` (lazy-loaded) runs Readability and
+  DOMPurify. Studio pre-grants `browse` to news.ugly.bot (`SCOPED_GRANTS` in
+  ugly-studio's `electron/ugly-register.ts`). Elsewhere the reader shows the feed summary,
+  "See original" and a small Ugly Studio ad.
 - `client/pages/HomePage.tsx` is the reader (phone pager, computer pages); groups and
   settings have their own pages.
 
@@ -32,6 +39,4 @@ Checks, all from the repo root (they fetch from publishers, 8 at a time):
 - `pnpm run reader:check-feeds`: every catalog feed; exits 1 on any dead feed.
 - `pnpm run reader:live-check`: imports the six sites the owner named into
   `local/live-check.db` and checks for recent stories and full-width xkcd pictures.
-- `pnpm run reader:survey`: reader view on the newest story of every site; writes
-  `docs/superpowers/specs/2026-12-14-reader-survey.md`.
 - `pnpm exec tsx scripts/reader/ingest-local.ts [siteId ...]`: one import into a local file.

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T08:08:49.595Z",
+  "generatedAt": "2026-12-15T17:54:50.240Z",
   "source": "shared/collections.ts",
   "collections": {
     "authMagicLink": {
@@ -465,22 +465,6 @@
       "name": "readerStory",
       "schema": {
         "fields": {
-          "articleHtml": {
-            "type": "string",
-            "required": true,
-            "nullable": true
-          },
-          "articleState": {
-            "type": "enum",
-            "values": [
-              "feed",
-              "todo",
-              "pending",
-              "full",
-              "preview"
-            ],
-            "required": true
-          },
           "author": {
             "type": "string",
             "required": true,

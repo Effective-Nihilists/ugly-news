@@ -120,7 +120,6 @@ for (const storyId of jobs) {
       s?.imageKey
         ? `${s.imageW}x${s.imageH} ${s.imageKey}`
         : `src ${s?.imageSrc}`,
-      `article ${s?.articleState}${s?.articleHtml ? ` (${s.articleHtml.length} chars)` : ''}`,
     ].join('  '),
   );
 }

@@ -431,25 +431,8 @@ export async function readerStory(
   const names = await userSiteNames(deps.db, [s.siteId]);
   const card = cardOf(storyId, s, deps, names, read, saved);
 
-  // Fetched article text is shown only to signed-in users.
-  const article =
-    userId !== null && s.articleState === 'full' && s.articleHtml !== null;
-  // "This site only shares a preview": the feed lacks the full post AND no
-  // full article is shown AND, for a signed-in caller, no fetch is still on its
-  // way ('todo'/'pending': the client shows the feed text and swaps the article
-  // in when it lands). A signed-out caller never gets fetched text and never
-  // queues a fetch, so for them any story without full feed text is a preview,
-  // whatever its articleState. 'preview' (blocked or could not be cleaned) is
-  // a preview for everyone.
-  const previewOnly =
-    !s.feedFullText &&
-    !article &&
-    (userId === null ||
-      (s.articleState !== 'todo' && s.articleState !== 'pending'));
-  return {
-    ...card,
-    html: article && s.articleHtml !== null ? s.articleHtml : s.feedHtml,
-    source: article ? 'article' : 'feed',
-    previewOnly,
-  };
+  // The server never fetches the story's page. A summary-only feed is shown
+  // as is; inside Ugly Studio the client reads the page with the user's own
+  // browser session (client/reader/studioArticle.ts).
+  return { ...card, html: s.feedHtml, previewOnly: !s.feedFullText };
 }

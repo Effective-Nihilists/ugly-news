@@ -17,9 +17,10 @@ import {
 import { catalog } from '../../shared/reader/catalog';
 import type { StoryFull } from '../../shared/reader/types';
 import { useRouter } from '../router';
-import { useReaderApi, useUserId, type PrepareState } from './api';
+import { useReaderApi, useUserId } from './api';
 import type { FilterModel, ReaderGroup } from './Landing';
 import { createStore, MenuPopup } from './MenuPopup';
+import { readAhead } from './studioArticle';
 import { color } from './theme';
 import { useStories, type StoryFilter, type UseStories } from './useStories';
 
@@ -66,19 +67,17 @@ function useReaderGroups(userId: string | null): ReaderGroup[] {
   );
 }
 
-/** Full stories (`readerStory`) for the one on screen and the next. */
+/**
+ * Full stories (`readerStory`) for the one on screen and the next. In Studio,
+ * a summary-only story's page starts loading as soon as the story does.
+ */
 export function useFullStories(
   ids: (string | undefined)[],
   userId: string | null,
-): {
-  fulls: Record<string, StoryFull>;
-  onPrepared: (states: PrepareState[]) => void;
-} {
+): { fulls: Record<string, StoryFull> } {
   const api = useReaderApi();
   const [fulls, setFulls] = useState<Record<string, StoryFull>>({});
   const asked = useRef(new Set<string>());
-  const fullsRef = useRef(fulls);
-  fullsRef.current = fulls;
 
   // Signing in or out changes what readerStory returns.
   useEffect(() => {
@@ -90,7 +89,9 @@ export function useFullStories(
     (id: string) => {
       api.story(id).then(
         (full) => {
-          if (full) setFulls((m) => ({ ...m, [id]: full }));
+          if (!full) return;
+          readAhead(full);
+          setFulls((m) => ({ ...m, [id]: full }));
         },
         (err: unknown) => {
           asked.current.delete(id);
@@ -110,22 +111,7 @@ export function useFullStories(
     }
   }, [key, fetchStory]);
 
-  // The full article lands after the feed text: fetch the story again once.
-  const refetched = useRef(new Set<string>());
-  const onPrepared = useCallback(
-    (states: PrepareState[]) => {
-      for (const st of states) {
-        if (st.articleState !== 'full' && st.articleState !== 'preview')
-          continue;
-        const have = fullsRef.current[st.id];
-        if (have?.source !== 'feed' || refetched.current.has(st.id)) continue;
-        refetched.current.add(st.id);
-        fetchStory(st.id);
-      }
-    },
-    [fetchStory],
-  );
-  return { fulls, onPrepared };
+  return { fulls };
 }
 
 export function EndPage({

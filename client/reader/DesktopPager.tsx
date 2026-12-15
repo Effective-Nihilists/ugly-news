@@ -16,7 +16,7 @@ import React, {
 import { Pager, type PopupHandle } from 'ugly-app/client';
 import { settledSpreads, type Spread } from '../../shared/reader/layout';
 import { useRouter } from '../router';
-import { useReaderApi, useUserId, type PrepareState } from './api';
+import { useReaderApi, useUserId } from './api';
 import { DesktopLanding, SpreadPage } from './DesktopPages';
 import { desktopMarks, phoneMarks } from './marking';
 import { createStore } from './MenuPopup';
@@ -96,17 +96,7 @@ export function DesktopPager(): React.ReactElement {
   const openAt = openId ? list.findIndex((c) => c.id === openId) : -1;
   const openCard = openAt >= 0 ? list[openAt] : undefined;
   const afterOpen = openAt >= 0 ? list[openAt + 1] : undefined;
-  const { fulls, onPrepared } = useFullStories(
-    [openCard?.id, afterOpen?.id],
-    userId,
-  );
-  const merge = useCallback(
-    (states: PrepareState[]) => {
-      mergePrepared(states);
-      onPrepared(states);
-    },
-    [mergePrepared, onPrepared],
-  );
+  const { fulls } = useFullStories([openCard?.id, afterOpen?.id], userId);
   // Prepare ahead of the open story, or of the page on screen.
   const firstOnPage = useMemo(() => {
     let n = 0;
@@ -114,7 +104,7 @@ export function DesktopPager(): React.ReactElement {
       n += spreads[p]!.cards.length;
     return index >= 1 ? n : -1;
   }, [index, spreads]);
-  usePrepareAhead(list, openAt >= 0 ? openAt : firstOnPage, merge);
+  usePrepareAhead(list, openAt >= 0 ? openAt : firstOnPage, mergePrepared);
 
   // Keep loading ahead of the reader, by page and in the reader view.
   useEffect(() => {

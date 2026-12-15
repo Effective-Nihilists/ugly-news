@@ -1,9 +1,8 @@
 // Preparing stories just before they are shown. The client sends the ids of the
-// next ~10 stories; the ones with work left are marked `pending` and share one
-// readerPrepareStories job, which works on them side by side. It converts the lead picture to a WebP in R2 once
-// for every reader (the Images binding first, up to a global daily cap, and our
-// WASM codec as the fallback)
-// and, for summary-only feeds, fetches and cleans the article.
+// next ~10 stories and each lead picture becomes a WebP in R2, once for every
+// reader: in the call through the Images binding (up to a global daily cap),
+// otherwise in one readerPrepareStories job with our WASM codec as the
+// fallback. The server never fetches a story's page.
 import type { ImagesAdapter, StorageAdapter } from 'ugly-app/server';
 import { getAdapter } from 'ugly-app/server/adapter/workers';
 import type { DocFields } from 'ugly-app/shared';
@@ -14,10 +13,8 @@ import type {
   StoryCard,
   StoryCardImageState,
 } from '../../shared/reader/types';
-import type { ReaderArticleState } from '../../shared/reader/schemas';
-import { fetchArticle } from './article';
 import { convertPicture, type ImageCodec } from './codec';
-import { isTransientD1Error, withD1Retry } from './d1-retry';
+import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { imageSize } from './imageSize';
 import { takeImagesConversion } from './imagesCap';
@@ -84,11 +81,10 @@ export interface PrepareState {
   id: string;
   imageState: StoryCardImageState;
   image: StoryCard['image'];
-  articleState: ReaderArticleState;
 }
 
 function needsWork(
-  state: ReaderStory['imageState'] | ReaderStory['articleState'],
+  state: ReaderStory['imageState'],
   prepareAt: number | null,
   now: number,
 ): boolean {
@@ -99,15 +95,13 @@ function needsWork(
 /**
  * Prepares the stories the reader is about to reach. The picture is done in
  * the call (download, resize through the Images binding, store), so the
- * answer carries it ready. The article, and a picture the binding cannot take
- * (over the daily cap, a binding error, Node dev), go to one
- * readerPrepareStories job. Unknown ids are left out. Article work is for
- * signed-in callers only; the picture is shared by everyone, so any caller
+ * answer carries it ready. A picture the binding cannot take (over the daily
+ * cap, a binding error, Node dev) goes to one readerPrepareStories job.
+ * Unknown ids are left out. The picture is shared by everyone, so any caller
  * prepares it.
  */
 export async function readerPrepare(
   deps: PrepareDeps,
-  userId: string | null,
   storyIds: string[],
 ): Promise<{ states: PrepareState[] }> {
   const ids = [...new Set(storyIds)].slice(0, PREPARE_MAX_IDS);
@@ -122,24 +116,19 @@ export async function readerPrepare(
     const id = ids[i];
     if (!found || id === undefined) continue;
     let s: ReaderStory = found;
-    const picture = needsWork(s.imageState, s.prepareAt, deps.now);
-    const article =
-      userId !== null && needsWork(s.articleState, s.prepareAt, deps.now);
-    if (picture || article) {
+    if (needsWork(s.imageState, s.prepareAt, deps.now)) {
       // Marking pending first keeps a second caller from doing the same work.
-      const fields: DocFields<ReaderStory> = { prepareAt: deps.now };
-      if (picture) fields.imageState = 'pending';
-      if (article) fields.articleState = 'pending';
+      const fields: DocFields<ReaderStory> = {
+        prepareAt: deps.now,
+        imageState: 'pending',
+      };
       const updated = await withD1Retry(() =>
         deps.db.setDocFieldsOrIgnore(collections.readerStory, id, fields),
       );
       if (updated) {
         s = updated;
-        if (article) queued.add(id);
-        if (picture) {
-          if (deps.picture?.images) pictureNow.push(s);
-          else queued.add(id);
-        }
+        if (deps.picture?.images) pictureNow.push(s);
+        else queued.add(id);
       }
     }
     stories.push(s);
@@ -185,7 +174,6 @@ export async function readerPrepare(
       id: s._id,
       imageState: cardImageState(s.imageState),
       image: cardImage(s, deps.imageUrl),
-      articleState: s.articleState,
     };
   });
   return { states };
@@ -366,19 +354,9 @@ async function preparePicture(
   }
 }
 
-async function prepareArticle(
-  s: ReaderStory,
-  deps: PrepareStoryDeps,
-): Promise<Pick<ReaderStory, 'articleState' | 'articleHtml'>> {
-  const article = await fetchArticle(s.url, deps.fetcher);
-  return article
-    ? { articleState: 'full', articleHtml: article.html }
-    : { articleState: 'preview', articleHtml: null };
-}
-
 /**
- * Does the work readerPrepare marked `pending` on one story: the picture, the
- * article, or both (in parallel). Never throws for a bad picture or page.
+ * Does the picture readerPrepare marked `pending` on one story. Never throws
+ * for a bad picture; a transient D1 error is thrown so the queue retries.
  */
 export async function prepareStory(
   db: ReaderDb,
@@ -388,40 +366,12 @@ export async function prepareStory(
   const s = await withD1Retry(() =>
     db.getDoc(collections.readerStory, storyId),
   );
-  if (!s) return;
-  const picture = s.imageState === 'pending';
-  const article = s.articleState === 'pending';
-  if (!picture && !article) return;
-
-  const [pictureFields, articleFields] = await Promise.all([
-    picture ? preparePicture(storyId, s, deps, deps.codec) : null,
-    article ? prepareArticle(s, deps) : null,
-  ]);
-  const fields: DocFields<ReaderStory> = {
-    ...(pictureFields ?? {}),
-    ...(articleFields ?? {}),
-  };
-  try {
-    await withD1Retry(() =>
-      db.setDocFieldsOrIgnore(collections.readerStory, storyId, fields),
-    );
-  } catch (error) {
-    // A transient error that outlasted the retries is thrown, so the queue
-    // runs the job again. Anything else (a row over D1's size limit) will fail
-    // the same way every time: keep the picture and show the preview, so the
-    // story never stays pending or comes back to the queue.
-    if (isTransientD1Error(error) || !articleFields?.articleHtml) throw error;
-    console.warn(
-      `[reader/prepare] ${storyId}: could not store the article, showing the preview: ${describeError(error)}`,
-    );
-    await withD1Retry(() =>
-      db.setDocFieldsOrIgnore(collections.readerStory, storyId, {
-        ...(pictureFields ?? {}),
-        articleState: 'preview',
-        articleHtml: null,
-      }),
-    );
-  }
+  if (s?.imageState !== 'pending') return;
+  const fields = await preparePicture(storyId, s, deps, deps.codec);
+  if (!fields) return;
+  await withD1Retry(() =>
+    db.setDocFieldsOrIgnore(collections.readerStory, storyId, fields),
+  );
 }
 
 /**

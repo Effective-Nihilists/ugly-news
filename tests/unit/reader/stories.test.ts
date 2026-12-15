@@ -62,8 +62,6 @@ function story(
     imageW: null,
     imageH: null,
     imageState: 'none',
-    articleHtml: null,
-    articleState: 'todo',
     prepareAt: null,
     ...dbDefaults(),
     ...extra,
@@ -484,68 +482,24 @@ describe('readerStory', () => {
     expect(await readerStory(deps, USER, 'nope')).toBeNull();
   });
 
-  it('signed-out callers never get article text', async () => {
-    await put(
-      story('the-verge', 1, {
-        articleHtml: '<p>the full article</p>',
-        articleState: 'full',
-      }),
-    );
+  it('shows the feed text, signed in or out', async () => {
+    await put(story('the-verge', 1));
+    for (const who of [null, USER]) {
+      const out = await readerStory(deps, who, 'the-verge_1');
+      expect(out!.html).toBe(story('the-verge', 1).feedHtml);
+      expect(out!.previewOnly).toBe(true);
+    }
     const out = await readerStory(deps, null, 'the-verge_1');
-    expect(out!.source).toBe('feed');
-    expect(out!.html).not.toContain('the full article');
-    expect(out!.previewOnly).toBe(true);
     expect(out!.read).toBe(false);
     expect(out!.saved).toBe(false);
-
-    const signedIn = await readerStory(deps, USER, 'the-verge_1');
-    expect(signedIn!.source).toBe('article');
-    expect(signedIn!.html).toBe('<p>the full article</p>');
-    expect(signedIn!.previewOnly).toBe(false);
   });
 
-  it('signed out, a story without full feed text is a preview even while its article is todo or pending', async () => {
+  it('a full feed post is not a preview', async () => {
     await put(
-      story('the-verge', 1, { articleState: 'todo' }),
-      story('the-verge', 2, { articleState: 'pending' }),
-      story('the-verge', 3, {
-        feedFullText: true,
-        feedHtml: words(200),
-        articleState: 'feed',
-      }),
+      story('the-verge', 1, { feedFullText: true, feedHtml: words(200) }),
     );
-    for (const id of ['the-verge_1', 'the-verge_2']) {
-      const out = await readerStory(deps, null, id);
-      expect(out!.source).toBe('feed');
-      expect(out!.previewOnly).toBe(true);
-      // Signed in, the same story is waiting for its article, not a preview.
-      expect((await readerStory(deps, USER, id))!.previewOnly).toBe(false);
-    }
-    expect((await readerStory(deps, null, 'the-verge_3'))!.previewOnly).toBe(
-      false,
-    );
-  });
-
-  it('a story with feed text only and a failed article fetch says previewOnly', async () => {
-    await put(story('the-verge', 1, { articleState: 'preview' }));
-    const out = await readerStory(deps, USER, 'the-verge_1');
-    expect(out!.source).toBe('feed');
-    expect(out!.previewOnly).toBe(true);
-  });
-
-  it('a full feed post or an article still on its way is not a preview', async () => {
-    await put(
-      story('the-verge', 1, {
-        feedFullText: true,
-        feedHtml: words(200),
-        articleState: 'feed',
-      }),
-      story('the-verge', 2, { articleState: 'todo' }),
-      story('the-verge', 3, { articleState: 'pending' }),
-    );
-    for (const id of ['the-verge_1', 'the-verge_2', 'the-verge_3']) {
-      const out = await readerStory(deps, USER, id);
-      expect(out!.source).toBe('feed');
+    for (const who of [null, USER]) {
+      const out = await readerStory(deps, who, 'the-verge_1');
       expect(out!.previewOnly).toBe(false);
     }
   });

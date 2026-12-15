@@ -67,7 +67,6 @@ describe('stories state', () => {
         id: 'b',
         imageState: 'ready',
         image: { src: 'https://img/b.webp', w: 10, h: 5 },
-        articleState: 'full',
       },
     ]);
     expect(s.list[1]!.imageState).toBe('ready');
@@ -104,23 +103,14 @@ describe('prepare ahead', () => {
     ]);
   });
 
-  it('re-polls only stories still being prepared', () => {
+  it('re-polls only stories whose picture is still being made', () => {
     expect(
       stillPending([
-        { id: 'a', imageState: 'pending', image: null, articleState: 'full' },
-        { id: 'b', imageState: 'ready', image: null, articleState: 'pending' },
-        { id: 'c', imageState: 'ready', image: null, articleState: 'todo' },
-        { id: 'd', imageState: 'failed', image: null, articleState: 'feed' },
+        { id: 'a', imageState: 'pending', image: null },
+        { id: 'b', imageState: 'ready', image: null },
+        { id: 'c', imageState: 'none', image: null },
+        { id: 'd', imageState: 'failed', image: null },
       ]),
-    ).toEqual(['a', 'b']);
-  });
-
-  it('a signed-out summary-only story (article todo, picture done) stops polling at once', () => {
-    expect(
-      stillPending([
-        { id: 's', imageState: 'ready', image: null, articleState: 'todo' },
-        { id: 't', imageState: 'none', image: null, articleState: 'todo' },
-      ]),
-    ).toEqual([]);
+    ).toEqual(['a']);
   });
 });

@@ -141,17 +141,7 @@ export function nextToPrepare(
   return out;
 }
 
-/**
- * Stories whose picture or article is still being made. An article in `todo`
- * is not: a signed-out caller never queues article work, so a summary-only
- * story stays `todo` for them for good, and polling it would only spend the
- * shared signed-out rate limit. (A signed-in caller sees `todo` only when the
- * story row is gone.)
- */
+/** Stories whose picture is still being made. */
 export function stillPending(states: PrepareState[]): string[] {
-  return states
-    .filter(
-      (st) => st.imageState === 'pending' || st.articleState === 'pending',
-    )
-    .map((st) => st.id);
+  return states.filter((st) => st.imageState === 'pending').map((st) => st.id);
 }

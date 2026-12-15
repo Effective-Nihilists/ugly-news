@@ -232,11 +232,9 @@ describe('ingestFeed', () => {
     const byTitle = new Map(m.stories().map((s) => [s['title'], s]));
     expect(byTitle.get('Post 1')).toMatchObject({
       feedFullText: true,
-      articleState: 'feed',
     });
     expect(byTitle.get('Post 2')).toMatchObject({
       feedFullText: false,
-      articleState: 'todo',
     });
   });
 

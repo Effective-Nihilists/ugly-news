@@ -1,10 +1,18 @@
 // The reader view's text and footer, inside a full-screen story page. Shows the
-// feed text at once and the full story once `readerStory` answers. The HTML is
-// already sanitised by the server; here links open in a new tab and pictures
-// that fail to load are hidden, so no broken image ever shows.
+// feed text at once. For a summary-only feed, Ugly Studio reads the story's
+// page (studioArticle.ts) and swaps the article in; anywhere else a small ad
+// says Studio would. The feed HTML is sanitised by the server, the page by
+// DOMPurify; here links open in a new tab and pictures that fail to load are
+// hidden, so no broken image ever shows.
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Pressable } from 'ugly-app/client';
 import type { StoryCard, StoryFull } from '../../shared/reader/types';
+import {
+  inAnyStudio,
+  STUDIO_URL,
+  usePageRead,
+  type PageRead,
+} from './studioArticle';
 import { color } from './theme';
 
 /** Links to a new tab, safely; pictures load lazily. */
@@ -77,10 +85,13 @@ export function ReaderView({
   sidePad?: number;
 }): React.ReactElement {
   const sides = `calc(${sidePad}px + var(--safe-area-inset-right)) 0 calc(${sidePad}px + var(--safe-area-inset-left))`;
+  const page = usePageRead(full);
   return (
     <>
       <div
-        data-reader-text={full ? full.source : 'snippet'}
+        data-reader-text={
+          page.state === 'ready' ? 'page' : full ? 'feed' : 'snippet'
+        }
         style={{
           padding: `0 ${sides}`,
           fontFamily: 'var(--reader-serif)',
@@ -88,7 +99,9 @@ export function ReaderView({
           lineHeight: 1.58,
         }}
       >
-        {full ? (
+        {page.state === 'ready' ? (
+          <StoryHtml html={page.html} />
+        ) : full ? (
           <StoryHtml html={full.html} />
         ) : card.snippet ? (
           <div className="reader-body">
@@ -104,11 +117,7 @@ export function ReaderView({
           gap: 8,
         }}
       >
-        {full?.previewOnly && (
-          <p style={{ margin: '0 0 4px', color: color('muted') }}>
-            This site only shares a preview.
-          </p>
-        )}
+        {full?.previewOnly && <PreviewNote page={page} storyId={card.id} />}
         {showOriginal && (
           <a
             href={card.url}
@@ -151,6 +160,58 @@ export function ReaderView({
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * Under a summary: in Studio, how reading the page went; anywhere else a
+ * small ad for Studio, which can show the whole story here.
+ */
+function PreviewNote({
+  page,
+  storyId,
+}: {
+  page: PageRead;
+  storyId: string;
+}): React.ReactElement | null {
+  const muted: React.CSSProperties = {
+    margin: '0 0 4px',
+    color: color('muted'),
+    fontSize: 15,
+  };
+  if (page.state === 'ready') return null;
+  if (page.state === 'loading')
+    return (
+      <p data-id={`page-loading-${storyId}`} style={muted} aria-live="polite">
+        Opening the full story…
+      </p>
+    );
+  if (page.state === 'failed')
+    return (
+      <p data-id={`page-failed-${storyId}`} style={muted}>
+        The full story could not be opened here.
+      </p>
+    );
+  if (inAnyStudio())
+    return (
+      <p data-id={`preview-only-${storyId}`} style={muted}>
+        This site only shares a preview.
+      </p>
+    );
+  return (
+    <p data-id={`studio-ad-${storyId}`} style={muted}>
+      This site only shares a preview.{' '}
+      <a
+        href={STUDIO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-id={`get-studio-${storyId}`}
+        style={{ color: color('text'), fontWeight: 700 }}
+      >
+        Ugly Studio
+      </a>{' '}
+      shows the whole story right here.
+    </p>
   );
 }
 

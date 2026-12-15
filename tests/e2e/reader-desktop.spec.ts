@@ -350,6 +350,105 @@ test('reader overlay next and previous move through stories', async ({
   await desk.context.close();
 });
 
+test('outside Studio a preview story offers Ugly Studio and the original', async ({
+  browser,
+}) => {
+  const desk = await openDesk(browser);
+  const { page } = desk;
+  await page.goto('/');
+  await ready(page);
+  await notch(page, 1);
+  await notch(page, 2);
+  await story(page, 'e2e_06').click();
+  const dialog = overlay(page);
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_06'));
+  await expect(dialog.locator('[data-reader-text]')).toHaveAttribute(
+    'data-reader-text',
+    'feed',
+  );
+  const ad = dialog.locator('[data-id="studio-ad-e2e_06"]');
+  await expect(ad).toContainText('This site only shares a preview.');
+  await expect(dialog.locator('[data-id="get-studio-e2e_06"]')).toHaveAttribute(
+    'href',
+    'https://studio.ugly.bot',
+  );
+  await expect(dialog.locator('[data-id="reader-original"]')).toHaveAttribute(
+    'target',
+    '_blank',
+  );
+  // A full feed post needs no Studio.
+  await dialog.locator('[data-id="reader-prev"]').click();
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_05'));
+  await expect(dialog.locator('[data-id^="studio-ad-"]')).toHaveCount(0);
+  expect(desk.errors).toEqual([]);
+  await desk.context.close();
+});
+
+test('inside Studio a preview story shows the page read with the user session', async ({
+  browser,
+}) => {
+  const desk = await openDesk(browser);
+  const { page } = desk;
+  // Studio's bridge, faked: browse is granted, and the page it "loads" has
+  // the full story inside page furniture and a script.
+  await page.addInitScript(() => {
+    const words = (n: number): string =>
+      Array.from(
+        { length: n },
+        (_, i) =>
+          `<p>Full story paragraph ${i}, with enough plain words to read like the reporting it is.</p>`,
+      ).join('');
+    const calls: string[] = [];
+    Object.assign(window, {
+      __studioCalls: calls,
+      UglyNative: {
+        platform: 'desktop',
+        invoke: (channel: string, payload: { url?: string }) => {
+          calls.push(`${channel} ${payload?.url ?? ''}`.trim());
+          if (channel === 'permissions.query')
+            return Promise.resolve({ granted: { browse: 'granted' } });
+          if (channel === 'browse.extract')
+            return Promise.resolve({
+              url: payload.url,
+              title: 'Story',
+              format: 'html',
+              content: `<html><head><title>Story</title></head><body><nav>Menu</nav><article><h1>Story</h1>${words(12)}<script>window.__ran = 1</script></article><footer>Footer</footer></body></html>`,
+              length: 1,
+            });
+          return Promise.resolve(undefined);
+        },
+        subscribe: () => () => undefined,
+      },
+    });
+  });
+  await page.goto('/');
+  await ready(page);
+  await notch(page, 1);
+  await notch(page, 2);
+  await story(page, 'e2e_06').click();
+  const dialog = overlay(page);
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_06'));
+  const text = dialog.locator('[data-reader-text]');
+  await expect(text).toHaveAttribute('data-reader-text', 'page');
+  await expect(text).toContainText('Full story paragraph 11');
+  await expect(text).not.toContainText('Footer');
+  await expect(dialog.locator('[data-id^="studio-ad-"]')).toHaveCount(0);
+  await expect(dialog.locator('[data-id^="page-failed-"]')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as { __ran?: number }).__ran)).toBe(
+    undefined,
+  );
+  const calls = await page.evaluate(
+    () => (window as unknown as { __studioCalls: string[] }).__studioCalls,
+  );
+  expect(calls).toContain('browse.extract https://example.com/e2e_06');
+  // Only summary-only stories are read: never the full feed posts around it.
+  expect(calls.filter((c) => c.startsWith('browse.extract'))).toEqual([
+    'browse.extract https://example.com/e2e_06',
+  ]);
+  expect(desk.errors).toEqual([]);
+  await desk.context.close();
+});
+
 test('keyboard paging works', async ({ browser }) => {
   const desk = await openDesk(browser);
   const { page } = desk;

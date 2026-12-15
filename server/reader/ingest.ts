@@ -98,8 +98,6 @@ function toStory(
     imageW: null,
     imageH: null,
     imageState: item.imageUrl ? 'todo' : 'none',
-    articleHtml: null,
-    articleState: feedFullText ? 'feed' : 'todo',
     prepareAt: null,
     ...dbDefaults(),
   };

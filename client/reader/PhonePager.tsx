@@ -4,7 +4,7 @@
 // changing filters and loading never do (`phoneMarks`, with −1 as the landing).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pager, type PopupOptions } from 'ugly-app/client';
-import { useUserId, type PrepareState } from './api';
+import { useUserId } from './api';
 import { Landing } from './Landing';
 import { phoneMarks } from './marking';
 import {
@@ -42,15 +42,8 @@ export function PhonePager(): React.ReactElement {
 
   const current = index >= 1 ? list[index - 1] : undefined;
   const next = list[Math.max(index, 0)];
-  const { fulls, onPrepared } = useFullStories([current?.id, next?.id], userId);
-  const merge = useCallback(
-    (states: PrepareState[]) => {
-      mergePrepared(states);
-      onPrepared(states);
-    },
-    [mergePrepared, onPrepared],
-  );
-  usePrepareAhead(list, index - 1, merge);
+  const { fulls } = useFullStories([current?.id, next?.id], userId);
+  usePrepareAhead(list, index - 1, mergePrepared);
 
   // Keep loading ahead of the reader.
   useEffect(() => {

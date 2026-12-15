@@ -96,8 +96,6 @@ function story(
     imageW: null,
     imageH: null,
     imageState: imageKey ? 'ready' : 'none',
-    articleHtml: null,
-    articleState: 'todo',
     prepareAt: null,
     ...dbDefaults(),
   };
