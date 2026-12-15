@@ -40,4 +40,12 @@ export const cronTasks = defineWorkers({
     description: 'Continue the daily clean-up',
     timeout: 60_000,
   }),
+
+  // Prepare one story ahead of the reader: picture to WebP in R2, and the
+  // article when readerPrepare marked it pending.
+  readerPrepareStory: defineWorker({
+    input: z.object({ storyId: z.string().min(1).max(400) }),
+    description: 'Convert a story picture to WebP and fetch its article',
+    timeout: 60_000,
+  }),
 });

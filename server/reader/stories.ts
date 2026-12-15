@@ -257,6 +257,30 @@ async function userSiteNames(
   return names;
 }
 
+/** The picture a card shows: our stored copy, else the publisher's, none once failed. */
+export function cardImage(
+  s: Pick<
+    StoryData,
+    'imageState' | 'imageKey' | 'imageSrc' | 'imageW' | 'imageH'
+  >,
+  imageUrl: (key: string) => string,
+): StoryCard['image'] {
+  const src =
+    s.imageState === 'failed'
+      ? null
+      : s.imageKey
+        ? imageUrl(s.imageKey)
+        : s.imageSrc;
+  return src ? { src, w: s.imageW, h: s.imageH } : null;
+}
+
+/** The importer's `todo` reads as `pending` on a card. */
+export function cardImageState(
+  state: StoryData['imageState'],
+): StoryCardImageState {
+  return state === 'todo' ? 'pending' : state;
+}
+
 function cardOf(
   id: string,
   s: StoryData,
@@ -266,15 +290,8 @@ function cardOf(
   saved: boolean,
 ): StoryCard {
   const site = catalog.siteById.get(s.siteId);
-  const src =
-    s.imageState === 'failed'
-      ? null
-      : s.imageKey
-        ? deps.imageUrl(s.imageKey)
-        : s.imageSrc;
-  const image = src ? { src, w: s.imageW, h: s.imageH } : null;
-  const imageState: StoryCardImageState =
-    s.imageState === 'todo' ? 'pending' : s.imageState;
+  const image = cardImage(s, deps.imageUrl);
+  const imageState = cardImageState(s.imageState);
   return {
     id,
     siteId: s.siteId,

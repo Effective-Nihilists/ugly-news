@@ -1,5 +1,5 @@
 import { authReq, req, z } from 'ugly-app/shared';
-import { MarkOpSchema } from './schemas';
+import { MarkOpSchema, readerArticleStates } from './schemas';
 
 export const PrefsDataSchema = z.object({
   groups: z.array(z.string()),
@@ -71,6 +71,13 @@ const StoryCursorSchema = z.object({
   id: z.string().min(1).max(400),
 });
 
+const PrepareStateSchema = z.object({
+  id: z.string(),
+  imageState: StoryCardSchema.shape.imageState,
+  image: StoryCardSchema.shape.image,
+  articleState: z.enum(readerArticleStates),
+});
+
 export const readerRequests = {
   readerPrefsGet: authReq({
     input: z.object({}),
@@ -136,5 +143,17 @@ export const readerRequests = {
     input: z.object({ storyId: z.string().min(1).max(400) }),
     output: StoryFullSchema.nullable(),
     rateLimit: { max: 120, window: 60 },
+  }),
+
+  /**
+   * Prepare the next stories ahead of the reader: picture to WebP once for
+   * everyone, the article for summary-only feeds (signed-in callers only).
+   */
+  readerPrepare: req({
+    input: z.object({
+      storyIds: z.array(z.string().min(1).max(400)).max(12),
+    }),
+    output: z.object({ states: z.array(PrepareStateSchema) }),
+    rateLimit: { max: 60, window: 60 },
   }),
 };

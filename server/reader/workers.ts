@@ -10,6 +10,8 @@ import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { describeError, ingestFeed, type Fetcher } from './ingest';
 import { enqueueTask } from './queue';
+import type { ImageCodec } from './codec';
+import { prepareStory, type PrepareStoryDeps } from './prepare';
 import { MAX_PRUNE_ROUNDS, pruneReader } from './retention';
 import { safeFetch } from './safeFetch';
 
@@ -175,12 +177,36 @@ async function dailyStep(
   await enqueueTask('readerDailyStep', { round: round + 1 });
 }
 
+/** No fallback codec given: the picture is marked failed rather than kept pending. */
+function noCodec(): Promise<ImageCodec> {
+  return Promise.reject(new Error('no fallback image codec configured'));
+}
+
+export interface ReaderWorkerDeps {
+  fetcher?: Fetcher;
+  now?: () => number;
+  /**
+   * The fallback picture codec. The entries pass wasmCodec; it is injected so
+   * nothing a unit test imports loads the .wasm modules.
+   */
+  codec?: () => Promise<ImageCodec>;
+  /** Per job: the Images binding and storage. Defaults to the adapter's. */
+  pictures?: () => Pick<PrepareStoryDeps, 'images' | 'storage'>;
+}
+
 export function createReaderWorkers(
   getDb: () => ReaderDb,
-  deps: { fetcher?: Fetcher; now?: () => number } = {},
+  deps: ReaderWorkerDeps = {},
 ): WorkerHandlers<typeof cronTasks> {
   const fetcher = deps.fetcher ?? safeFetch;
   const now = deps.now ?? Date.now;
+  const codec = deps.codec ?? noCodec;
+  const pictures =
+    deps.pictures ??
+    (() => {
+      const adapter = getAdapter();
+      return { images: adapter.images, storage: adapter.storage };
+    });
   return {
     readerHourly: async () => {
       const due = await dueSiteIds(getDb(), now());
@@ -196,6 +222,9 @@ export function createReaderWorkers(
     },
     readerFeedBatch: async ({ siteIds }) => {
       await runFeedBatch(getDb(), siteIds, now(), fetcher);
+    },
+    readerPrepareStory: async ({ storyId }) => {
+      await prepareStory(getDb(), storyId, { ...pictures(), codec, fetcher });
     },
   };
 }

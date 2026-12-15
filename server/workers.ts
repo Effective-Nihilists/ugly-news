@@ -17,7 +17,9 @@ import { setReaderPush, type ReaderDb } from './reader/db';
 import type { RequestHandlers } from 'ugly-app';
 import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
+import { prepareDeps, readerPrepare } from './reader/prepare';
 import { adapterDeps, readerStories, readerStory } from './reader/stories';
+import { wasmCodec } from './reader/codec-wasm';
 import { createReaderWorkers } from './reader/workers';
 import { d1Migrations } from './migrations-d1';
 
@@ -40,6 +42,8 @@ const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
     readerStories(adapterDeps(wdb()), userId, input),
   readerStory: (userId, { storyId }) =>
     readerStory(adapterDeps(wdb()), userId, storyId),
+  readerPrepare: (userId, { storyIds }) =>
+    readerPrepare(prepareDeps(wdb()), userId, storyIds),
 };
 
 const app = createWorkersApp(
@@ -47,7 +51,7 @@ const app = createWorkersApp(
   requestHandlers,
   collections,
   (cfg) => {
-    cfg.setWorkers(cronTasks, createReaderWorkers(wdb));
+    cfg.setWorkers(cronTasks, createReaderWorkers(wdb, { codec: wasmCodec }));
     cfg.setD1Migrations(d1Migrations);
   },
 );

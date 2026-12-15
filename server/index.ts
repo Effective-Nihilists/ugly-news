@@ -19,7 +19,9 @@ import { resolveUserEmail } from './reader/userEmail';
 import { readerDb, readerPush, setReaderDb, setReaderPush } from './reader/db';
 import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
+import { prepareDeps, readerPrepare } from './reader/prepare';
 import { adapterDeps, readerStories, readerStory } from './reader/stories';
+import { wasmCodec } from './reader/codec-wasm';
 import { createReaderWorkers } from './reader/workers';
 import { cronTasks } from '../shared/cron';
 import { experiments } from '../shared/experiments';
@@ -44,6 +46,8 @@ const app = createApp(
       readerStories(adapterDeps(readerDb()), userId, input),
     readerStory: (userId, { storyId }) =>
       readerStory(adapterDeps(readerDb()), userId, storyId),
+    readerPrepare: (userId, { storyIds }) =>
+      readerPrepare(prepareDeps(readerDb()), userId, storyIds),
 
     createTodo: async (userId, { text }) => {
       const _id = crypto.randomUUID();
@@ -156,7 +160,10 @@ const app = createApp(
       criticalKeys: stringsDef.criticalKeys,
       getTable: (lang) => tables[lang] ?? tables[stringsDef.defaultLang]!,
     });
-    configurator.setWorkers(cronTasks, createReaderWorkers(readerDb));
+    configurator.setWorkers(
+      cronTasks,
+      createReaderWorkers(readerDb, { codec: wasmCodec }),
+    );
     configurator.setOnEmail(async (inbound: InboundEmail) => {
       await Promise.resolve();
       console.log('[Email] Received:', {
