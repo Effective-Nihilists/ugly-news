@@ -5,7 +5,7 @@
 import { getAdapter } from 'ugly-app/server/adapter/workers';
 import type { cronTasks } from '../../shared/cron';
 
-// Names of the queue-only (fan-out) workers.
+// Names of the queue-only (fan-out) workers. Empty until the reader defines some.
 type WorkerName = keyof typeof cronTasks;
 
 /**

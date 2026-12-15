@@ -1,5 +1,4 @@
 import type { D1Migration } from 'ugly-app/server';
-import { enqueueTask } from '../news/queue';
 
 /**
  * Restart the drain for the file sweep. The chain 003 started failed on its
@@ -9,7 +8,7 @@ import { enqueueTask } from '../news/queue';
  */
 export const newsRetentionResumeFiles: D1Migration = {
   name: '004_news_retention_resume_files',
-  up: async () => {
-    await enqueueTask('pruneOldNewsStep', { round: 1 });
-  },
+  // The pruneOldNewsStep worker was removed with the old news app, so this
+  // is a no-op. The migration stays registered so its name remains recorded.
+  up: () => Promise.resolve(),
 };

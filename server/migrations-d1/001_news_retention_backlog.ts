@@ -1,5 +1,4 @@
 import type { D1Migration } from 'ugly-app/server';
-import { enqueueTask } from '../news/queue';
 
 /**
  * Start draining the retention backlog at deploy instead of at the next
@@ -12,7 +11,7 @@ import { enqueueTask } from '../news/queue';
  */
 export const newsRetentionBacklog: D1Migration = {
   name: '001_news_retention_backlog',
-  up: async () => {
-    await enqueueTask('pruneOldNewsStep', { round: 1 });
-  },
+  // The pruneOldNewsStep worker was removed with the old news app, so this
+  // is a no-op. The migration stays registered so its name remains recorded.
+  up: () => Promise.resolve(),
 };

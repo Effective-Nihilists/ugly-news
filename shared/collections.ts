@@ -111,7 +111,8 @@ export const collections = defineCollections({
     },
   },
 
-  // ─── News ──────────────────────────────────────────────────────────────
+  // ─── Legacy news collections (legacy, read by nothing) ─────────────────
+  // Kept defined so no migration drops their tables; the reader does not use them.
   // RSS feed registry (small, read often → cache; publicly readable).
   newsFeed: {
     schema: NewsFeedDocSchema,
@@ -232,7 +233,7 @@ export const collections = defineCollections({
     },
     indexes: [{ fields: { date: -1 } }],
   },
-  // ─── Per-user news state ─────────────────────────────────────────────────
+  // ─── Legacy per-user news state (legacy, read by nothing) ────────────────
   userNewsRead: {
     schema: UserNewsReadSchema,
     meta: {

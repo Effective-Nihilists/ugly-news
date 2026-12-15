@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isTransientD1Error, withD1Retry } from '../../../server/news/download';
+import { isTransientD1Error, withD1Retry } from '../../../server/reader/d1-retry';
 
 /**
  * Production evidence (ugly-news v0.1.58, 2026-08-20..21): 22 log lines of
