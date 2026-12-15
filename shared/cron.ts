@@ -18,11 +18,26 @@ export const cronTasks = defineWorkers({
     timeout: 60_000,
   }),
 
+  // Daily: delete stories and pictures past 30 days (saved ones stay), then
+  // fold each user's mark batches into one. Continues itself in budgeted steps.
+  readerDaily: defineWorker({
+    schedule: DAILY,
+    description: 'Daily clean-up of old stories, pictures and mark batches',
+    timeout: 60_000,
+  }),
+
   // ── Queue-only jobs ────────────────────────────────────────────────────
   // Check up to 10 feeds, 4 at a time. One failing site never fails the job.
   readerFeedBatch: defineWorker({
     input: z.object({ siteIds: z.array(z.string()).max(50) }),
     description: 'Fetch and store new stories for a batch of sites',
     timeout: 180_000,
+  }),
+
+  // The next step of a daily clean-up that ran out of its batch budget.
+  readerDailyStep: defineWorker({
+    input: z.object({ round: z.number().int().min(1) }),
+    description: 'Continue the daily clean-up',
+    timeout: 60_000,
   }),
 });

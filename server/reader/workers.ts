@@ -1,6 +1,7 @@
 // The reader's worker handler map, shared by the Node entry (server/index.ts)
 // and the Workers entry (server/workers.ts) so cron and queue behave the same
 // on both runtimes.
+import { getAdapter } from 'ugly-app/server/adapter/workers';
 import type { WorkerHandlers } from 'ugly-app/shared';
 import { collections } from '../../shared/collections';
 import type { cronTasks } from '../../shared/cron';
@@ -9,6 +10,7 @@ import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { describeError, ingestFeed, type Fetcher } from './ingest';
 import { enqueueTask } from './queue';
+import { MAX_PRUNE_ROUNDS, pruneReader } from './retention';
 import { safeFetch } from './safeFetch';
 
 /** Sites per readerFeedBatch job. */
@@ -136,6 +138,45 @@ export async function runFeedBatch(
   await Promise.all(Array.from({ length: FEED_CONCURRENCY }, worker));
 }
 
+/**
+ * One budgeted clean-up pass; enqueue the next step while work remains.
+ * `round` is the number of this pass (1 for the cron run).
+ */
+async function dailyStep(
+  db: ReaderDb,
+  now: number,
+  round: number,
+): Promise<void> {
+  const adapter = getAdapter();
+  const exec = adapter.sqlite;
+  if (!exec) {
+    console.warn('[reader] no D1 binding; daily clean-up skipped');
+    return;
+  }
+  const { done } = await pruneReader({
+    exec,
+    db,
+    now,
+    storage: {
+      // The picture bucket is a logical name; the adapter's single R2 binding
+      // serves it through its public bucket.
+      delete: async (_bucket, key) => {
+        if (!adapter.storage.delete)
+          throw new Error('storage has no delete(); pictures kept');
+        await adapter.storage.delete('public', key);
+      },
+    },
+  });
+  if (done) return;
+  if (round >= MAX_PRUNE_ROUNDS) {
+    console.warn(
+      `[reader] clean-up stopped after ${MAX_PRUNE_ROUNDS} rounds with work left; tomorrow's run continues`,
+    );
+    return;
+  }
+  await enqueueTask('readerDailyStep', { round: round + 1 });
+}
+
 export function createReaderWorkers(
   getDb: () => ReaderDb,
   deps: { fetcher?: Fetcher; now?: () => number } = {},
@@ -148,6 +189,12 @@ export function createReaderWorkers(
       for (const siteIds of chunks(due, FEED_BATCH_SIZE)) {
         await enqueueTask('readerFeedBatch', { siteIds });
       }
+    },
+    readerDaily: async () => {
+      await dailyStep(getDb(), now(), 1);
+    },
+    readerDailyStep: async ({ round }) => {
+      await dailyStep(getDb(), now(), round);
     },
     readerFeedBatch: async ({ siteIds }) => {
       await runFeedBatch(getDb(), siteIds, now(), fetcher);
