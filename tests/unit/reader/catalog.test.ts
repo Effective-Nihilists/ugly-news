@@ -5,8 +5,8 @@ import { catalog } from '../../../shared/reader/catalog';
 const HTTP_ONLY_ALLOWLIST = new Set(['scientific-american']);
 
 describe('catalog', () => {
-  it('has 728 sites in 63 groups', () => {
-    expect(catalog.sites).toHaveLength(728);
+  it('has 726 sites in 63 groups', () => {
+    expect(catalog.sites).toHaveLength(726);
     expect(catalog.groups).toHaveLength(63);
   });
 

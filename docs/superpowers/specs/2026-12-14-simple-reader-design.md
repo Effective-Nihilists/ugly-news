@@ -1,8 +1,11 @@
 # Ugly News as a simple reader: design
 
-Status: design approved by the owner on 2026-12-14, with the daily limit and image
-handling settled the same day. Deploying is not approved. Items marked **(call)** are the
-writer's decisions, not something the owner asked for.
+Status: built and verified locally on 2026-12-14; not deployed. The design was approved
+by the owner on 2026-12-14, with the daily limit and image handling settled the same day.
+Deploying is not approved. Items marked **(call)** are the writer's decisions, not
+something the owner asked for. The reader view survey is in
+[2026-12-14-reader-survey.md](2026-12-14-reader-survey.md); `reader:check-feeds` and the
+survey must run again from Cloudflare, but only after the owner approves a deploy.
 
 ## Intent
 
@@ -189,6 +192,21 @@ with a post from the last 30 days on 2026-12-14, tested from a Mac, or had undat
 posts. Every feed must pass the check command again from Cloudflare before it ships;
 replace or drop failures. Feeds that failed that day but matter (The Guardian's other
 sections, CNBC, Serious Eats) are worth retrying from there.
+
+The done checks on 2026-12-14 started from 728 sites. Three feeds failed
+`reader:check-feeds` from the Mac, each only some of the time, so their answers were
+sampled over about 30 tries each:
+
+- Euronews: `www.euronews.com/rss` answered 406 in 6 of 35 tries. Replaced
+  by the publisher's FeedBurner feed, `feeds.feedburner.com/euronews/en/news`, which
+  answered all 18 tries and links to euronews.com.
+- Newsweek: `www.newsweek.com/rss` answered 406 in 24 of 32 tries, and no other
+  Newsweek feed address worked reliably. Dropped from Top news.
+- The Guardian World: `www.theguardian.com/world/rss` answered 403 in 30 of 31 tries;
+  the Guardian's other section feeds (international, US, Europe) also answered 403 on
+  more tries the longer they were tested. Dropped from World.
+
+That leaves 726 sites in 63 groups.
 
 Measured on 2026-12-14, these sites post between 7,000 and 12,000 stories a day. The
 median site posts about 4; the busiest post over 100. The 13 groups shown in the mockup

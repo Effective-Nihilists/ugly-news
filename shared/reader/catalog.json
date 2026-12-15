@@ -38,10 +38,6 @@
           "feed": "https://time.com/feed/"
         },
         {
-          "name": "Newsweek",
-          "feed": "https://www.newsweek.com/rss"
-        },
-        {
           "name": "Christian Science Monitor",
           "feed": "https://rss.csmonitor.com/feeds/all"
         },
@@ -268,10 +264,6 @@
         {
           "name": "NYT World",
           "feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
-        },
-        {
-          "name": "The Guardian World",
-          "feed": "https://www.theguardian.com/world/rss"
         },
         {
           "name": "Al Jazeera",
@@ -601,7 +593,8 @@
         },
         {
           "name": "Euronews",
-          "feed": "https://www.euronews.com/rss"
+          "feed": "https://feeds.feedburner.com/euronews/en/news",
+          "site": "https://www.euronews.com"
         },
         {
           "name": "Euractiv",

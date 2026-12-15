@@ -11,6 +11,8 @@
     "build:workers": "ugly-app build:workers",
     "gen:extension-registry": "tsx scripts/gen-extension-registry.ts",
     "reader:check-feeds": "tsx scripts/reader/check-feeds.ts",
+    "reader:live-check": "tsx --import ./node_modules/ugly-app/dist/cli/wasmImportHook.js scripts/reader/live-check.ts",
+    "reader:survey": "tsx scripts/reader/survey-reader.ts",
     "build:extension": "pnpm run gen:extension-registry && node scripts/build-extension.mjs",
     "build:extension:dev": "pnpm run gen:extension-registry && node scripts/build-extension.mjs --dev",
     "lint": "ugly-app lint",
