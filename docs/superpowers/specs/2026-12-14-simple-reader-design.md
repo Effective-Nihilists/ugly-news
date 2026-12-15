@@ -1,7 +1,7 @@
 # Ugly News as a simple reader: design
 
-Status: design approved by the owner on 2026-12-14. Deploying is not approved. The daily
-limit per site is still open. Items marked **(call)** are the
+Status: design approved by the owner on 2026-12-14, with the daily limit and image
+handling settled the same day. Deploying is not approved. Items marked **(call)** are the
 writer's decisions, not something the owner asked for.
 
 ## Intent
@@ -194,9 +194,11 @@ Measured on 2026-12-14, these sites post between 7,000 and 12,000 stories a day.
 median site posts about 4; the busiest post over 100. The 13 groups shown in the mockup
 come to 1,700 to 2,700 a day, which nobody can swipe through, so busy sites need a limit.
 
-**Proposed, waiting for the owner:** show at most the 10 newest stories a day from each
-site, with a "Show everything" switch per site. That brings the 13 mockup groups to about
-1,000 a day. Uncrate posts about 14 a day and starts with the switch on.
+**Decided by the owner:** keep at most the 25 newest stories a day from each feed. The
+importer simply does not save the rest. On 2026-12-14 this affected 106 of 725 feeds and
+brought the total to about 5,800 a day, or 1,600 for the 13 mockup groups. Bring a
+Trailer, The Hill, Phys.org and Dev.to were the biggest feeds it cut. The six named sites
+are all well under 25.
 
 ## Background processing
 
@@ -207,34 +209,39 @@ No AI, embeddings or clustering. Everything here is fetching, cleaning and stori
    answered "not modified" when tested, which skips parsing.
 2. **Save stories.** Store title, link, author, date and the feed's own text, sanitised.
    Write only new stories; never rewrite unchanged ones.
-3. **Save one picture per story.** Resize to at most 1,200 px wide, convert to WebP and
-   store it in R2. In a sample of 212, this cut the average from 558 KB to 59 KB. Keep
-   animated GIFs and comics legible: never upscale, and check comics at full width.
-   If a picture cannot be converted, use the publisher's own address.
-4. **On first open only:** fetch the full article and convert its remaining pictures,
-   then cache both for everyone.
-5. **Daily clean-up.** Delete stories and pictures after 30 days, except saved ones.
+3. **Note the picture, do not fetch it.** Store only the publisher's picture address.
+4. **Prepare stories just before they are shown.** When the app builds its list, it asks
+   the server to prepare the first 10 or so stories, then keeps about 10 ahead as the
+   user moves. The server accepts story ids only, never addresses. For each story it
+   fetches the lead picture, resizes it to at most 1,200 px wide (never upscaling),
+   converts it to WebP and stores it in R2, once for all readers. Animated GIFs stay
+   as they are. If a picture is too large, fails or is missing, the story falls back to
+   the publisher's address or to a text-only layout before the reader reaches it.
+   For stories whose feed has no full text, it also fetches and cleans the article for
+   the next story or two.
+5. **Daily clean-up.** Delete stories and their pictures after 30 days, except saved ones.
 
-Convert inside the Worker with a WASM encoder. Cloudflare's own image service costs $0.50
-per 1,000 pictures, or about $175 a month for every site. WASM in a Worker has a 128 MB
-memory limit and is not proven here yet, so test it first with large originals.
+Conversion runs in our own Worker with a WASM codec; Cloudflare's image service costs
+$0.50 per 1,000 and was rejected by the owner. A Worker has 128 MB of memory, and a
+24-megapixel photo needs about 96 MB once decoded, so the first build step measures
+memory and time on large real originals.
 
 ### Estimated monthly cost
 
-List prices on 2026-12-14, ignoring the included allowances because other apps share them.
-The $5 Workers plan is already paid for. Volumes are the high end, without the 10-a-day
-limit.
+List prices on 2026-12-14, ignoring included allowances because other apps share them. The
+$5 Workers plan is already paid for. Assumes about 20 database writes per story including
+its deletion, 0.3 s per picture conversion, and one reader seeing 300 stories a day.
 
-| | 13 groups, 246 sites | All 728 sites |
+| | 13 groups, 245 feeds | All 725 feeds |
 |---|---|---|
-| Stories a month | 81,000 | 353,000 |
-| Feed checks and queues | $0.30 | $1 |
-| Database writes and storage | $1.20 | $5 |
-| Picture conversion (estimated 0.3 s each) | $0.50 | $2 |
-| Picture storage and uploads | $0.50 | $2 |
-| **Total** | **about $3** | **about $10** |
+| Stories a day, with the 25 limit | 1,585 | 5,798 |
+| Hourly feed checks | $0.45 | $1.30 |
+| Saving and deleting stories | $0.95 | $3.50 |
+| Database storage | $0.30 | $0.75 |
+| Pictures, prepared when shown | $0.10 | $0.10 |
+| **Total** | **about $1.80** | **about $5.60** |
 
-Cost follows the number of followed sites, not the number of readers.
+Each extra heavy reader adds about $0.10 in pictures.
 
 ## How we know it is done
 
