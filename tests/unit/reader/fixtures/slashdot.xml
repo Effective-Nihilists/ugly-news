@@ -1,0 +1,436 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+
+<rdf:RDF
+ xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+ xmlns="http://purl.org/rss/1.0/"
+ xmlns:admin="http://webns.net/mvcb/"
+ xmlns:content="http://purl.org/rss/1.0/modules/content/"
+ xmlns:dc="http://purl.org/dc/elements/1.1/"
+ xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+ xmlns:syn="http://purl.org/rss/1.0/modules/syndication/"
+ xmlns:taxo="http://purl.org/rss/1.0/modules/taxonomy/"
+>
+
+<channel rdf:about="https://slashdot.org/">
+<title>Slashdot</title>
+<link>https://slashdot.org/</link>
+<description>News for nerds, stuff that matters</description>
+<dc:language>en-us</dc:language>
+<dc:rights>Copyright Slashdot Media. All Rights Reserved.</dc:rights>
+<dc:date>2026-12-15T01:04:18+00:00</dc:date>
+<dc:publisher>Slashdot Media</dc:publisher>
+<dc:creator>feedback@slashdot.org</dc:creator>
+<dc:subject>Technology</dc:subject>
+<syn:updateBase>1970-01-01T00:00+00:00</syn:updateBase>
+<syn:updateFrequency>1</syn:updateFrequency>
+<syn:updatePeriod>hourly</syn:updatePeriod>
+<items>
+ <rdf:Seq>
+  <rdf:li rdf:resource="https://news.slashdot.org/story/26/12/14/2249229/wikimedias-hardware-costs-have-tripled-since-december-2025?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://tech.slashdot.org/story/26/12/14/2239230/cloudflare-signs-86-billion-ai-deal-raises-revenue-forecasts?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://tech.slashdot.org/story/26/12/14/211249/google-overhauls-its-gemini-ai-agent-to-better-compete-with-muse-and-dots?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://entertainment.slashdot.org/story/26/12/14/2042256/logitech-harmony-cloud-outage-leaves-tv-remotes-unusable-for-days?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://entertainment.slashdot.org/story/26/12/14/2052219/the-lord-of-the-rings-the-hunt-for-gollum-trailer-shows-first-footage?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://slashdot.org/story/26/12/14/1958229/openais-skydive-feature-lets-users-control-a-computer-by-talking-to-it?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://apple.slashdot.org/story/26/12/14/1715252/ceo-john-ternus-insists-apple-isnt-passive-on-ai?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://news.slashdot.org/story/26/12/14/1653214/inside-metas-secretive-book-scanning-initiative-project-vellum?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://yro.slashdot.org/story/26/12/14/1648212/ftc-urged-to-stop-sketchy-bankruptcy-sales-as-google-prepares-to-buy-spirit-data?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://slashdot.org/story/26/12/14/0657203/anthropic-ceo-dario-amodei-says-we-dont-know-how-ai-models-work-but-believes-its-safer-than-predicted?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://tech.slashdot.org/story/26/12/14/0726219/big-outage-disrupts-instagram-facebook-and-whatsapp?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://slashdot.org/story/26/12/14/0328244/are-the-bitcoin-faithful-losing-their-religion-and-cashing-out?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://slashdot.org/story/26/12/14/0244215/microsoft-has-broken-its-own-cloud-again---this-time-azure-storage-and-a-dozen-downstream-services?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://tech.slashdot.org/story/26/12/14/0135225/kde-and-gnome-now-have-their-own-linux-distros-should-ubuntu-be-worried?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+  <rdf:li rdf:resource="https://games.slashdot.org/story/26/12/13/2318232/gta-6-devs-explain-why-they-voted-against-rockstar-union-deal?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed" />
+ </rdf:Seq>
+</items>
+<image rdf:resource="https://a.fsdn.com/sd/topics/topicslashdot.gif" />
+<textinput rdf:resource="https://slashdot.org/search.pl" />
+</channel>
+<image rdf:about="https://a.fsdn.com/sd/topics/topicslashdot.gif">
+<title>Slashdot</title>
+<url>https://a.fsdn.com/sd/topics/topicslashdot.gif</url>
+<link>https://slashdot.org/</link>
+</image>
+<item rdf:about="https://news.slashdot.org/story/26/12/14/2249229/wikimedias-hardware-costs-have-tripled-since-december-2025?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>Wikimedia's Hardware Costs Have Tripled Since December 2025</title>
+<link>https://news.slashdot.org/story/26/12/14/2249229/wikimedias-hardware-costs-have-tripled-since-december-2025?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>The Wikimedia Foundation says its hardware costs have tripled since December 2025, with annual spending rising from $4-5 million to $13 million "because of a global shortage of memory chips, processors, and data storage components driven by the rise of AI data centers." The nonprofit, which operates roughly 2,500 of its own servers, is also grappling with increased bot and scraper traffic that strains its infrastructure, warning that escalating costs could have far-reaching implications for its budget in the coming years. Data Center Dynamics reports: This combination is significantly affecting the foundation's budgeting, with Wikimedia noting that its spending on technology and the technical staff needed to support Wikipedia accounts for around half of the foundation's budget. "Although we have implemented measures to mitigate these technological and financial pressures, we expect these escalating costs to have more far-reaching implications for Foundation spending in the coming years."
+ 
+The blog post also gives a closer look at Wikimedia's IT footprint. The foundation opts to host its projects on its own servers, of which it has around 2,500. This has enabled Wikimedia to keep costs down and uphold its commitment to user privacy, the foundation said.
+ 
+Wikimedia is also hoping to expand its operations and bring in new projects, including making LLMs available to trusted community developers, hosted on its infrastructure. This could support, for example, checking if cited sources verify claims in Wikipedia articles accurately. "We want to make the platform available to more community members for similar projects -- but again, all of this will require more server capacity and hence more hardware (in this case also including GPUs)."&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=Wikimedia's+Hardware+Costs+Have+Tripled+Since+December+2025%3A+https%3A%2F%2Fnews.slashdot.org%2Fstory%2F26%2F12%2F14%2F2249229%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fnews.slashdot.org%2Fstory%2F26%2F12%2F14%2F2249229%2Fwikimedias-hardware-costs-have-tripled-since-december-2025%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://news.slashdot.org/story/26/12/14/2249229/wikimedias-hardware-costs-have-tripled-since-december-2025?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24177332&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>BeauHD</dc:creator>
+<dc:date>2026-12-15T01:00:00+00:00</dc:date>
+<dc:subject>wikipedia</dc:subject>
+<slash:department>no-sign-of-easing</slash:department>
+<slash:section>news</slash:section>
+<slash:hit_parade>0,0,0,0,0,0,0</slash:hit_parade>
+</item>
+<item rdf:about="https://tech.slashdot.org/story/26/12/14/2239230/cloudflare-signs-86-billion-ai-deal-raises-revenue-forecasts?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>Cloudflare Signs $8.6 Billion AI Deal, Raises Revenue Forecasts</title>
+<link>https://tech.slashdot.org/story/26/12/14/2239230/cloudflare-signs-86-billion-ai-deal-raises-revenue-forecasts?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>Cloudflare has signed a seven-year agreement worth more than $8.6 billion with an unnamed U.S.-based AI company to provide computing infrastructure for running AI agents at scale, including $7.9 billion in CPU computing capacity and more than $750 million in cloud services. The company also raised its full-year revenue forecast to nearly $3 billion. From a report: Cloudflare said it expects to deliver the initial capacity of about 45% of the total CPU infrastructure at the end of the second quarter of fiscal 2027, ramping to full deployment by the end of fiscal 2027. The agreement equates to more than $1.2 billion in average annual contract value over the seven-year term. Total incremental capital expenditures from the deal are estimated to be around $2.3 billion, with about half expected to be deployed in the fourth quarter of fiscal 2026 and about 40% in the first half of fiscal 2027. The rest will be in the third quarter of 2027.&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=Cloudflare+Signs+%248.6+Billion+AI+Deal%2C+Raises+Revenue+Forecasts%3A+https%3A%2F%2Ftech.slashdot.org%2Fstory%2F26%2F12%2F14%2F2239230%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Ftech.slashdot.org%2Fstory%2F26%2F12%2F14%2F2239230%2Fcloudflare-signs-86-billion-ai-deal-raises-revenue-forecasts%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://tech.slashdot.org/story/26/12/14/2239230/cloudflare-signs-86-billion-ai-deal-raises-revenue-forecasts?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24177330&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>BeauHD</dc:creator>
+<dc:date>2026-12-15T00:00:00+00:00</dc:date>
+<dc:subject>ai</dc:subject>
+<slash:department>AI-world</slash:department>
+<slash:section>technology</slash:section>
+<slash:comments>7</slash:comments>
+<slash:hit_parade>7,7,6,6,0,0,0</slash:hit_parade>
+</item>
+<item rdf:about="https://tech.slashdot.org/story/26/12/14/211249/google-overhauls-its-gemini-ai-agent-to-better-compete-with-muse-and-dots?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>Google Overhauls Its Gemini AI Agent to Better Compete With Muse and Dots</title>
+<link>https://tech.slashdot.org/story/26/12/14/211249/google-overhauls-its-gemini-ai-agent-to-better-compete-with-muse-and-dots?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>Google has unveiled its third major overhaul of its consumer AI agent in seven months to help it better compete against Meta's Muse and OpenAI's Dots personal assistants. The new redesign consolidates its previously branded Spark and Tasks offerings into a dedicated Gemini Agent tab that can make phone calls, shop online, monitor prices, sign into websites and proactively manage users' schedules and inboxes through a single, persistent conversation. "The new agent is rolling out for free in the U.S., Canada, Australia and South Korea, with plans to expand to more countries early next year," reports CNBC. "Google is also bringing new agent capabilities to its conversational voice product, Gemini Live, across more than 70 languages." CNBC reports: Josh Woodward, Google's vice president overseeing the Gemini app, acknowledged that the company has experimented with different approaches as its technology has evolved. He also said advances in Google's Gemini 4 family of AI models, particularly Hydrogen and Neon, have also enabled the company to build agents capable of handling more complex tasks over longer periods.
+ 
+Google isn't getting rid of its traditional chatbot. Users will still be able to start individual conversations for research, coding and other more involved projects. The company is betting that a separate, persistent conversation will become the default destination for everyday errands. "Other companies are choosing different names and fanciful things for their agent," Woodward said. "We want people to think Gemini can help me know stuff and do stuff."
+ 
+[...] In a demonstration on Friday, Woodward showed how Gemini had retrieved information about his family's minivan and placed five simultaneous phone calls to tire shops near Google's headquarters to compare prices and availability for replacement tires. The agent identified itself as an AI calling on behalf of a customer, and Woodward was able to review transcripts of the conversations.
+ 
+In another demonstration, Woodward showed how he had used his phone's camera to scan a box of Cheerios in his pantry, prompting Gemini to identify the product and add it to his family's Instacart shopping cart. Gemini will also anticipate users' needs without waiting for a prompt, preparing personalized morning briefings, flagging scheduling conflicts and unpaid bills, and suggesting things users may have overlooked ahead of a trip. With Gemini already reaching more than 1 billion monthly active users, Woodward sees the redesign as key to further growth. "We think this is the path to the next few billion users over time," he said.&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=Google+Overhauls+Its+Gemini+AI+Agent+to+Better+Compete+With+Muse+and+Dots%3A+https%3A%2F%2Ftech.slashdot.org%2Fstory%2F26%2F12%2F14%2F211249%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Ftech.slashdot.org%2Fstory%2F26%2F12%2F14%2F211249%2Fgoogle-overhauls-its-gemini-ai-agent-to-better-compete-with-muse-and-dots%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://tech.slashdot.org/story/26/12/14/211249/google-overhauls-its-gemini-ai-agent-to-better-compete-with-muse-and-dots?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24177268&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>BeauHD</dc:creator>
+<dc:date>2026-12-14T23:00:00+00:00</dc:date>
+<dc:subject>google</dc:subject>
+<slash:department>new-and-improved</slash:department>
+<slash:section>technology</slash:section>
+<slash:comments>11</slash:comments>
+<slash:hit_parade>11,11,11,11,0,0,0</slash:hit_parade>
+</item>
+<item rdf:about="https://entertainment.slashdot.org/story/26/12/14/2042256/logitech-harmony-cloud-outage-leaves-tv-remotes-unusable-for-days?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>Logitech Harmony Cloud Outage Leaves TV Remotes Unusable For Days</title>
+<link>https://entertainment.slashdot.org/story/26/12/14/2042256/logitech-harmony-cloud-outage-leaves-tv-remotes-unusable-for-days?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>A widespread outage of Logitech's Harmony cloud services has left many users unable to perform basic tasks with their universal remotes since December 9, including turning on their televisions and changing channels. Logitech confirmed that it took the services offline for security maintenance but declined to clarify whether the outage was related to a cyberattack or a recently disclosed Microsoft IIS vulnerability. BleepingComputer reports: "Logitech took Harmony cloud services offline to perform security maintenance. We are in the final steps of bringing the service back online within 24 hours and will share updates on status.logitech.com," a Logitech spokesperson told BleepingComputer. Prior to the statement, Logitech had not provided any public updates on the outage in nearly two days, frustrating customers and fueling speculation that the company may have suffered a cyberattack.
+ 
+The Harmony outage began on Wednesday, with customers reporting on Reddit that their remotes had suddenly stopped responding to commands and that the Harmony mobile app could no longer connect to Logitech's servers. Others reported that commands were severely delayed, with devices turning on or off or changing channels as much as ten minutes after pressing a button on their remote.
+ 
+[...] The outage is impacting numerous Harmony cloud services, including account management, token management, content management, the public API, the support site, and the Pro Portal. The MyHarmony.com website is also inaccessible, displaying an Amazon CloudFront "504 Gateway Timeout" error.&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=Logitech+Harmony+Cloud+Outage+Leaves+TV+Remotes+Unusable+For+Days%3A+https%3A%2F%2Fentertainment.slashdot.org%2Fstory%2F26%2F12%2F14%2F2042256%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fentertainment.slashdot.org%2Fstory%2F26%2F12%2F14%2F2042256%2Flogitech-harmony-cloud-outage-leaves-tv-remotes-unusable-for-days%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://entertainment.slashdot.org/story/26/12/14/2042256/logitech-harmony-cloud-outage-leaves-tv-remotes-unusable-for-days?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24177246&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>BeauHD</dc:creator>
+<dc:date>2026-12-14T22:00:00+00:00</dc:date>
+<dc:subject>tv</dc:subject>
+<slash:department>time-to-go-outside</slash:department>
+<slash:section>entertainment</slash:section>
+<slash:comments>32</slash:comments>
+<slash:hit_parade>32,31,30,28,3,1,1</slash:hit_parade>
+</item>
+<item rdf:about="https://entertainment.slashdot.org/story/26/12/14/2052219/the-lord-of-the-rings-the-hunt-for-gollum-trailer-shows-first-footage?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>'The Lord of the Rings: The Hunt For Gollum' Trailer Shows First Footage</title>
+<link>https://entertainment.slashdot.org/story/26/12/14/2052219/the-lord-of-the-rings-the-hunt-for-gollum-trailer-shows-first-footage?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>Warner Bros. has released the first teaser trailer for The Lord of the Rings: The Hunt for Gollum, directed by and starring Andy Serkis and set between the events of The Hobbit and The Lord of the Rings. The film, which is scheduled for release on December 17, 2027, sees Ian McKellen, Elijah Wood and Lee Pace reprise their original roles, while Jamie Dornan replaces Viggo Mortensen as Aragorn. Newcomers include Kate Winslet and Anya Taylor-Joy. The Guardian reports: The Hunt for Gollum takes place between the events of the Hobbit trilogy, released between 2012 and 2014, and Jackson's Lord of the Rings trilogy, which culminated with The Return of the King in 2003. The new film expands on a small section in JRR Tolkien's novel, in which Gandalf and Aragorn -- now played by Jamie Dornan, taking over for Viggo Mortensen -- are tasked with hunting down Gollum before Sauron's forces to find out more about Bilbo's all-powerful ring.
+ 
+The new trailer finds Wood's Frodo back in the Shire and Dornan's Strider and McKellen's Gandalf once again traversing Middle-earth -- as well as the first look at new entries to the franchise: Kate Winslet as Marigol, Leo Woodall as Halvard and Anya Taylor-Joy as the elf assassin Seren. The 90-second clip is soundtracked to a new track performed by Winslet called Of Wishes and Fishes, with lyrics credited to Tolkien and screenwriter Phoebe Gittins. 
+Watch the teaser trailer on YouTube.&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status='The+Lord+of+the+Rings%3A+The+Hunt+For+Gollum'+Trailer+Shows+First+Footage%3A+https%3A%2F%2Fentertainment.slashdot.org%2Fstory%2F26%2F12%2F14%2F2052219%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fentertainment.slashdot.org%2Fstory%2F26%2F12%2F14%2F2052219%2Fthe-lord-of-the-rings-the-hunt-for-gollum-trailer-shows-first-footage%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://entertainment.slashdot.org/story/26/12/14/2052219/the-lord-of-the-rings-the-hunt-for-gollum-trailer-shows-first-footage?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24177248&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>BeauHD</dc:creator>
+<dc:date>2026-12-14T21:00:00+00:00</dc:date>
+<dc:subject>lotr</dc:subject>
+<slash:department>back-to-Middle-Earth</slash:department>
+<slash:section>entertainment</slash:section>
+<slash:comments>20</slash:comments>
+<slash:hit_parade>20,20,20,19,10,4,1</slash:hit_parade>
+</item>
+<item rdf:about="https://slashdot.org/story/26/12/14/1958229/openais-skydive-feature-lets-users-control-a-computer-by-talking-to-it?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>OpenAI's 'Skydive' Feature Lets Users Control a Computer By Talking To It</title>
+<link>https://slashdot.org/story/26/12/14/1958229/openais-skydive-feature-lets-users-control-a-computer-by-talking-to-it?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>OpenAI is rolling out Skydive, a new ChatGPT feature that allows users to control their computers through conversational voice commands at speeds intended to match or exceed those of a human. "You can work with your computer in a totally new way," OpenAI CEO Sam Altman said in a recorded video. "I feel way more productive, way more creative, and I can do things that I just didn't think a computer was ever going to be able to do." The feature is initially available to ChatGPT Pro subscribers on macOS, with Plus access planned for later this month and Windows support coming soon. CNBC reports: Skydive can see what's on a user's computer screen, and can click, type and navigate across different apps and software on their desktop. The interface is more than 10 times faster than OpenAI's existing computer use capabilities, according to a blog post, and users can give it feedback and make changes in real time.&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=OpenAI's+'Skydive'+Feature+Lets+Users+Control+a+Computer+By+Talking+To+It%3A+https%3A%2F%2Fslashdot.org%2Fstory%2F26%2F12%2F14%2F1958229%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fslashdot.org%2Fstory%2F26%2F12%2F14%2F1958229%2Fopenais-skydive-feature-lets-users-control-a-computer-by-talking-to-it%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://slashdot.org/story/26/12/14/1958229/openais-skydive-feature-lets-users-control-a-computer-by-talking-to-it?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24177210&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>BeauHD</dc:creator>
+<dc:date>2026-12-14T20:00:00+00:00</dc:date>
+<dc:subject>ai</dc:subject>
+<slash:department>new-and-improved</slash:department>
+<slash:section>slashdot</slash:section>
+<slash:comments>39</slash:comments>
+<slash:hit_parade>39,39,36,34,17,9,3</slash:hit_parade>
+</item>
+<item rdf:about="https://apple.slashdot.org/story/26/12/14/1715252/ceo-john-ternus-insists-apple-isnt-passive-on-ai?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>CEO John Ternus Insists Apple Isn't Passive On AI</title>
+<link>https://apple.slashdot.org/story/26/12/14/1715252/ceo-john-ternus-insists-apple-isnt-passive-on-ai?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>Apple CEO John Ternus has pushed back against suggestions that the company is taking a passive approach to AI, saying he uses Siri AI "many times a day" to find photos and messages and even relied on it to figure out how to operate a hotel coffee machine. "It told me exactly how to do it," Ternus told the OMR Podcast's Philipp Westermeyer.
+ 
+"I don't think we're taking on a passive role," Ternus said. "We don't want to ship technology for technology's sake." MacRumors reports: Ternus added that Siri AI can draw on personal information already on the iPhone without the company having to see it. "We don't have access to it at Apple," he said. "We don't want access to it."
+ 
+Ternus also said that he tries AI tools from outside Apple and wants Apple's devices to be the best place to run them, and talked about a Munich architecture firm he had visited that builds its own AI tools. The firm works on Macs, he said, "because they can run local models on the Mac and they can keep everything secure and locally on device."
+ 
+"We want Apple devices to be the best devices for all forms of AI," he said. "And I think they are."&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=CEO+John+Ternus+Insists+Apple+Isn't+Passive+On+AI%3A+https%3A%2F%2Fapple.slashdot.org%2Fstory%2F26%2F12%2F14%2F1715252%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fapple.slashdot.org%2Fstory%2F26%2F12%2F14%2F1715252%2Fceo-john-ternus-insists-apple-isnt-passive-on-ai%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://apple.slashdot.org/story/26/12/14/1715252/ceo-john-ternus-insists-apple-isnt-passive-on-ai?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24177074&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>BeauHD</dc:creator>
+<dc:date>2026-12-14T19:00:00+00:00</dc:date>
+<dc:subject>ai</dc:subject>
+<slash:department>Siri-ously-defensive</slash:department>
+<slash:section>apple</slash:section>
+<slash:comments>30</slash:comments>
+<slash:hit_parade>30,30,30,29,5,1,0</slash:hit_parade>
+</item>
+<item rdf:about="https://news.slashdot.org/story/26/12/14/1653214/inside-metas-secretive-book-scanning-initiative-project-vellum?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>Inside Meta's Secretive Book-Scanning Initiative, 'Project Vellum'</title>
+<link>https://news.slashdot.org/story/26/12/14/1653214/inside-metas-secretive-book-scanning-initiative-project-vellum?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>Newly unsealed court documents reveal that Meta developed a secretive initiative called "Project Vellum" to purchase, destructively scan and digitize up to 20 million physical books for AI training. "At one point, internal records show, Meta contemplated spending as much as $80 million on 1 million books in roughly two weeks," reports Politico. The project is now at the center of multiple copyright lawsuits alleging that the company sought to avoid paying licensing fees to authors and publishers. Politico reports: Meta staffers laid out an aggressive strategy to acquire and scan up to 20 million books within months, through booksellers and vendors including ARC Document Solutions and Innodata, according to the recently unsealed internal documents. The company had a tier of particularly desired books -- a "golden list" -- that included mostly textbooks and educational books from STEM publishers.
+ 
+Within just five months, company leaders were eyeing transactions that would have netted Meta "1M books for $20-80M in 1-2 weeks," and discussing plans for a "super site in Texas" to facilitate scanning, according to internal slide decks among the unsealed documents. Meta also considered alternative routes to more books data, including partnerships with Harvard Law School's Institutional Data Initiative, which houses a collection of digitized, non-copyrighted books, and with the federal government, via the Library of Congress.
+ 
+"Our current vendors are also seeking ways to increase scanning capacity with third parties," employees wrote in a Project Vellum "leadership review" document. "We're also starting to impact global supply of scanners, between us and our vendors we've purchased, or have reserved, all new inventory from and for the next two months."
+ 
+Publishers suing Meta allege it pursued the project because buying print books is cheaper than purchasing licenses to use the copyrighted content. They also say additional evidence still under seal will show that CEO Mark Zuckerberg was involved in the project. Meta has said its chief AI officer, Alexandr Wang, and chief financial officer Susan Li, were also involved.&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=Inside+Meta's+Secretive+Book-Scanning+Initiative%2C+'Project+Vellum'%3A+https%3A%2F%2Fnews.slashdot.org%2Fstory%2F26%2F12%2F14%2F1653214%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fnews.slashdot.org%2Fstory%2F26%2F12%2F14%2F1653214%2Finside-metas-secretive-book-scanning-initiative-project-vellum%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://news.slashdot.org/story/26/12/14/1653214/inside-metas-secretive-book-scanning-initiative-project-vellum?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24177060&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>BeauHD</dc:creator>
+<dc:date>2026-12-14T18:00:00+00:00</dc:date>
+<dc:subject>books</dc:subject>
+<slash:department>scan-and-destroy</slash:department>
+<slash:section>news</slash:section>
+<slash:comments>30</slash:comments>
+<slash:hit_parade>30,29,28,21,4,1,0</slash:hit_parade>
+</item>
+<item rdf:about="https://yro.slashdot.org/story/26/12/14/1648212/ftc-urged-to-stop-sketchy-bankruptcy-sales-as-google-prepares-to-buy-spirit-data?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>FTC Urged To Stop Sketchy Bankruptcy Sales As Google Prepares To Buy Spirit Data</title>
+<link>https://yro.slashdot.org/story/26/12/14/1648212/ftc-urged-to-stop-sketchy-bankruptcy-sales-as-google-prepares-to-buy-spirit-data?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>An anonymous reader quotes a report from Ars Technica: When Spirit Airlines went bankrupt, its employees probably didn't expect their workplace emails, messages, and personnel records to become a multimillion-dollar asset. But Google offered $10 million for the airline's trove of corporate data, hoping to use it to train AI models. Shocked to learn of the sale just before a court was set to approve it, many workers, including flight attendants, pilots, air traffic controllers, machinists, and other transport staff, opposed it. They argued that the sale would expose payroll records, health information, disciplinary records, incident reports, and other confidential data without their consent. Some labor representatives warned of consequences beyond personal privacy. In the Spirit case, pilots said that air travel safety could be at risk if such sales became the norm and flight staff could no longer trust that their reports of serious flight incidents would remain confidential.
+ 
+Ex-Spirit workers pressed the bankruptcy court to ensure that their data would be properly anonymized. To move the deal forward, Google agreed to let a third party, Tonic.ai, de-identify the dataset, ensuring Google would never receive the raw data. With a privacy ombudsman helping to establish critical safeguards, workers eventually accepted the arrangement and dropped their objections. The court approved the plan in November. But the arrangement left a critical question unanswered: Who will ensure that workers can't be identified from the supposedly anonymized records?" Ars confirmed that nobody -- not the court, Tonic.ai, Google, or even the workers themselves -- knows who will be responsible for assessing the risk that workers could be re-identified once their data is used to train AI models.
+ 
+Preventing re-identification is essential to protecting worker privacy and security, and advocates say the lack of clear accountability is a troubling gap in similar data sales. [...] Shortly after the Spirit data sale was approved, the Center for AI and Digital Policy (CAIDP) urged the Federal Trade Commission to intervene and "stop unlawful acquisitions of personal data for AI training, such as workers' emails, messages, and files sold by bankrupt firms." In a complaint (PDF), the group asked the FTC to investigate not only harms from the Spirit sale and other bankruptcy sales but also the broader potential consumer harms from the entire industry of "companies acquiring, brokering, licensing, and using corporate records for AI development."
+ 
+[...] CAIDP's associate director, Christabel Randolph, asked the FTC to consider workers' concerns in light of the agency's history of protecting consumers from data brokers that fail to obtain consent or adequately anonymize data. Most urgently, CDAIP called on the FTC to investigate "claims of anonymization and privacy protection, including whether personal information can be reconstructed or individuals re-identified." "A company may own its computers and business systems, but that does not give it an unlimited right to sell the personal information of its employees and customers," Randolph said. "Bankruptcy does not extinguish privacy rights. And the growing demand for AI training data does not create an exception to federal consumer protection law." The CDAIP wants the FTC to require affirmative consent, investigate companies' claims of anonymization and de-identification, and prohibit any "acquisitions, transfers, and downstream AI uses that constitute deception or meet the elements of unfairness" under the FTC Act. Companies found to have violated the law could be required to surrender data, delete AI models, or withdraw products trained on unlawfully obtained information.
+ 
+"There's just such a treasure trove of personal data that the cybersecurity risks, the privacy risks, are real," Randolph told Ars.&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=FTC+Urged+To+Stop+Sketchy+Bankruptcy+Sales+As+Google+Prepares+To+Buy+Spirit+Data%3A+https%3A%2F%2Fyro.slashdot.org%2Fstory%2F26%2F12%2F14%2F1648212%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fyro.slashdot.org%2Fstory%2F26%2F12%2F14%2F1648212%2Fftc-urged-to-stop-sketchy-bankruptcy-sales-as-google-prepares-to-buy-spirit-data%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://yro.slashdot.org/story/26/12/14/1648212/ftc-urged-to-stop-sketchy-bankruptcy-sales-as-google-prepares-to-buy-spirit-data?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24177054&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>BeauHD</dc:creator>
+<dc:date>2026-12-14T17:00:00+00:00</dc:date>
+<dc:subject>government</dc:subject>
+<slash:department>government-intervention-requested</slash:department>
+<slash:section>yro</slash:section>
+<slash:comments>27</slash:comments>
+<slash:hit_parade>27,27,26,24,3,2,0</slash:hit_parade>
+</item>
+<item rdf:about="https://slashdot.org/story/26/12/14/0657203/anthropic-ceo-dario-amodei-says-we-dont-know-how-ai-models-work-but-believes-its-safer-than-predicted?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>Anthropic CEO Dario Amodei Says 'We Don't Know How' AI Models Work, But Believes It's Safer Than Predicted</title>
+<link>https://slashdot.org/story/26/12/14/0657203/anthropic-ceo-dario-amodei-says-we-dont-know-how-ai-models-work-but-believes-its-safer-than-predicted?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>Anthropic CEO Dario Amodei gave a new interview this weekend to CBS News. The BBC reports:
+Amodei, who often speaks out about the potential dangers of AI, also said he felt the risk of AI wiping out humanity is "much lower" than 10%, in reference to a figure cited by an Anthropic researcher earlier this year.... "And, two, I don't think probabilities are the right way to think about this," Amodei said.... 
+
+Also last week, Anthropic raised its assessment of catastrophic risks from automated AI research from "low" to "uncertain". The firm added that the risk of catastrophic harm from AI systems acting against human intentions has increased since a previous assessment in August, although it still classifies that risk as "low." 
+
+
+Amodei called AI a "more complex and unpredictable technology" than many tech company leaders realize, according to highlights shared by CBS News. He even said "I don't think they understand the nature of these systems," likening it to the complex systems in a pharmaceutical design.
+
+Amodei, whose academic background is in biophysics and computational neuroscience, argued that people in the biotech and pharmaceutical industries "have an ethos of deep concern about safety and about doing things the right way. And we need to develop that ethos in the world of AI...." 
+
+[W]hy not ban recursive self-improvement altogether? Amodei argued a ban could effectively mean barring companies from using AI to write code. "I don't want us to go back to using punch cards," he said. "There's no reason everyone in every industry, including AI, shouldn't be able to make themselves more productive." 
+"We don't need to stop the car," he said, but a slowdown would allow people to better understand the risks. Amodei acknowledged it's possible that improving AI models will turn out to be "fundamentally unsafe" even after the industry taps the brakes. "If we find that, then maybe we should stop the whole thing. Maybe we should stop making AI models altogether," he said. "The slowdown gives us the time and the deliberation to figure out what we should do next." 
+
+One area of agreement between Amodei and those who favor accelerating AI development is the desire to avoid ceding ground to China. "I absolutely believe that we have to stay ahead of China," Amodei said, pointing to the risk of dictatorships using the technology to perpetrate "terrible abuses" like domestic mass surveillance..
+ 
+The possibility of China breaking encryption justifies further research in these areas, he said. When it comes to cracking encryption, Amodei argued that "our codes were never as secure as we thought they were," and "AI models have discovered that fact." 
+
+So while in the future, "I think what we will see is, yes, codes will be broken... the next generation of AI models will be able to make better codes. And we may, I think, eventually get to the point where an AI model makes a code that's strong enough that no other AI model present or future can break it."&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=Anthropic+CEO+Dario+Amodei+Says+'We+Don't+Know+How'+AI+Models+Work%2C+But+Believes+It's+Safer+Than+Predicted%3A+https%3A%2F%2Fslashdot.org%2Fstory%2F26%2F12%2F14%2F0657203%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fslashdot.org%2Fstory%2F26%2F12%2F14%2F0657203%2Fanthropic-ceo-dario-amodei-says-we-dont-know-how-ai-models-work-but-believes-its-safer-than-predicted%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://slashdot.org/story/26/12/14/0657203/anthropic-ceo-dario-amodei-says-we-dont-know-how-ai-models-work-but-believes-its-safer-than-predicted?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24176734&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>EditorDavid</dc:creator>
+<dc:date>2026-12-14T12:34:00+00:00</dc:date>
+<dc:subject>ai</dc:subject>
+<slash:department>person-of-the-year</slash:department>
+<slash:section>slashdot</slash:section>
+<slash:comments>88</slash:comments>
+<slash:hit_parade>88,88,78,75,11,5,2</slash:hit_parade>
+</item>
+<item rdf:about="https://tech.slashdot.org/story/26/12/14/0726219/big-outage-disrupts-instagram-facebook-and-whatsapp?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>Big Outage Disrupts Instagram, Facebook And WhatsApp</title>
+<link>https://tech.slashdot.org/story/26/12/14/0726219/big-outage-disrupts-instagram-facebook-and-whatsapp?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>Meta's services are experiencing disruptions, reports CNBC, "with problems reported on its WhatsApp, Instagram and Facebook platforms. CNBC found that images failed to send on WhatsApp, some Facebook feeds wouldn't load and some Instagram profiles displayed the screen shown to new users."
+
+
+According to outage-tracking website Downdetector, more than 180,000 reports of problems with Instagram were seen from about 12 a.m. ET Monday, while about 40,000 problem reports were for Facebook starting from about 12.a.m ET.
+ 
+
+And Meta's status page showed "high disruptions" to parts of its WhatsApp Business Platform, reports Reuters. "The status page also showed disruptions affecting Facebook Ads Manager, which advertisers use to run campaigns."&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=Big+Outage+Disrupts+Instagram%2C+Facebook+And+WhatsApp%3A+https%3A%2F%2Ftech.slashdot.org%2Fstory%2F26%2F12%2F14%2F0726219%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Ftech.slashdot.org%2Fstory%2F26%2F12%2F14%2F0726219%2Fbig-outage-disrupts-instagram-facebook-and-whatsapp%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://tech.slashdot.org/story/26/12/14/0726219/big-outage-disrupts-instagram-facebook-and-whatsapp?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24176738&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>EditorDavid</dc:creator>
+<dc:date>2026-12-14T08:34:00+00:00</dc:date>
+<dc:subject>facebook</dc:subject>
+<slash:department>Sunday-the-13th</slash:department>
+<slash:section>technology</slash:section>
+<slash:comments>54</slash:comments>
+<slash:hit_parade>54,54,52,48,9,5,3</slash:hit_parade>
+</item>
+<item rdf:about="https://slashdot.org/story/26/12/14/0328244/are-the-bitcoin-faithful-losing-their-religion-and-cashing-out?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>Are The Bitcoin Faithful Losing Their Religion and Cashing Out?</title>
+<link>https://slashdot.org/story/26/12/14/0328244/are-the-bitcoin-faithful-losing-their-religion-and-cashing-out?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>"14 months into Bitcoin's longest bear market on record, even some who made tidy sums in the past have decided to quit," reports Bloomberg.
+
+
+The reasons vary.... Robert Kiyosaki, author of "Rich Dad Poor Dad" and longtime Bitcoin enthusiast, said he got out after recent warnings about artificial intelligence becoming sophisticated enough to hack into crypto... It's been weighed down by a string of setbacks including failed US crypto legislation, geopolitical instability, interest-rate hikes and a surge in cyber-attacks.... While the NSA said the recent discoveries pose no immediate threat, even long term Bitcoin holders were prompted into action. 
+
+In a matter of days, a record amount of Bitcoin moved for the first time in many years, including some that had been created as far back as 2009, the early days of the original cryptocurrency.... Paper losses now exceed paper gains for the first time since January 2023, in the aftermath of Sam Bankman-Fried's FTX collapsing. 
+
+On Friday, another notable Bitcoin diehard, Anthony Scaramucci, predicted could slide into the "low 30s" if historical patterns are any guide.... [Mark Cuban] first bought Bitcoin around 2020 and came to see it as form of digital gold that could more easily be transferred, he told Bloomberg News. The idea &amp;mdash; shared by many investors &amp;mdash; was that people could turn to Bitcoin in times of geopolitical or financial upheaval. But when that happened, Cuban said, Bitcoin behaved like any other risky investment. "As the geopolitical and financial uncertainty in the world increased, Bitcoin didn't respond positively," he said. "In fact, just the opposite. It acted like other alternative assets, it responded more to supply and demand than any specific utility. That's why I said that Bitcoin lost its plot...." 
+
+Anthony Adams has a similar mindset. The 42-year-old entrepreneur first invested in crypto in 2016, drawn in by the technology's potential. At the time, Bitcoin cost around $400 and Ether sold for around $8. A few years later, Adams even built a blockchain-based fantasy-football app. He gradually sold some of his holdings, then finally quit crypto altogether about a month ago. "Blockchain as a technology has totally failed," said Adams, who now runs a company focused on making online search results better under generative AI. "Bitcoin is your best bet &amp;mdash; but let's be honest, the reason it was appealing was that it would go from $100 to $100,000 and you'd get rich." 
+That era has now passed, Adams said: "There are better investments than Bitcoin."
+&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=Are+The+Bitcoin+Faithful+Losing+Their+Religion+and+Cashing+Out%3F%3A+https%3A%2F%2Fslashdot.org%2Fstory%2F26%2F12%2F14%2F0328244%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fslashdot.org%2Fstory%2F26%2F12%2F14%2F0328244%2Fare-the-bitcoin-faithful-losing-their-religion-and-cashing-out%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://slashdot.org/story/26/12/14/0328244/are-the-bitcoin-faithful-losing-their-religion-and-cashing-out?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24176650&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>EditorDavid</dc:creator>
+<dc:date>2026-12-14T05:34:00+00:00</dc:date>
+<dc:subject>bitcoin</dc:subject>
+<slash:department>baby-it's-HODL-outside</slash:department>
+<slash:section>slashdot</slash:section>
+<slash:comments>101</slash:comments>
+<slash:hit_parade>101,101,96,85,23,9,6</slash:hit_parade>
+</item>
+<item rdf:about="https://slashdot.org/story/26/12/14/0244215/microsoft-has-broken-its-own-cloud-again---this-time-azure-storage-and-a-dozen-downstream-services?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>Microsoft Has Broken Its Own Cloud Again - This Time Azure Storage, And a Dozen Downstream Services</title>
+<link>https://slashdot.org/story/26/12/14/0244215/microsoft-has-broken-its-own-cloud-again---this-time-azure-storage-and-a-dozen-downstream-services?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>Microsoft's cloud service Azure admits a multi-region issue "resulting in some storage resources becoming unavailable" and "causing failures for customers". 
+
+But "That's a bit of an understatement," notes The Register...
+Microsoft's status page reports at least a dozen services that are currently inaccessible: Azure Backup, Azure Container Registry, Azure Cosmos DB, Azure Data Explorer, Azure SQL Database, EventHubs, KeyVault, Logic Apps, Service Bus, Virtual Machines, Virtual Machine Scale Sets, and Web Apps. Outages have hit all Azure locations other than China. 
+
+Microsoft says the cause is likely failures in a Host Agent, called "RDAgent," which manages the servers that support Azure Storage. "This component ... is unexpectedly terminating or failing to start, causing affected servers to enter an unhealthy state and become unavailable to serve storage requests," Microsoft explained. Microsoft has spotted "indications of memory corruption within the Host Agent" and thinks a recent software or configuration change included a bug that caused the problem. The company is yet to nail down the cause of the incident but when it stopped deploying updates, "confirmed that the rate of new server failures has stabilized." 
+Or in other words: "We broke our own cloud while trying to upgrade it...." 
+
+This incident comes a month after Microsoft's Office 365 took the weekend off, again because of a code change that included bugs. An October code change broke Exchange Admin Center and in September another bad update broke Microsoft's hybrid clouds in late September. 
+
+Microsoft's North Central US and West Central US regions "have returned to healthy operations," The Register now reports, adding that Microsoft told them they'd now stopped the spread of the issue and were "accelerating mitigation efforts to restore services." 
+
+"We know how disruptive this is and are working urgently to resolve it," the spokesperson added.&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=Microsoft+Has+Broken+Its+Own+Cloud+Again+-+This+Time+Azure+Storage%2C+And+a+Dozen+Downstream+Services%3A+https%3A%2F%2Fslashdot.org%2Fstory%2F26%2F12%2F14%2F0244215%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fslashdot.org%2Fstory%2F26%2F12%2F14%2F0244215%2Fmicrosoft-has-broken-its-own-cloud-again---this-time-azure-storage-and-a-dozen-downstream-services%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://slashdot.org/story/26/12/14/0244215/microsoft-has-broken-its-own-cloud-again---this-time-azure-storage-and-a-dozen-downstream-services?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24176620&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>EditorDavid</dc:creator>
+<dc:date>2026-12-14T02:46:00+00:00</dc:date>
+<dc:subject>cloud</dc:subject>
+<slash:department>blue-cloud-of-death</slash:department>
+<slash:section>slashdot</slash:section>
+<slash:comments>42</slash:comments>
+<slash:hit_parade>42,42,38,36,9,6,4</slash:hit_parade>
+</item>
+<item rdf:about="https://tech.slashdot.org/story/26/12/14/0135225/kde-and-gnome-now-have-their-own-linux-distros-should-ubuntu-be-worried?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>KDE And GNOME Now Have Their Own Linux Distros. Should Ubuntu Be Worried?</title>
+<link>https://tech.slashdot.org/story/26/12/14/0135225/kde-and-gnome-now-have-their-own-linux-distros-should-ubuntu-be-worried?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>"The KDE community is developing its own general-purpose operating system," reports the tech news site HowToGeek. And meanwhile "GNOME OS is gradually transitioning from a platform for testing GNOME into something intended for a much wider audience. 
+
+"Although neither project is quite ready to replace an established desktop distro, their development raises an interesting question. If the developers behind the two most prominent Linux desktop environments can deliver a complete operating system themselves, how much of an advantage will distros like Ubuntu retain...?"
+
+KDE Linux aims to become a general-purpose operating system that reflects KDE's vision of what a desktop Linux experience should be. The project reached its alpha milestone in September 2025 and is currently working toward its beta release.... KDE has also explicitly identified establishing direct relationships with hardware manufacturers as one of the reasons for developing its own operating system. Eventually, you could purchase a laptop with KDE Linux preinstalled, much as you can currently purchase one with Ubuntu... 
+
+ In October 2024, GNOME developer Adrian Vovk outlined his vision for making GNOME OS suitable for everyday computing. Two years later, on October 16, 2026, the project reached an important milestone with the introduction of GNOME OS Preview... For now, however, the developers are deliberately withholding a stable designation until they can guarantee a sustainable upgrade path.... 
+
+[B]oth KDE and GNOME have embraced Flatpak as an important part of their respective ecosystems. As their operating systems mature, users who prefer Flatpak will have another reason to look beyond Ubuntu. Admittedly, Ubuntu still enjoys substantial advantages. Its extensive documentation, hardware certification program, third-party software compatibility, and predictable support lifecycle make it an attractive choice. 	Ubuntu LTS releases receive five years of standard security maintenance for packages in the Main repository. Establishing a comparable support infrastructure will require considerable resources, particularly for community-driven projects. 
+
+Nevertheless, Ubuntu may find it increasingly difficult to distinguish itself as a desktop operating system when the communities responsible for developing its most prominent desktop environments begin offering complete alternatives.... If KDE and GNOME can eventually deliver equally approachable operating systems with tighter integration between the desktop and its underlying components, Canonical will need to give desktop users a more compelling reason to choose Ubuntu. Being the familiar choice might only take Ubuntu so far.
+&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=KDE+And+GNOME+Now+Have+Their+Own+Linux+Distros.+Should+Ubuntu+Be+Worried%3F%3A+https%3A%2F%2Ftech.slashdot.org%2Fstory%2F26%2F12%2F14%2F0135225%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Ftech.slashdot.org%2Fstory%2F26%2F12%2F14%2F0135225%2Fkde-and-gnome-now-have-their-own-linux-distros-should-ubuntu-be-worried%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://tech.slashdot.org/story/26/12/14/0135225/kde-and-gnome-now-have-their-own-linux-distros-should-ubuntu-be-worried?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24176570&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>EditorDavid</dc:creator>
+<dc:date>2026-12-14T01:39:00+00:00</dc:date>
+<dc:subject>kde</dc:subject>
+<slash:department>desktops-distros</slash:department>
+<slash:section>technology</slash:section>
+<slash:comments>113</slash:comments>
+<slash:hit_parade>113,112,108,99,27,11,4</slash:hit_parade>
+</item>
+<item rdf:about="https://games.slashdot.org/story/26/12/13/2318232/gta-6-devs-explain-why-they-voted-against-rockstar-union-deal?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed">
+<title>GTA 6 Devs Explain Why They Voted Against Rockstar Union Deal</title>
+<link>https://games.slashdot.org/story/26/12/13/2318232/gta-6-devs-explain-why-they-voted-against-rockstar-union-deal?utm_source=rss1.0mainlinkanon&amp;utm_medium=feed</link>
+<description>IGN reports:
+
+
+Last week, the results of a vote to unionize Rockstar came in, and it was a huge loss for the union. 1,163 of the roughly 1,600 workers who were eligible to vote opted against unionizing the workplace, with 381 in favour. Now, speaking to Bloomberg, Rockstar employees explained what influenced their decisions. 
+
+
+The reasons behind this loss vary, but many cited concern that they would have lost their GTA 6 pay bonuses had they agreed to the deal, while others argued this particular union was a poor fit for Rockstar. One source from the union mentioned fears around pay, saying "many saw this as a choice between union recognition and individual bonuses." Executives reportedly told employees that, should they unionize, Rockstar would be "legally prohibited" from negotiating individual bonuses, with workers instead negotiating pay as a group. Under UK law, this would not be an automatic process. Rockstar could still make bonus offers to individual staff and uphold offers it had already made. However, this could have been problematic if the union were to form and immediately kick off pay negotiations, as the union could have then argued that bonus offers were a way to bypass collective bargaining efforts. 
+
+This was not the only reason for rejecting unionization that was cited by the workers in the Bloomberg report. Others pointed to specific issues with the union &amp;mdash; the IWGB &amp;mdash; as they felt they were too hostile towards Rockstar. While the company is known to have experienced excessive crunch in the past, these workers argued that Rockstar has improved its culture since. As reported by Vertical Slice, some Rockstar workers had already spoken publicly about this. "During my 17+ years at Rockstar I have felt respected, valued, and well-looked after," production coordinator Matthew Timewell said. "Our working conditions are top notch, with strong benefits even for our families, and hard work is well-rewarded. 
+"Has it always been this good? No. I've seen colleagues quit over stress, hours, and career stagnation, but I've also seen the company listen to its people and change for the better, into the one Rockstar I feel we are today...."
+[T]he gaming industry is in the most volitile state it's been in for some time. When job security is so low, it stands to reason that some wouldn't want to rock the boat too much, especially as Rockstar is one of the few companies not to roll out mass layoffs in recent years.
+ 
+
+The article points out the vote "happened around the time of GTA 6's launch, when it seems many workers would have preferred not to think about union efforts, and were looking forward to bonuses promised by management."&lt;p&gt;&lt;div class="share_submission" style="position:relative;"&gt;
+&lt;a class="slashpop" href="http://twitter.com/home?status=GTA+6+Devs+Explain+Why+They+Voted+Against+Rockstar+Union+Deal%3A+https%3A%2F%2Fgames.slashdot.org%2Fstory%2F26%2F12%2F13%2F2318232%2F%3Futm_source%3Dtwitter%26utm_medium%3Dtwitter"&gt;&lt;img src="https://a.fsdn.com/sd/twitter_icon_large.png"&gt;&lt;/a&gt;
+&lt;a class="slashpop" href="http://www.facebook.com/sharer.php?u=https%3A%2F%2Fgames.slashdot.org%2Fstory%2F26%2F12%2F13%2F2318232%2Fgta-6-devs-explain-why-they-voted-against-rockstar-union-deal%3Futm_source%3Dslashdot%26utm_medium%3Dfacebook"&gt;&lt;img src="https://a.fsdn.com/sd/facebook_icon_large.png"&gt;&lt;/a&gt;
+
+
+
+&lt;/div&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://games.slashdot.org/story/26/12/13/2318232/gta-6-devs-explain-why-they-voted-against-rockstar-union-deal?utm_source=rss1.0moreanon&amp;amp;utm_medium=feed"&gt;Read more of this story&lt;/a&gt; at Slashdot.&lt;/p&gt;&lt;iframe src="https://slashdot.org/slashdot-it.pl?op=discuss&amp;amp;id=24176462&amp;amp;smallembed=1" style="height: 300px; width: 100%; border: none;"&gt;&lt;/iframe&gt;</description>
+<dc:creator>EditorDavid</dc:creator>
+<dc:date>2026-12-13T23:42:00+00:00</dc:date>
+<dc:subject>games</dc:subject>
+<slash:department>the-only-dirty-word-is-hope</slash:department>
+<slash:section>games</slash:section>
+<slash:comments>62</slash:comments>
+<slash:hit_parade>62,62,57,44,13,7,2</slash:hit_parade>
+</item>
+<textinput rdf:about="https://slashdot.org/search.pl">
+<title>Search Slashdot</title>
+<description>Search Slashdot stories</description>
+<name>query</name>
+<link>https://slashdot.org/search.pl</link>
+</textinput>
+</rdf:RDF>

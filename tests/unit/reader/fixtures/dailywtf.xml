@@ -1,0 +1,477 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" version="2.0"><channel><title>The Daily WTF</title><link>http://thedailywtf.com/</link><description>Curious Perversions in Information Technology</description><lastBuildDate>Mon, 14 Dec 2026 21:20:39 GMT</lastBuildDate><item><dc:creator>Ellis Morning</dc:creator><title>rm -rf employment</title><link>https://thedailywtf.com/articles/rm-rf-employment</link><category>Feature Articles</category><pubDate>Mon, 14 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/rm-rf-employment</guid><description>&lt;p&gt;Human error is inevitable, plaguing novice and veteran alike. Mistakes are more likely when people don&amp;#39;t get proper rest and breaks, and yet no one seems to have caught onto this, with bosses demanding ever more from those who are already fiendishly overworked.&lt;/p&gt;
+
+&lt;p&gt;So we all sympathize with the absolute pants-shitting terror of a catastrophic error committed at work. From our &lt;b&gt;anonymous&lt;/b&gt; submitter:&lt;/p&gt;
+
+&lt;p style="float:right; padding-left:10px; padding-bottom:10px;"&gt;&lt;a href="https://commons.wikimedia.org/wiki/File:Old_White_Beveled_Keyboard_Delete_Key.png" title="Esemono, Public domain, via Wikimedia Commons"&gt;&lt;img itemprop="image" width="150" height="161" src="https://upload.wikimedia.org/wikipedia/commons/a/a3/Old_White_Beveled_Keyboard_Delete_Key.png?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail_unscaled" srcset="https://upload.wikimedia.org/wikipedia/commons/a/a3/Old_White_Beveled_Keyboard_Delete_Key.png?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail_unscaled 150w" sizes="auto" loading="lazy" alt="Old White Beveled Keyboard Delete Key"/&gt;&lt;/a&gt;&lt;/p&gt;
+
+&lt;blockquote&gt;
+&lt;p&gt;This happened to me around 10 years ago, when I was a &amp;#34;professional software developer&amp;#34; on paper and had barely transitioned from being a junior.&lt;/p&gt;
+
+&lt;p&gt;Out of necessity, I had somehow transitioned into DevOps, managing the build systems, servers, and SCM (GitLab) for our team. One day, I decided to convert our systems to Kubernetes. How hard could that be?&lt;/p&gt;
+
+&lt;p&gt;Of course, that failed and wasn&amp;#39;t that easy. And while the others attended the Christmas party on Friday, I was working through the weekend non-stop, only sleeping and eating between work. While trying to replace a self-signed certificate (again), I ran &lt;code&gt;rm -rf *&lt;/code&gt; out of habit to delete the current certificate, then realized it took a few seconds too long, pressed &lt;code&gt;Ctrl+C&lt;/code&gt;, and realized that I had deleted 80% of our code base, a few million euros worth (I assume, just a rough guess, could be way off).&lt;/p&gt;
+
+&lt;p&gt;Linux is incredibly fast at deleting files.&lt;/p&gt;
+
+&lt;p&gt;I never felt that shocked before, or ever since. I made the disk read-only, but no matter what I tried, the data was lost. So I wrote an email to the team about the loss.&lt;/p&gt;
+
+&lt;p&gt;When I returned early on Monday, all hell broke loose. Since we were transitioning from desktop workstations to thin clients/laptops and working on remote VMs, my boss asked everyone to grab the old boxes — including asking the admins to bring them back — in hopes of restoring the repos. But most of them were already thrown away or reformatted.&lt;/p&gt;
+
+&lt;p&gt;So my boss asked the admins for backups, and I specifically asked for the latest backup before the deletion. Yet they restored the backup right &lt;i&gt;after&lt;/i&gt; the deletion. The admins didn&amp;#39;t seem to know what they were doing. They handed over the master password for DRAC and backup access, and we had to restore the backup ourselves.&lt;/p&gt;
+
+&lt;p&gt;I can&amp;#39;t remember what was actually lost, but I think it was luckily only a few comments on merge requests and maybe one or two commits. I told my team I had worked non-stop through the weekend to get it all fixed and ready, but they didn&amp;#39;t care at all and looked at me as if I&amp;#39;d a normal weekend. I was tired, and nobody told me that I should go home and sleep for a few hours. Of course I&amp;#39;d made a huge mistake, but that felt a bit &lt;i&gt;too&lt;/i&gt; inhuman, since they all knew I wanted to help restore everything.&lt;/p&gt;
+
+&lt;p&gt;In the end, the new system worked with only minor issues. By some miracle, I wasn&amp;#39;t fired and worked there for many more years.&lt;/p&gt;
+&lt;/blockquote&gt;&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/proget-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	Keep all your packages and Docker containers in one place, scan for vulnerabilities, and control who can access different feeds. ProGet installs in minutes and has a powerful free version with a lot of great features that you can upgrade when ready.&lt;a href="https://inedo.com/proget?utm_source=tdwtf&amp;amp;utm_medium=footer&amp;amp;utm_content=PlebsFooter"&gt;Learn more.&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>20</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/rm-rf-employment</wfw:comment></item><item><dc:creator>Lyle Seaman</dc:creator><title>Error'd: It's Beginning to Look A Lot Like a WTF</title><link>https://thedailywtf.com/articles/it-s-beginning-to-look-a-lot-like-a-wtf</link><category>Error'd</category><pubDate>Fri, 11 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/it-s-beginning-to-look-a-lot-like-a-wtf</guid><description>&lt;p&gt;Coming up on the end of another year, the same old error&amp;#39;ds just never change.&lt;/p&gt;
+
+&lt;p&gt;&amp;#34;Literally error&amp;#39;d out!&amp;#34; exclaimed
+&lt;strong&gt;Hercules&lt;/strong&gt;
+&amp;#34;However much I love Chemistry, I must admit it&amp;#39;s not
+my forte. But to have my final mark errored before
+the exam even takes place next week is a bit
+too... preemptive. Do I still have a chance at passing
+this course? P.S.: I swear I&amp;#39;m doing better at Introduction
+to Programming.&amp;#34;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#54ecb57e7acf46ebbd757435bdf12eaf"&gt;&lt;img itemprop="image" border="0" alt="54ecb57e7acf46ebbd757435bdf12eaf" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/10/54ecb57e7acf46ebbd757435bdf12eaf.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;
+&lt;strong&gt;Kim&lt;/strong&gt; figures 
+&amp;#34;It&amp;#39;s nice to feel like a number, not a person.
+They also didn&amp;#39;t ask me if I would like to
+be contacted. With this much attention to detail I don&amp;#39;t
+expect them to listen to my feedback.&amp;#34;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#7904dba54faa4a09be98dcf924f77f7a"&gt;&lt;img itemprop="image" border="0" alt="7904dba54faa4a09be98dcf924f77f7a" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/10/7904dba54faa4a09be98dcf924f77f7a.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;
+&lt;strong&gt;Michael R.&lt;/strong&gt; being his usual diligent self sent in twice the fun this week. First this.
+&amp;#34;LibreOffice just wants to make sure I assume.&amp;#34;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#c081e3dbf8444e549b21e77f6dfdaa57"&gt;&lt;img itemprop="image" border="0" alt="c081e3dbf8444e549b21e77f6dfdaa57" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/10/c081e3dbf8444e549b21e77f6dfdaa57.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;And then
+&lt;strong&gt;Michael R.&lt;/strong&gt; added this classic NaN.
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#cbd8a28c24414696ab8caff00dc809a6"&gt;&lt;img itemprop="image" border="0" alt="cbd8a28c24414696ab8caff00dc809a6" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/10/cbd8a28c24414696ab8caff00dc809a6.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;Finally 
+&lt;strong&gt;Lincoln K.&lt;/strong&gt; remarked 
+&amp;#34;While trying to confirm some of my details for an upcoming
+Hilton stay I was presented with this -- the correct
+confirmation number (redacted) but nothing else. I appreciate the concern
+for my privacy but this seems a bit far...And I&amp;#39;m
+not sure that I appreciate Hilton calling me 0 adults...&amp;#34;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#d3e18102f71f4ba88a3f5b78f56b8fb8"&gt;&lt;img itemprop="image" border="0" alt="d3e18102f71f4ba88a3f5b78f56b8fb8" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/10/d3e18102f71f4ba88a3f5b78f56b8fb8.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/buildmaster-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	&lt;a href="https://inedo.com/BuildMaster?utm_source=tdwtf&amp;amp;utm_medium=footerad&amp;amp;utm_term=2018&amp;amp;utm_content=Self_Service&amp;amp;utm_campaign=Buildmaster_Footer"&gt;BuildMaster&lt;/a&gt; allows you to create a self-service release management platform that allows different teams to manage their applications. &lt;a href="https://inedo.com/BuildMaster/download?utm_source=tdwtf&amp;amp;utm_medium=footerad&amp;amp;utm_term=2018&amp;amp;utm_content=Self_Service&amp;amp;utm_campaign=Buildmaster_Footer"&gt;Explore how!&lt;/a&gt; 
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>8</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/it-s-beginning-to-look-a-lot-like-a-wtf</wfw:comment></item><item><dc:creator>Remy Porter</dc:creator><title>CodeSOD: Constant Static</title><link>https://thedailywtf.com/articles/constant-static</link><category>CodeSOD</category><pubDate>Thu, 10 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/constant-static</guid><description>&lt;p&gt;&lt;strong&gt;Bryan&lt;/strong&gt; sends us a bit of code that doesn&amp;#39;t look too bad.&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-csharp"&gt;    &lt;span class="hljs-keyword"&gt;public&lt;/span&gt; &lt;span class="hljs-keyword"&gt;static&lt;/span&gt; &lt;span class="hljs-built_in"&gt;int&lt;/span&gt; ID = &lt;span class="hljs-number"&gt;0&lt;/span&gt;;
+    &lt;span class="hljs-keyword"&gt;public&lt;/span&gt; &lt;span class="hljs-keyword"&gt;static&lt;/span&gt; &lt;span class="hljs-built_in"&gt;int&lt;/span&gt; SOME_OTHER_FIELD = &lt;span class="hljs-number"&gt;0&lt;/span&gt;;
+    &lt;span class="hljs-comment"&gt;//...&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;This is C#. Without more context, I have some questions about why a field like &lt;code&gt;ID&lt;/code&gt; would be &lt;em&gt;static&lt;/em&gt; inside of a class definition, but that doesn&amp;#39;t look like a WTF to me. There&amp;#39;s a bunch of similar static fields in this block. Where&amp;#39;s the WTF to this?&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-csharp"&gt;&lt;span class="hljs-keyword"&gt;public&lt;/span&gt; &lt;span class="hljs-keyword"&gt;class&lt;/span&gt; &lt;span class="hljs-title"&gt;C&lt;/span&gt;
+{
+    &lt;span class="hljs-meta"&gt;#&lt;span class="hljs-keyword"&gt;region&lt;/span&gt; Constants..&lt;/span&gt;
+    &lt;span class="hljs-keyword"&gt;public&lt;/span&gt; &lt;span class="hljs-keyword"&gt;static&lt;/span&gt; &lt;span class="hljs-built_in"&gt;int&lt;/span&gt; ID = &lt;span class="hljs-number"&gt;0&lt;/span&gt;;
+    &lt;span class="hljs-keyword"&gt;public&lt;/span&gt; &lt;span class="hljs-keyword"&gt;static&lt;/span&gt; &lt;span class="hljs-built_in"&gt;int&lt;/span&gt; SOME_OTHER_FIELD = &lt;span class="hljs-number"&gt;0&lt;/span&gt;;
+    &lt;span class="hljs-comment"&gt;//...&lt;/span&gt;
+    &lt;span class="hljs-meta"&gt;#&lt;span class="hljs-keyword"&gt;endregion&lt;/span&gt;&lt;/span&gt;
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;They&amp;#39;re using C#&amp;#39;s &amp;#34;region&amp;#34; annotations, which allow the IDE to turn blocks of code into collapsable regions. When browsing the code, you might just see &amp;#34;#region Constants..&amp;#34; with an expander next to it, and not see any of the fields beneath it.&lt;/p&gt;
+&lt;p&gt;And that leads to Bryan&amp;#39;s confusion with this code. These fields &lt;em&gt;are not constants&lt;/em&gt;. Worse than being not constants, they&amp;#39;re &lt;code&gt;static&lt;/code&gt;s which is just a fancy way of making them global, at least in terms of lifetime.&lt;/p&gt;
+&lt;p&gt;And of course, the rest of the code is equally unclear about whether or not they&amp;#39;re treated as constants. There are a few methods which do mutate them, some methods that check them, but the methods which check them sometimes check them only once and assume they won&amp;#39;t mutate after that point. But they might.&lt;/p&gt;
+&lt;p&gt;The whole program is pretty confused about this, which leaves every developer who works on it equally confused. And since it leads to unexpected behaviors, it leaves the end users confused too.&lt;/p&gt;
+&lt;!-- Easy Reader Version: Honestly, when I first saw the region annotation, I thought, "Hey neat," but as I've grown as a programmer, no. No! It's bad! It's bad to use, it's bad that it's even an option. You should use first-class language constructs for organizing your code, not these region annotations. --&gt;&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/proget-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	ProGet’s got you covered with security and access controls on your NuGet feeds. &lt;a href="https://inedo.com/proget/private-nuget-server?utm_source=tdwtf&amp;amp;utm_medium=footer&amp;amp;utm_content=GotYouCoveredFooter&amp;amp;utm_campaign=Cyclops2020"&gt;Learn more.&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>12</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/constant-static</wfw:comment></item><item><dc:creator>Remy Porter</dc:creator><title>Representative Line: If We Make It Through December</title><link>https://thedailywtf.com/articles/if-we-make-it-through-december</link><category>Representative Line</category><pubDate>Wed, 09 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/if-we-make-it-through-december</guid><description>&lt;p&gt;Sometimes, a comment states the obvious. It makes us wonder if we should have made that comment at all. Sometimes, though, I think what appears obvious is actually more a statement of hope. Maybe it&amp;#39;s not true, but boy, don&amp;#39;t we wish it were?&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-java"&gt;&lt;span class="hljs-keyword"&gt;return&lt;/span&gt; &lt;span class="hljs-literal"&gt;true&lt;/span&gt;;   &lt;span class="hljs-comment"&gt;//so, if we&amp;#39;ve made it to here, all was OK.&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Everything&amp;#39;s okay, everybody. Everything&amp;#39;s okay.&lt;/p&gt;
+&lt;p&gt;If we make it through December, everything&amp;#39;s gonna be alright I know.&lt;/p&gt;
+&lt;iframe width="560" height="315" src="https://www.youtube.com/embed/wNfK819vnrQ?si=nIozDZ3Gx7OjKWg1" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen=""&gt;&lt;/iframe&gt;
+&lt;!-- Easy Reader Version: Okay, it's heresy, but I like her cover than Merle Haggard's original; the original is just too peppy for my tastes. Maybe this one is more bathetic, I guess, but it's the version that I think of when I think of this song. --&gt;
+&lt;style&gt;.comment {border: none; }&lt;/style&gt;&lt;div&gt;
+	[Advertisement] &lt;b&gt;Plan Your .NET 9 Migration with Confidence&lt;/b&gt;&lt;br/&gt;Your journey to .NET 9 is more than just one decision.Avoid migration migraines with the advice in this free guide. &lt;b&gt;&lt;a href="https://inedo.com/support/whitepapers/dotnet-guide?utm_campaign=dotnet&amp;amp;utm_source=tdwtf-footer"&gt;Download Free Guide Now!&lt;/a&gt;&lt;/b&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;</description><slash:comments>9</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/if-we-make-it-through-december</wfw:comment></item><item><dc:creator>Ellis Morning</dc:creator><title>Monitoring the Colorful Situation</title><link>https://thedailywtf.com/articles/monitoring-the-colorful-situation</link><category>Feature Articles</category><pubDate>Tue, 08 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/monitoring-the-colorful-situation</guid><description>&lt;p&gt;IT has way more to do with psychology than most people realize. Fortunately, &lt;b&gt;Chops&lt;/b&gt; was up to the challenge.&lt;/p&gt;
+
+&lt;blockquote&gt;
+&lt;p&gt;We were writing software that drove images on some custom monitors.
+
+&lt;/p&gt;&lt;p&gt;These were not ordinary monitors that one would simply buy at one&amp;#39;s local store. I won&amp;#39;t go into the difference, but suffice to say, they are not ordinary monitors (although they look like them, and have controls like them). One of the monitors was at least in production and could be bought on the open market; the second was still being developed and the manufacturer was sending small batches of ever-improving monitors (which came with their own SDK) to develop against.&lt;/p&gt;
+
+&lt;p style="float:right; padding-left:10px; padding-bottom:10px;"&gt;&lt;a href="https://commons.wikimedia.org/wiki/File:HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG" title="Scott A. Miller, CC BY 3.0, via Wikimedia Commons"&gt;&lt;img itemprop="image" width="300" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG/960px-HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail" srcset="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG/330px-HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail 330w, https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG/960px-HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail 960w, https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG/1280px-HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail 1280w, https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG/3840px-HP_Pavilion_v72_17_inch_CRT_Monitor_and_Dell_E1505_Inspiron_IMG_9388.JPG?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail 3840w" sizes="auto" loading="lazy" alt="HP Pavilion v72 17 inch CRT Monitor and Dell E1505 Inspiron IMG 9388"/&gt;&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;The code from the first version of the software, which had previously only ever had to drive the first-model monitor, was carefully generalized, functions hoisted, all that good practice until the SDK for the second monitor could be slotted in alongside and suddenly the software could drive either monitor, switching between them. Perfect.&lt;/p&gt;
+
+&lt;p&gt;Until the semi-retired director (who started out in tooling — as in physical tools, not software tools) came to look at it and noticed that the colors on one didn&amp;#39;t look the same as on the other. That the two different monitors, from completely different manufacturers, didn&amp;#39;t show identical coloring. The edict was made: this had to be improved. It had gone backwards. The coloring on the first monitor was much better. This was not acceptable. He would be back in a week to see the progress.&lt;/p&gt;
+
+&lt;p&gt;A short conversation was had about how color perception was a very deep subject covering an enormous number of variables, and that two different monitors from different manufacturers were simply going to show identical RGB pixels in slightly different ways no matter what, although there were a number of options available in terms of adjusting values, gamma curves and so on.&lt;/p&gt;
+
+&lt;p&gt;And then someone just turned up the &amp;#34;brightness&amp;#34; and &amp;#34;color&amp;#34; knobs on the second monitor and swore everyone to secrecy.&lt;/p&gt;
+
+&lt;p&gt;The following week, the verdict was &amp;#34;Much better, much more vibrant, good job,&amp;#34; and the development moved on.&lt;/p&gt;
+
+&lt;/blockquote&gt;&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/proget-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	Keep the plebs out of prod. Restrict NuGet feed privileges with ProGet. &lt;a href="https://inedo.com/proget/private-nuget-server?utm_source=tdwtf&amp;amp;utm_medium=footer&amp;amp;utm_content=PlebsFooter&amp;amp;utm_campaign=Cyclops2020"&gt;Learn more.&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>46</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/monitoring-the-colorful-situation</wfw:comment></item><item><dc:creator>Remy Porter</dc:creator><title>CodeSOD: Two Turns Around the Block</title><link>https://thedailywtf.com/articles/two-turns-around-the-block</link><category>CodeSOD</category><pubDate>Mon, 07 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/two-turns-around-the-block</guid><description>&lt;p&gt;Site regular &lt;strong&gt;Argle B&lt;/strong&gt; (&lt;a href="https://thedailywtf.com/articles/the-review"&gt;recently&lt;/a&gt;) sends us another wonderful example of a &lt;a href="https://en.wikipedia.org/wiki/Loop-switch_sequence"&gt;loop-switch&lt;/a&gt; anti-pattern, but makes it one step worse: it&amp;#39;s a loop-&lt;em&gt;ternary&lt;/em&gt;.&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-csharp"&gt;&lt;span class="hljs-function"&gt;&lt;span class="hljs-keyword"&gt;private&lt;/span&gt; &lt;span class="hljs-keyword"&gt;static&lt;/span&gt; &lt;span class="hljs-keyword"&gt;void&lt;/span&gt; &lt;span class="hljs-title"&gt;FinalizeAnalysisAreaColumnsD&lt;/span&gt;()&lt;/span&gt;
+{
+    &lt;span class="hljs-keyword"&gt;for&lt;/span&gt; (&lt;span class="hljs-keyword"&gt;var&lt;/span&gt; i=&lt;span class="hljs-number"&gt;0&lt;/span&gt;; i&amp;lt;&lt;span class="hljs-number"&gt;2&lt;/span&gt;; ++i )
+    {
+        &lt;span class="hljs-keyword"&gt;var&lt;/span&gt; columns = i == &lt;span class="hljs-number"&gt;0&lt;/span&gt; ? AnalysisColumns : CalculationColumns;
+        columns.FinalizeAnalysisAreaColumnsD();
+    }
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;We loop twice. If the loop index is zero, we call a function on &lt;code&gt;AnalysisColumns&lt;/code&gt;. If the loop index is one, we call the same function on &lt;code&gt;CalculationColumns&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;This is one that is a bit of a marvel of engineering, in the same way &lt;a href="https://www.youtube.com/watch?v=1uG6grzdUf8"&gt;a Red Green Handyman&amp;#39;s Corner&lt;/a&gt; is a marvel of engineering; though of course this code is obviously worse, because the code is &lt;em&gt;real&lt;/em&gt;. Someone sat down and typed all this out. At least, I assume they sat. Maybe they were standing. Or lying down. And maybe they didn&amp;#39;t type it, maybe they dictated it.&lt;/p&gt;
+&lt;p&gt;I suppose it doesn&amp;#39;t matter &lt;em&gt;how&lt;/em&gt; it happened. The thing we do know is someone was on their way to a good solution, but then they got terned around.&lt;/p&gt;
+&lt;!-- Easy Reader Version: Ternary puns never get old --&gt;&lt;div&gt;
+	[Advertisement] &lt;b&gt;Plan Your .NET 9 Migration with Confidence&lt;/b&gt;&lt;br/&gt;Your journey to .NET 9 is more than just one decision.Avoid migration migraines with the advice in this free guide. &lt;b&gt;&lt;a href="https://inedo.com/support/whitepapers/dotnet-guide?utm_campaign=dotnet&amp;amp;utm_source=tdwtf-footer"&gt;Download Free Guide Now!&lt;/a&gt;&lt;/b&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;</description><slash:comments>28</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/two-turns-around-the-block</wfw:comment></item><item><dc:creator>Lyle Seaman</dc:creator><title>Error'd: Order Up</title><link>https://thedailywtf.com/articles/order-up</link><category>Error'd</category><pubDate>Fri, 04 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/order-up</guid><description>&lt;p&gt;
+&lt;/p&gt;&lt;p&gt;
+&amp;#34;It looks like Infoq has run out of Open AI credits!&amp;#34; announces
+&lt;strong&gt;Mark S.&lt;/strong&gt;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#a5722d3f84784ffd8e5809a1ab7e1aec"&gt;&lt;img itemprop="image" border="0" alt="a5722d3f84784ffd8e5809a1ab7e1aec" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/03/a5722d3f84784ffd8e5809a1ab7e1aec.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;&amp;#34;Err...what am I accepting?&amp;#34; wonders 
+&lt;strong&gt;Alex&lt;/strong&gt;, blank-faced.
+&amp;#34;Err - I&amp;#39;m not sure what I&amp;#39;m accepting?&amp;#34;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#3cf7e1a0286549eca59be76a1020aa64"&gt;&lt;img itemprop="image" border="0" alt="3cf7e1a0286549eca59be76a1020aa64" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/03/3cf7e1a0286549eca59be76a1020aa64.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;&amp;#34;File file file&amp;#34; repeats 
+&lt;strong&gt;Peter G.&lt;/strong&gt;
+&amp;#34;What do you do when your file file Powerpoint is
+simultaneously a file file Zip?&amp;#34; 
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#79f7473baa184e84a281c3c7d2a357ed"&gt;&lt;img itemprop="image" border="0" alt="79f7473baa184e84a281c3c7d2a357ed" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/03/79f7473baa184e84a281c3c7d2a357ed.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;&amp;#34;Google time travels again&amp;#34; repeats
+&lt;strong&gt;M·tÈ&lt;/strong&gt;.
+&amp;#34;Great Scott, Marty... that&amp;#39;s a tight connection!&amp;#34;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#b4e3a376ff9149648e55302c9e4bff81"&gt;&lt;img itemprop="image" border="0" alt="b4e3a376ff9149648e55302c9e4bff81" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/03/b4e3a376ff9149648e55302c9e4bff81.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;&amp;#34;Title this one &lt;emptyplaceholder&gt;&amp;#34; orders
+&lt;strong&gt;Peter G.&lt;/strong&gt;
+&amp;#34;Why yes Aliexpress, I would love to buy an Empty
+Placeholder, along with a Zero-mass Paperweight and a Point-source Bookmark.&amp;#34;
+&lt;/emptyplaceholder&gt;&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#d9b7107abdde419093855ba96f956ba1"&gt;&lt;img itemprop="image" border="0" alt="d9b7107abdde419093855ba96f956ba1" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/12/03/d9b7107abdde419093855ba96f956ba1.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/proget-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	Keep all your packages and Docker containers in one place, scan for vulnerabilities, and control who can access different feeds. ProGet installs in minutes and has a powerful free version with a lot of great features that you can upgrade when ready.&lt;a href="https://inedo.com/proget?utm_source=tdwtf&amp;amp;utm_medium=footer&amp;amp;utm_content=PlebsFooter"&gt;Learn more.&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>11</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/order-up</wfw:comment></item><item><dc:creator>Remy Porter</dc:creator><title>Cleanup in the Breakroom</title><link>https://thedailywtf.com/articles/cleanup-in-the-breakroom</link><category>Feature Articles</category><pubDate>Thu, 03 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/cleanup-in-the-breakroom</guid><description>&lt;p&gt;&lt;strong&gt;Janet&lt;/strong&gt; works for a smallish accounting firm, and that means that she&amp;#39;s got the unenviable massively parallel hat situation. Janet whips up simple custom software to streamline operations, writes loads of scripts, and does network and desktop support. From time to time, she&amp;#39;s even been called upon to unclog toilets and mail the boss&amp;#39;s Christmas cards out.&lt;/p&gt;
+&lt;p&gt;One day, while Janet was in the break room, she overheard some of the staff discussing a morning talk show they&amp;#39;d watched.&lt;/p&gt;
+&lt;p&gt;&amp;#34;Keyboards are apparently filthy,&amp;#34; one of the accountants said. &amp;#34;Just loaded with bacteria.&amp;#34;&lt;/p&gt;
+&lt;p&gt;&amp;#34;Makes sense,&amp;#34; another replied, &amp;#34;I mean, your hands are over it all day.&amp;#34;&lt;/p&gt;
+&lt;p&gt;&amp;#34;Yeah, and Steve eats over his! It&amp;#39;s gotta be the most disgusting object in the building next to a toilet!&amp;#34;&lt;/p&gt;
+&lt;p&gt;Everyone had a good laugh at Steve&amp;#39;s expense.&lt;/p&gt;
+&lt;p&gt;Janet made a mental note to make sure there was plenty of canned air in inventory, along with some wipes, and didn&amp;#39;t think about it beyond that. Why would she?&lt;/p&gt;
+&lt;p&gt;Perhaps she should have, because after lunch, she came back into the breakroom to see Steve had already washed his keyboard in the sink, and had placed it in the drying rack next to the coffee mugs. That had not been enough for Steve, however, because once he realized his keyboard needed to be cleaned, he realized all sorts of parts of his computer could do with a cleaning.&lt;/p&gt;
+&lt;p&gt;Steve had brought his tower into the break room, had popped off the case, and was in the process of disassembling it; he already had the CPU fan off and was running it under the tap.&lt;/p&gt;
+&lt;p&gt;Janet isn&amp;#39;t entirely certain &lt;em&gt;what&lt;/em&gt; noise she made when she saw it. She definitely made a noise, and whatever it was, it was so inhuman and sudden that Steve jumped out of his skin, knocked the tower off the counter, and dropped the CPU fan into the sink.&lt;/p&gt;
+&lt;p&gt;&amp;#34;You startled me!&amp;#34; he said.&lt;/p&gt;
+&lt;p&gt;&amp;#34;&lt;em&gt;What are you doing?&lt;/em&gt;&amp;#34; Janet asked, as politely as she could.&lt;/p&gt;
+&lt;p&gt;&amp;#34;It&amp;#39;s all grey and icky,&amp;#34; Steve said, pointing at his computer.&lt;/p&gt;
+&lt;p&gt;In the end, Janet had caught him in the nick of time. The worst of the damage was a dead keyboard and mouse, but Steve was ready to start pulling out hard drives next. The CPU fan worked just fine once it had a chance to dry out, but Janet replaced it anyway. Everything else checked out.&lt;/p&gt;
+&lt;p&gt;Everyone learned a lesson, and the lesson Janet learned was to make sure everyone on staff knew the proper way to clean and maintain their computers and accessories.&lt;/p&gt;
+&lt;p&gt;And yes, everyone continued getting a good laugh at Steve&amp;#39;s expense.&lt;/p&gt;
+&lt;!-- Easy Reader Version: Users come up with all sorts of surprising ideas. I found out, for example, that my dad forbade anyone from opening up multiple tabs in the web browser, because he believed you could get hacked doing that. Turns out he got hacked when he got a call from a scammer, it had nothing to do with multiple tabs, but only one tab at a time was his solution. --&gt;&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/proget-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	Keep the plebs out of prod. Restrict NuGet feed privileges with ProGet. &lt;a href="https://inedo.com/proget/private-nuget-server?utm_source=tdwtf&amp;amp;utm_medium=footer&amp;amp;utm_content=PlebsFooter&amp;amp;utm_campaign=Cyclops2020"&gt;Learn more.&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>32</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/cleanup-in-the-breakroom</wfw:comment></item><item><dc:creator>Remy Porter</dc:creator><title>CodeSOD: Java Dot Cpp</title><link>https://thedailywtf.com/articles/java-dot-cpp</link><category>CodeSOD</category><pubDate>Wed, 02 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/java-dot-cpp</guid><description>&lt;p&gt;&lt;strong&gt;Dmytro P&lt;/strong&gt; works with one of those developers who clearly started life in C/C++, and has never quite adapted to languages like Java. How can I tell?&lt;/p&gt;
+&lt;p&gt;Well, functions like this are a good hint:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-java"&gt;        &lt;span class="hljs-keyword"&gt;private&lt;/span&gt; &lt;span class="hljs-keyword"&gt;static&lt;/span&gt; &lt;span class="hljs-type"&gt;int&lt;/span&gt; &lt;span class="hljs-title function_"&gt;roundNextPow2&lt;/span&gt;&lt;span class="hljs-params"&gt;(&lt;span class="hljs-type"&gt;int&lt;/span&gt; x)&lt;/span&gt; {
+            x--;
+            x |= x &amp;gt;&amp;gt; &lt;span class="hljs-number"&gt;1&lt;/span&gt;;
+            x |= x &amp;gt;&amp;gt; &lt;span class="hljs-number"&gt;2&lt;/span&gt;;
+            x |= x &amp;gt;&amp;gt; &lt;span class="hljs-number"&gt;4&lt;/span&gt;;
+            x |= x &amp;gt;&amp;gt; &lt;span class="hljs-number"&gt;8&lt;/span&gt;;
+            x |= x &amp;gt;&amp;gt; &lt;span class="hljs-number"&gt;16&lt;/span&gt;;
+            x++;
+            &lt;span class="hljs-keyword"&gt;return&lt;/span&gt; x;
+        }
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;This rounds the input up to the next power of two. It&amp;#39;s called in this function:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-java"&gt;        &lt;span class="hljs-keyword"&gt;public&lt;/span&gt; &lt;span class="hljs-keyword"&gt;static&lt;/span&gt; &lt;span class="hljs-type"&gt;int&lt;/span&gt; &lt;span class="hljs-title function_"&gt;calculateMapSize&lt;/span&gt;&lt;span class="hljs-params"&gt;(&lt;span class="hljs-type"&gt;int&lt;/span&gt; size)&lt;/span&gt; {
+            &lt;span class="hljs-type"&gt;int&lt;/span&gt; &lt;span class="hljs-variable"&gt;newMinSize&lt;/span&gt; &lt;span class="hljs-operator"&gt;=&lt;/span&gt; (&lt;span class="hljs-type"&gt;int&lt;/span&gt;)((&lt;span class="hljs-type"&gt;float&lt;/span&gt;)size / &lt;span class="hljs-number"&gt;0.75f&lt;/span&gt;);
+            newMinSize = roundNextPow2(newMinSize);
+            &lt;span class="hljs-keyword"&gt;return&lt;/span&gt; newMinSize;
+        }
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;This function kicks the minimum size up a bit, and then rounds the value up to the nearest power of two, and you&amp;#39;re probably asking yourself: &amp;#34;Why? Also, why is it called &lt;code&gt;calculateMapSize&lt;/code&gt;? Java already resizes collections for you, you don&amp;#39;t need to do it yourself. They... they didn&amp;#39;t, did they?&amp;#34;&lt;/p&gt;
+&lt;p&gt;They did, in fact.&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-java"&gt;        &lt;span class="hljs-keyword"&gt;protected&lt;/span&gt; Map&amp;lt;String, CalendarImpl&amp;gt; &lt;span class="hljs-title function_"&gt;ensureMapSize&lt;/span&gt;&lt;span class="hljs-params"&gt;(&lt;span class="hljs-type"&gt;int&lt;/span&gt; addSize)&lt;/span&gt; {
+                &lt;span class="hljs-comment"&gt;// calc size of map&lt;/span&gt;
+                &lt;span class="hljs-type"&gt;int&lt;/span&gt; &lt;span class="hljs-variable"&gt;newMinSize&lt;/span&gt; &lt;span class="hljs-operator"&gt;=&lt;/span&gt; CollectionUtils.calculateMapSize((&lt;span class="hljs-literal"&gt;null&lt;/span&gt; == &lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.calendars ? &lt;span class="hljs-number"&gt;0&lt;/span&gt; : &lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.calendars.size()) + addSize);
+                HashMap&amp;lt;String, CalendarImpl&amp;gt; newMap = &lt;span class="hljs-keyword"&gt;new&lt;/span&gt; &lt;span class="hljs-title class_"&gt;HashMap&lt;/span&gt;&amp;lt;String, CalendarImpl&amp;gt;(newMinSize);
+               
+                &lt;span class="hljs-comment"&gt;// handle map&lt;/span&gt;
+                &lt;span class="hljs-keyword"&gt;if&lt;/span&gt; (&lt;span class="hljs-literal"&gt;null&lt;/span&gt; != &lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.calendars) {
+                        &lt;span class="hljs-comment"&gt;// move existing entries&lt;/span&gt;
+                        &lt;span class="hljs-keyword"&gt;for&lt;/span&gt; (String key : &lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.calendars.keySet()) {
+                                newMap.put(key, &lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.calendars.get(key));
+                        }
+                }
+               
+                &lt;span class="hljs-comment"&gt;// return&lt;/span&gt;
+                &lt;span class="hljs-keyword"&gt;return&lt;/span&gt; newMap;
+        }
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;This function takes an existing map, increases its size by &lt;code&gt;addSize&lt;/code&gt;, does all the weird logic we saw above, and then creates a new empty map of the target size. Then it copies each key/value from the existing map (if there is one) into the new map.&lt;/p&gt;
+&lt;p&gt;Note also that this function copies from the existing map, but doesn&amp;#39;t alter it- it returns a new map. That&amp;#39;s important, because it ends up getting used to do things like this:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-java"&gt;        &lt;span class="hljs-keyword"&gt;protected&lt;/span&gt; String[] doReadUsersAll(Json json, ITEM[] items) {
+                &lt;span class="hljs-comment"&gt;// read all users into map&lt;/span&gt;
+                &lt;span class="hljs-type"&gt;JArray&lt;/span&gt; &lt;span class="hljs-variable"&gt;objUsers&lt;/span&gt; &lt;span class="hljs-operator"&gt;=&lt;/span&gt; (JArray)json.get(&lt;span class="hljs-string"&gt;&amp;#34;UsersAll&amp;#34;&lt;/span&gt;).get(&lt;span class="hljs-string"&gt;&amp;#34;Users&amp;#34;&lt;/span&gt;);
+               
+                &lt;span class="hljs-comment"&gt;// get new map&lt;/span&gt;
+                Map&amp;lt;String, CalendarImpl&amp;gt; newMap = &lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.ensureMapSize(objUsers.getCount());
+                       
+                &lt;span class="hljs-comment"&gt;// loop and create calendar objects&lt;/span&gt;
+                String[] result = &lt;span class="hljs-keyword"&gt;new&lt;/span&gt; &lt;span class="hljs-title class_"&gt;String&lt;/span&gt;[&lt;span class="hljs-number"&gt;12&lt;/span&gt;];
+                &lt;span class="hljs-type"&gt;int&lt;/span&gt; k=&lt;span class="hljs-number"&gt;0&lt;/span&gt;;
+                &lt;span class="hljs-keyword"&gt;for&lt;/span&gt; (&lt;span class="hljs-type"&gt;int&lt;/span&gt; i=&lt;span class="hljs-number"&gt;0&lt;/span&gt;; i&amp;lt;objUsers.getCount(); i++) {
+                        &lt;span class="hljs-type"&gt;JObject&lt;/span&gt; &lt;span class="hljs-variable"&gt;objJson&lt;/span&gt; &lt;span class="hljs-operator"&gt;=&lt;/span&gt; (JObject)objUsers.get(i);
+                        &lt;span class="hljs-type"&gt;String&lt;/span&gt; &lt;span class="hljs-variable"&gt;id&lt;/span&gt; &lt;span class="hljs-operator"&gt;=&lt;/span&gt; objJson.get(&lt;span class="hljs-string"&gt;&amp;#34;ID&amp;#34;&lt;/span&gt;).getStr();
+                        result = ArrayUtil.ensureSize(result, String.class, k+&lt;span class="hljs-number"&gt;1&lt;/span&gt;, &lt;span class="hljs-number"&gt;12&lt;/span&gt;);
+                        result[k++] = id;
+                       
+                        &lt;span class="hljs-keyword"&gt;if&lt;/span&gt; (newMap.containsKey(id)) {
+                                &lt;span class="hljs-comment"&gt;// add items we do not yet have&lt;/span&gt;
+                                &lt;span class="hljs-type"&gt;CalendarImpl&lt;/span&gt; &lt;span class="hljs-variable"&gt;knownCal&lt;/span&gt; &lt;span class="hljs-operator"&gt;=&lt;/span&gt; newMap.get(id);
+                                &lt;span class="hljs-type"&gt;UserImpl&lt;/span&gt; &lt;span class="hljs-variable"&gt;knownUser&lt;/span&gt; &lt;span class="hljs-operator"&gt;=&lt;/span&gt; (UserImpl)knownCal.getOwner();
+                                knownUser.addItems(objJson, items);
+                        } &lt;span class="hljs-keyword"&gt;else&lt;/span&gt; {
+                                &lt;span class="hljs-comment"&gt;// just add (but use the full current user if it&amp;#39;s that)&lt;/span&gt;
+                                &lt;span class="hljs-comment"&gt;//TODO Should really allow user object to know the exact timezone&lt;/span&gt;
+                                &lt;span class="hljs-type"&gt;UserImpl&lt;/span&gt; &lt;span class="hljs-variable"&gt;user&lt;/span&gt; &lt;span class="hljs-operator"&gt;=&lt;/span&gt; UserImpl.buildInstance(&lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.api, objJson, items).setNameFormat(&lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.nameFormat);
+                                &lt;span class="hljs-type"&gt;CalendarImpl&lt;/span&gt; &lt;span class="hljs-variable"&gt;cal&lt;/span&gt; &lt;span class="hljs-operator"&gt;=&lt;/span&gt; &lt;span class="hljs-keyword"&gt;new&lt;/span&gt; &lt;span class="hljs-title class_"&gt;CalendarImpl&lt;/span&gt;(user);
+                                cal.setComparator(&lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.getComparator());
+                                newMap.put(id, cal);
+                        }
+                }
+               
+                &lt;span class="hljs-comment"&gt;// move pointer&lt;/span&gt;
+                &lt;span class="hljs-built_in"&gt;this&lt;/span&gt;.calendars = newMap;
+               
+                &lt;span class="hljs-comment"&gt;// clear json to clear memory&lt;/span&gt;
+                json.clear();
+               
+                &lt;span class="hljs-comment"&gt;// return&lt;/span&gt;
+                &lt;span class="hljs-keyword"&gt;return&lt;/span&gt; Arrays.copyOfRange(result, &lt;span class="hljs-number"&gt;0&lt;/span&gt;, k);
+        }
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;This takes JSON data, which I&amp;#39;ll add, &lt;em&gt;is managed by their own home-brewed JSON library&lt;/em&gt;, loads it into a map while also putting every read ID into a string array &lt;em&gt;which they also resize&lt;/em&gt;, ignoring the perfectly good auto-resizing Java collections.&lt;/p&gt;
+&lt;p&gt;This code clearly was written by somebody who wanted to call &lt;code&gt;memcpy&lt;/code&gt; and didn&amp;#39;t know what to do without it. You can also see the C/C++ influence in the comment &lt;code&gt;// move pointer&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;How much do you want to bet that the developer behind this also complained about how slow Java was? When you write code like this, how could it be slow?&lt;/p&gt;
+&lt;!-- Easy Reader Version: My bad C habit, which is bad in C but also bad anywhere else, is to type-pun. It's so goddamn convenient for reading data off the wire! --&gt;
+&lt;style&gt;.comment { border: none; }&lt;/style&gt;&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/buildmaster-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	&lt;a href="https://inedo.com/BuildMaster?utm_source=tdwtf&amp;amp;utm_medium=footerad&amp;amp;utm_term=2018&amp;amp;utm_content=Self_Service&amp;amp;utm_campaign=Buildmaster_Footer"&gt;BuildMaster&lt;/a&gt; allows you to create a self-service release management platform that allows different teams to manage their applications. &lt;a href="https://inedo.com/BuildMaster/download?utm_source=tdwtf&amp;amp;utm_medium=footerad&amp;amp;utm_term=2018&amp;amp;utm_content=Self_Service&amp;amp;utm_campaign=Buildmaster_Footer"&gt;Explore how!&lt;/a&gt; 
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>15</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/java-dot-cpp</wfw:comment></item><item><dc:creator>Ellis Morning</dc:creator><title>What the Font?</title><link>https://thedailywtf.com/articles/what-the-font</link><category>Feature Articles</category><pubDate>Tue, 01 Dec 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/what-the-font</guid><description>&lt;p&gt;In the corporate world, where there&amp;#39;s smoke, there&amp;#39;s a huge raging dumpster fire. From our submitter &lt;b&gt;George:&lt;/b&gt;&lt;/p&gt;
+
+&lt;blockquote&gt;
+&lt;p&gt;Not all that long ago I was hired by a company that made and sold PostScript fonts. Their fonts had, for years, been crashing computers randomly. I knew a bit about PostScript, so a marriage made in heaven, right? Well, no.&lt;/p&gt;
+
+&lt;p&gt;First day, I&amp;#39;m given an entry card to park into a nearby parking ramp. Great. Except I drive up and up the spiral ramp and the two tire-tack paths have all been badly patched over, like there&amp;#39;s been excessive crumbling from road salt carried in. I&amp;#39;m a little bit uneasy from that.&lt;/p&gt;
+
+&lt;p style="float:right; padding-left:10px; padding-bottom:10px;"&gt;&lt;a href="https://commons.wikimedia.org/wiki/File:Student_fire_fighter_extinquishing_dumpster_fire.jpg" title="U.S. Air Force photo/Staff Sgt. Levi Riendeau, Public domain, via Wikimedia Commons"&gt;&lt;img itemprop="image" width="300" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Student_fire_fighter_extinquishing_dumpster_fire.jpg/960px-Student_fire_fighter_extinquishing_dumpster_fire.jpg?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail" srcset="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Student_fire_fighter_extinquishing_dumpster_fire.jpg/330px-Student_fire_fighter_extinquishing_dumpster_fire.jpg?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail 330w, https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Student_fire_fighter_extinquishing_dumpster_fire.jpg/960px-Student_fire_fighter_extinquishing_dumpster_fire.jpg?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail 960w, https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Student_fire_fighter_extinquishing_dumpster_fire.jpg/1280px-Student_fire_fighter_extinquishing_dumpster_fire.jpg?utm_source=commons.wikimedia.org&amp;amp;utm_campaign=index&amp;amp;utm_content=thumbnail 1280w" sizes="auto" loading="lazy" alt="Student fire fighter extinquishing dumpster fire"/&gt;&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;I walk into my new office, just for me. Super. Except the building used to be a horse-barn 100 years ago, and it still strongly smells like leather and horses. Super. But I&amp;#39;m fond of old buildings, so I guess it&amp;#39;s okay.&lt;/p&gt;
+
+&lt;p&gt;I walk into the office of the guy that runs their servers. A familiar buzzing noise can be heard. I can see the only server for the whole company is a small gray plastic box from a local bare-bones consumer-grade PC maker, and it&amp;#39;s clear that the hard disk has about two more days before the ball bearings seize up. I know or suspect enough to not mention that. Instead, I just ask for a thumb drive so I can back up my files. He says the company doesn&amp;#39;t have any, but he spends all day every Thursday manually backing up all the company files to &lt;i&gt;somewhere.&lt;/i&gt; Okay, thanks.&lt;/p&gt;
+
+&lt;p&gt;First assignment, I was supposed to plan out how I was going to attack the problem. No problem for me, I had several awards for writing technical reports. I write about three pages in a morning and submit them to the staff and the company president. An hour later, some random guy comes into my office, hesitating to say anything, but eventually I get the gist: I was supposed to use some off-brand word processor, which crashed every six minutes, because the company president liked how it defaulted to baby-blue headings and maroon subheadings. Also, I had more than two sentences under one sub-heading. I follow the weird directions, only the next day the company president sets up a voice call meeting with me and my manager and berates me for &amp;#34;looking for a problem under the streetlight.&amp;#34; I bite my lip. My boss says nothing. Super.&lt;/p&gt;
+
+&lt;p&gt;So I follow as rigorous a testing protocol as I can come up with. I run their font through the Microsoft font checker. It finds 433 serious font issues, mostly bounds violations and banned line geometries. I go a step further and use Adobe&amp;#39;s own font verifier. It finds twice as many errors, and deeper ones too, like most characters built from clockwise arcs, where PostScript requires all counter-clockwise arcs. Or was it the other way around? Anyway, all wrong.&lt;/p&gt;
+
+&lt;p&gt;I write a longish memo to boss and president, including font printouts showing the wrong drawing directions, plus almost all characters peeking outside their bounding boxes. President calls another meeting where he&amp;#39;s twice as loud and three times as sarcastic, saying there couldn&amp;#39;t possibly be anything wrong with their core fonts, never mind industry-standard duplicate checks saying very much the opposite.&lt;/p&gt;
+
+&lt;p&gt;I handed in my resignation a day later. (Only to end up at another place just as dysfunctional, but that&amp;#39;s another, even less-believable tale.) Six months later, there was an emergency patch released by Microsoft for Windows. Privilege escalation if you used any of that company&amp;#39;s fonts! I didn&amp;#39;t follow up closely what happened to the company, but if you do a Google search for their company name now, not a trace of them can be found.&lt;/p&gt;
+&lt;/blockquote&gt;&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/proget-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	Keep the plebs out of prod. Restrict NuGet feed privileges with ProGet. &lt;a href="https://inedo.com/proget/private-nuget-server?utm_source=tdwtf&amp;amp;utm_medium=footer&amp;amp;utm_content=PlebsFooter&amp;amp;utm_campaign=Cyclops2020"&gt;Learn more.&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>21</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/what-the-font</wfw:comment></item><item><dc:creator>Remy Porter</dc:creator><title>CodeSOD: Switched On Readability</title><link>https://thedailywtf.com/articles/switched-on-readability</link><category>CodeSOD</category><pubDate>Mon, 30 Nov 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/switched-on-readability</guid><description>&lt;p&gt;&lt;strong&gt;Jon&lt;/strong&gt; has a team mate that has a coding quirk. They tend to write this pattern a lot.&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-cpp"&gt;&lt;span class="hljs-keyword"&gt;switch&lt;/span&gt; (someEnum)
+{
+    &lt;span class="hljs-keyword"&gt;case&lt;/span&gt; EnumType::TargetValue: &lt;span class="hljs-built_in"&gt;doStuff&lt;/span&gt;(); &lt;span class="hljs-keyword"&gt;break&lt;/span&gt;;
+    &lt;span class="hljs-keyword"&gt;default&lt;/span&gt;: &lt;span class="hljs-built_in"&gt;doOtherStuff&lt;/span&gt;();
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Specifically, they have these single branch switches. Usually when using enums, but they&amp;#39;ve even done it for booleans a few times, like:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-cpp"&gt;&lt;span class="hljs-keyword"&gt;switch&lt;/span&gt;(someBool)
+{
+    &lt;span class="hljs-keyword"&gt;case&lt;/span&gt; &lt;span class="hljs-literal"&gt;true&lt;/span&gt;: &lt;span class="hljs-built_in"&gt;doStuff&lt;/span&gt;(); &lt;span class="hljs-keyword"&gt;break&lt;/span&gt;;
+    &lt;span class="hljs-keyword"&gt;default&lt;/span&gt;: &lt;span class="hljs-built_in"&gt;doOtherStuff&lt;/span&gt;();
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;It&amp;#39;s not 100% true that they eschew if statements, but they rarely use them. They write basically any condition via a switch. Why? No one knows. Not even them. &amp;#34;I just think it&amp;#39;s easier to read.&amp;#34;&lt;/p&gt;
+&lt;!-- Easy Reader Version: look, any version of a switch is better than the Python approach of stuffing callables in a map and pretending it's a switch. --&gt;&lt;div&gt;
+	[Advertisement] &lt;b&gt;Plan Your .NET 9 Migration with Confidence&lt;/b&gt;&lt;br/&gt;Your journey to .NET 9 is more than just one decision.Avoid migration migraines with the advice in this free guide. &lt;b&gt;&lt;a href="https://inedo.com/support/whitepapers/dotnet-guide?utm_campaign=dotnet&amp;amp;utm_source=tdwtf-footer"&gt;Download Free Guide Now!&lt;/a&gt;&lt;/b&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;</description><slash:comments>23</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/switched-on-readability</wfw:comment></item><item><dc:creator>Lyle Seaman</dc:creator><title>Error'd: Mental Health</title><link>https://thedailywtf.com/articles/mental-health</link><category>Error'd</category><pubDate>Fri, 27 Nov 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/mental-health</guid><description>&lt;p&gt;Uncharacteristically, I will be earnest for a moment. The holiday season can be a difficult time for many people, for many reasons that are beyond the scope of this column except for the fact that most of them are also wtfs. If you&amp;#39;re one of those, stick around, because there are a lot of us here.  And with that, on to BJH, who&amp;#39;s a little behind.&lt;/p&gt;
+
+&lt;p&gt;
+&lt;strong&gt;B.J. H.&lt;/strong&gt; reflects 
+&amp;#34;Have there been any changes in my life in the
+last 55 years that could cause depression, other than the
+creation of the Internet?&amp;#34; I can think of a few but that&amp;#39;s definitely on the list.
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#88dd478897514cec92bd6fefbf0d8226"&gt;&lt;img itemprop="image" border="0" alt="88dd478897514cec92bd6fefbf0d8226" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/11/26/88dd478897514cec92bd6fefbf0d8226.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;&amp;#34;I am not an (alphanumeric) number, I&amp;#39;m a free man!&amp;#34; declares
+&lt;strong&gt;Simon T.&lt;/strong&gt;
+&amp;#34;Teams offered me a new look interface at the top
+- would I like to try it? I felt like
+I needed a bit of a thrill after my previous
+Teams call, so went for it. This is the thankyou
+I got ??&amp;#34; I have been ruminating on how to manage the increasingly high rate of change (and the desire for even more) in user interfaces. It looks like Teams hasn&amp;#39;t figured it out either.
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#8ae185a3af65495f9d524d532b8a3441"&gt;&lt;img itemprop="image" border="0" alt="8ae185a3af65495f9d524d532b8a3441" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/11/26/8ae185a3af65495f9d524d532b8a3441.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;&amp;#34;A two-fer&amp;#34; from 
+&lt;strong&gt;Mike S.&lt;/strong&gt; declares
+&amp;#34;These gems came from the Xfinity website during the very
+same session. Made me question my reality. Description For Made
+me question my reality.&amp;#34;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#1b589ff2384542af9bc62694e05694c1"&gt;&lt;img itemprop="image" border="0" alt="1b589ff2384542af9bc62694e05694c1" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/11/26/1b589ff2384542af9bc62694e05694c1.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+
+&lt;p&gt;&amp;#34;Is cloning already a thing now?&amp;#34; asks
+&lt;strong&gt;klinsten&lt;/strong&gt;. This one requires a translation for the obligate anglophones. The text in the screenshot here, translate to English as best I and Google can manage, is something like&lt;br/&gt;
+&amp;#34;We notice that your mother is listed as the beneficiary upon death in the attached policy.
+&lt;br/&gt;
+To amend the beneficiary clause, we kindly request you to deliver a front and back copy of you and &lt;em&gt;redacted&lt;/em&gt;.
+&lt;br/&gt;
+Unless we are mistaken, is &lt;em&gt;redacted&lt;/em&gt; your wife?
+&amp;#34;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#2840083a36eb44ed94fe6efe8d825590"&gt;&lt;img itemprop="image" border="0" alt="2840083a36eb44ed94fe6efe8d825590" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/11/26/2840083a36eb44ed94fe6efe8d825590.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+
+
+&lt;p&gt;Our old but not &lt;em&gt;that&lt;/em&gt; old friend
+&lt;strong&gt;Michael R.&lt;/strong&gt; demurs.
+&amp;#34;I rather won&amp;#39;t add a bank account then.&amp;#34;
+&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;&lt;a href="#366592c05ff4461b823a041eced62907"&gt;&lt;img itemprop="image" border="0" alt="366592c05ff4461b823a041eced62907" src="https://d3hvi6t161kfmf.cloudfront.net/images/2026/11/26/366592c05ff4461b823a041eced62907.png"/&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt; &lt;/p&gt;&lt;/blockquote&gt;
+Peace.
+&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/proget-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	Keep the plebs out of prod. Restrict NuGet feed privileges with ProGet. &lt;a href="https://inedo.com/proget/private-nuget-server?utm_source=tdwtf&amp;amp;utm_medium=footer&amp;amp;utm_content=PlebsFooter&amp;amp;utm_campaign=Cyclops2020"&gt;Learn more.&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>5</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/mental-health</wfw:comment></item><item><dc:creator>Alex Papadimoulis</dc:creator><title>Classic WTF: The Quine Programmer</title><link>https://thedailywtf.com/articles/classic-wtf-the-quine-programmer</link><category>Feature Articles</category><pubDate>Thu, 26 Nov 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/classic-wtf-the-quine-programmer</guid><description>&lt;blockquote&gt;It&amp;#39;s a holiday in the US, where we give thanks. Specifically, we give thanks that we&amp;#39;re not working with the person responsible for this. &lt;a href="https://thedailywtf.com/articles/The-Quine-Programmer"&gt;Original&lt;/a&gt; --&lt;strong&gt;Remy&lt;/strong&gt;&lt;/blockquote&gt;
+
+&lt;p&gt;The Quine – i.e., a program that produces its own source code as output – lives in the esoteric realm of computing and computer science. It’s almost entirely useless, but usually pretty fun. The Quine Programmer, on the other hand, is among the pantheon of programming gods, sitting between The Great Abstractor and &lt;a href="https://thedailywtf.com/Articles/Divine-by-Zero.aspx"&gt;The PHP God&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;The Quine Programmer has the uncanny gifts of being infinitely good at programming &lt;em&gt;and&lt;/em&gt; infinitely insightful, thus allowing him to write a program to replace himself and all other programmers. The output of The Quine Programmer is system that’s fully configurable by the end-user; should the end-user want something changed, she can simply change it herself.&lt;/p&gt;
+&lt;p&gt;Of course, “can” and “will” are two separate concepts, and oftentimes the end-user of such a system will rely on others for such a change. &lt;b&gt;Willy&lt;/b&gt; is one of those “others”, and he often finds himself wondering why the end-user just doesn’t change the logic herself. After all, their system was built by The Quine Programmer himself, and is therefore easily changeable.&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;&lt;img itemprop="image" alt="" src="https://thedailywtf.com/images/201106/workflow.png"/&gt;&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;Willy also finds himself wondering how he ended up as a “programmer” of a system that clearly needs no “programming” and how long it will take for him to find a new job. He’s hoping it’s before he’s tasked with modifying one of the “complex” workflows.&lt;/p&gt;&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/proget-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	Keep the plebs out of prod. Restrict NuGet feed privileges with ProGet. &lt;a href="https://inedo.com/proget/private-nuget-server?utm_source=tdwtf&amp;amp;utm_medium=footer&amp;amp;utm_content=PlebsFooter&amp;amp;utm_campaign=Cyclops2020"&gt;Learn more.&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>12</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/classic-wtf-the-quine-programmer</wfw:comment></item><item><dc:creator>Remy Porter</dc:creator><title>CodeSOD: ReferenceError: HELL is not defined</title><link>https://thedailywtf.com/articles/referenceerror-hell-is-not-defined</link><category>CodeSOD</category><pubDate>Wed, 25 Nov 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/referenceerror-hell-is-not-defined</guid><description>&lt;p&gt;&lt;strong&gt;David&lt;/strong&gt; came across some Java code. This particular block needed to, based on an integer masquerading as an enumerated type, return an amount of time to sleep. It has strong opinions about what should happen when you send it an invalid value:&lt;/p&gt;
+&lt;pre&gt;&lt;code class="language-java"&gt;&lt;span class="hljs-keyword"&gt;private&lt;/span&gt; &lt;span class="hljs-keyword"&gt;static&lt;/span&gt; &lt;span class="hljs-type"&gt;int&lt;/span&gt; &lt;span class="hljs-title function_"&gt;getTime&lt;/span&gt;&lt;span class="hljs-params"&gt;(&lt;span class="hljs-type"&gt;int&lt;/span&gt; mode)&lt;/span&gt; {
+    &lt;span class="hljs-keyword"&gt;return&lt;/span&gt; &lt;span class="hljs-keyword"&gt;switch&lt;/span&gt; (mode) {
+        &lt;span class="hljs-keyword"&gt;case&lt;/span&gt; &lt;span class="hljs-number"&gt;0&lt;/span&gt; -&amp;gt; &lt;span class="hljs-number"&gt;30&lt;/span&gt; * SECOND;
+        &lt;span class="hljs-keyword"&gt;case&lt;/span&gt; &lt;span class="hljs-number"&gt;1&lt;/span&gt; -&amp;gt; &lt;span class="hljs-number"&gt;15&lt;/span&gt; * SECOND;
+        &lt;span class="hljs-keyword"&gt;case&lt;/span&gt; &lt;span class="hljs-number"&gt;2&lt;/span&gt; -&amp;gt; &lt;span class="hljs-number"&gt;10&lt;/span&gt; * SECOND;
+        &lt;span class="hljs-keyword"&gt;case&lt;/span&gt; &lt;span class="hljs-number"&gt;3&lt;/span&gt; -&amp;gt; &lt;span class="hljs-number"&gt;20&lt;/span&gt; * SECOND;
+        &lt;span class="hljs-keyword"&gt;case&lt;/span&gt; &lt;span class="hljs-number"&gt;4&lt;/span&gt; -&amp;gt; &lt;span class="hljs-number"&gt;17&lt;/span&gt; * SECOND;
+        &lt;span class="hljs-keyword"&gt;case&lt;/span&gt; &lt;span class="hljs-number"&gt;5&lt;/span&gt; -&amp;gt; &lt;span class="hljs-number"&gt;32&lt;/span&gt; * SECOND;
+        &lt;span class="hljs-keyword"&gt;default&lt;/span&gt; -&amp;gt;
+            &lt;span class="hljs-comment"&gt;// go to hell&lt;/span&gt;
+            &lt;span class="hljs-number"&gt;1000000000&lt;/span&gt;;
+    };
+}
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Now, actually using an enum wouldn&amp;#39;t solve this, though it&amp;#39;d make the code more clear. There&amp;#39;s always the risk that the enum would have values added, and then you&amp;#39;d need to update the switch. Besides, maybe enums were just too new- they were only added in 2004 after all. The switch expression syntax here was added in 2020, however, so…&lt;/p&gt;
+&lt;p&gt;I just have to wonder: why not just use &lt;code&gt;Integer.MAX_VALUE&lt;/code&gt;? If you want to send them to hell, why not &lt;em&gt;really&lt;/em&gt; send them to hell?&lt;/p&gt;
+&lt;!-- Easy Reader Version: Honestly, I haven't done modern Java, so I had to spend a second looking at that syntax and going, "Wait, *IS* this Java?" --&gt;&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/proget-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	Keep all your packages and Docker containers in one place, scan for vulnerabilities, and control who can access different feeds. ProGet installs in minutes and has a powerful free version with a lot of great features that you can upgrade when ready.&lt;a href="https://inedo.com/proget?utm_source=tdwtf&amp;amp;utm_medium=footer&amp;amp;utm_content=PlebsFooter"&gt;Learn more.&lt;/a&gt;
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>16</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/referenceerror-hell-is-not-defined</wfw:comment></item><item><dc:creator>Remy Porter</dc:creator><title>How Not to Get Honey-Trapped</title><link>https://thedailywtf.com/articles/how-not-to-get-honey-trapped</link><category>Feature Articles</category><pubDate>Tue, 24 Nov 2026 06:30:00 GMT</pubDate><guid>https://thedailywtf.com/articles/how-not-to-get-honey-trapped</guid><description>&lt;p&gt;At this point, each and every one of us knows more about Jensen Huang&amp;#39;s sex life than I think any of us wanted to know. The &lt;em&gt;actual&lt;/em&gt; scandal is the way he violated export controls to the tune of $12b in chips, but the scandal everyone is talking about is that he was &amp;#34;honey-trapped&amp;#34;. A Chinese spy seduced him, got secrets out of him, and also he violated export controls for her. What can I say? People like thinking about attractive spies doing spy stuff.&lt;/p&gt;
+&lt;p&gt;It&amp;#39;s ripe for &lt;a href="https://www.youtube.com/shorts/6F3iD0ITWZg"&gt;joke&lt;/a&gt; of course, but it&amp;#39;s also ripe for &lt;em&gt;paranoia&lt;/em&gt;. I mean, think about it, we&amp;#39;re all in tech. We all know insider secrets. At any moment, an extremely attractive person could seduce us and pump us for information about the inventory management process at Initech, and also seduce us. &lt;em&gt;It could totally happen&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;At least, that&amp;#39;s what I get from &lt;a href="https://www.wired.com/story/regular-tech-bros-are-worried-about-honeypots/"&gt;this article in Wired&lt;/a&gt;, which opens with this paragraph:&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;When the founder of a cybersecurity firm hired Blaine Anderson as a matchmaker, it wasn’t just because the man was lonely. It was also, Anderson says, because he was “super worried about spies.”&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;Now, the article is paywalled, so let me summarize it for you. Wired interviewed people who were &lt;s&gt;wish-casting&lt;/s&gt; &amp;#34;afraid&amp;#34; that a sexy spy would sexily steal their secrets. Their special knowledge was &lt;em&gt;so&lt;/em&gt; special that they&amp;#39;re they&amp;#39;re going to get &lt;em&gt;pumped&lt;/em&gt; for information.&lt;/p&gt;
+&lt;p&gt;To &amp;#34;avoid&amp;#34; getting honey-trapped, our tech geniuses have adopted a series of techniques. Using professional matchmakers is a brilliant choice, according to the professional matchmaker interviewed for the article. Another option is simply refusing to date anyone of Chinese or Russian nationality, which works because no spy agency has ever been able to hide their national origins. The ideal solution, of course, is to exclusively date AI girlfriends, according to a company that sells AI girlfriends.&lt;/p&gt;
+&lt;p&gt;I can&amp;#39;t imagine why people who say things like this have a hard time navigating relationships:&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;When tech workers do think of honeypots, they may gravitate toward the stereotype of a beautiful stranger who seduces someone at a bar and then extracts company secrets. “Any time one of us would take a trip to Asia, someone would always make a comment about getting a foreign girlfriend, or future wife, etc.,” one tech worker tells WIRED about his experience at a majority-male workplace. “We&amp;#39;d joke about them meeting a spy, but nobody really considered that seriously. Mostly they were just thinking of sex.”&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;Now, I&amp;#39;ve been in tech for over twenty years, and I&amp;#39;ve collected all sorts of secrets, like &amp;#34;my employer is slipshod in handling &lt;abbr title="Personally Identifiable Information"&gt;PII&lt;/abbr&gt;&amp;#34;, &amp;#34;the admin password for our servers is a common six letter word&amp;#34;, or &amp;#34;which two (married to other people) sales-people hooked up at the holiday party&amp;#34;. In that time, I&amp;#39;ve never been honey-trapped, which I think makes me uniquely qualified to provide instructions on how &lt;em&gt;not&lt;/em&gt; to get honey-trapped.&lt;/p&gt;
+&lt;p&gt;And hey, Jensen, buddy, &lt;a href="https://arstechnica.com/ai/2026/11/jensen-huang-reinstated-as-nvidia-ceo-board-chair/"&gt;since you&amp;#39;re back&lt;/a&gt; in as CEO, consider this some free advice. Seems like you could use it!&lt;/p&gt;
+&lt;h2 id="dont-be-an-asshole"&gt;Don&amp;#39;t be an asshole&lt;/h2&gt;
+&lt;p&gt;&amp;#34;I will tear the top of your head off and pee on your brain,&amp;#34; is a thing Huang once told an employee.&lt;/p&gt;
+&lt;p&gt;&amp;#34;I&amp;#39;d rather torture you into greatness,&amp;#34; &lt;a href="https://www.nytimes.com/2026/11/20/technology/jensen-huang-nvidia-culture.html"&gt;he said&lt;/a&gt;. He berated and verbally abused his employees, constantly.&lt;/p&gt;
+&lt;p&gt;Now, I&amp;#39;d argue this is a bad management strategy. Sure, Nvidia grew like gangbusters, but was that due to &amp;#34;endless abuse&amp;#34; or due to &amp;#34;having a stockpile of shovels when the gold rush started&amp;#34;. We can&amp;#39;t explore counter-factuals, but I&amp;#39;d argue the growth would have been the same or &lt;em&gt;better&lt;/em&gt; without the abuse. That&amp;#39;s neither here nor there when it comes to honey-traps, however.&lt;/p&gt;
+&lt;p&gt;The actual effect of this abuse is to isolate the executives from anyone who could place a check on their behavior. Assuming Huang carried this behavior into his personal life, it means there was likely nobody around who could say, &amp;#34;Bro, she&amp;#39;s being weird. I don&amp;#39;t trust her.&amp;#34; I mean, what&amp;#39;s he going to do? Ask his wife for a vibe check?&lt;/p&gt;
+&lt;p&gt;Having a deep network of positive relationships just automatically makes someone harder to manipulate. That&amp;#39;s why cults, for example, work so hard to cut you off from that network. Being a raging prick to everyone around you makes you extremely vulnerable to manipulation.&lt;/p&gt;
+&lt;h2 id="dont-cheat-on-your-partner"&gt;Don&amp;#39;t Cheat on your Partner&lt;/h2&gt;
+&lt;p&gt;You&amp;#39;d think this one would go without saying, but clearly not.&lt;/p&gt;
+&lt;p&gt;Huang, of course, was not just cheating with his sexy spy, but with not one but &lt;em&gt;two&lt;/em&gt; employees at Nvidia.&lt;/p&gt;
+&lt;p&gt;I&amp;#39;m not here to suggest that pure monogamy is the only solution. As long as everybody is on board with what&amp;#39;s happening, &lt;em&gt;whatever&lt;/em&gt;. But once a relationship is covert and illicit, you&amp;#39;ve put yourself into a position where you&amp;#39;re extremely vulnerable to manipulation. You can&amp;#39;t just dump your sexy spy, because now they can blackmail you.&lt;/p&gt;
+&lt;p&gt;The covert relationship also &lt;em&gt;isolates&lt;/em&gt; you, which goes back to &amp;#34;Don&amp;#39;t be an asshole&amp;#34; point above. It&amp;#39;s your healthy connections to those around you, the open lines of communication you have with people you can trust, which protect you against honey-traps.&lt;/p&gt;
+&lt;h3 id="dont-sleep-with-your-employees"&gt;Don&amp;#39;t Sleep With Your Employees&lt;/h3&gt;
+&lt;p&gt;Once again, I&amp;#39;m no prude, there&amp;#39;s nothing inherently wrong with workplace relationships, but when you&amp;#39;re the CEO, there is a power imbalance that makes anything like that extremely questionable.&lt;/p&gt;
+&lt;p&gt;And remember, just because they passed your company&amp;#39;s background check doesn&amp;#39;t mean they&amp;#39;re not a spy- it just means they passed your background check. The sexy spy you&amp;#39;re fantasizing about &lt;em&gt;could already work for you&lt;/em&gt;.&lt;/p&gt;
+&lt;h2 id="dont-date-llms"&gt;Don&amp;#39;t Date LLMs&lt;/h2&gt;
+&lt;p&gt;This is just a good rule for life. Do not attempt to have a relationship with the symbol extruding machine. It is not a human being. It cannot have relationships. &amp;#34;My tensor multiplications are feeling sad today,&amp;#34; is an unhinged statement for lunatics to make.&lt;/p&gt;
+&lt;p&gt;It&amp;#39;s an extra good rule if you&amp;#39;re worried about honey-traps. First: being the kind of weirdo who dates LLMs is going to isolate you as much as being an asshole. And given how sycophantic LLMs are biased towards being, when your sexy spy enters your life, the LLM will probably tell you to &lt;em&gt;go for it&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;But more important: is this a local-only model? Because if not, &lt;em&gt;the honey-trap is coming from inside the LLM&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;The Wired article quotes:&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;“If they have some business secrets they don&amp;#39;t want to share on a date or they feel nervous discussing with real people,” Levin says, “they can discuss them comfortably with their AIs.” (Levin assures WIRED that Joi AI employs several layers of security and that all of the data is anonymized.)&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;&lt;em&gt;Suuuuuuuurrrreeeee&lt;/em&gt;. In other news, I&amp;#39;ve got a bridge to sell you.&lt;/p&gt;
+&lt;h2 id="you-arent-as-smart-as-you-think"&gt;You Aren&amp;#39;t as Smart as You Think&lt;/h2&gt;
+&lt;p&gt;This is a common affliction amongst tech CEOs, but it&amp;#39;s also just a common affliction in tech. A lot of folks will convince themselves that they&amp;#39;d never fall for this. They&amp;#39;re too &lt;em&gt;smart&lt;/em&gt; to get tricked by a sexy spy (with the subtext that they&amp;#39;d still invite the spy to &lt;em&gt;try&lt;/em&gt;).&lt;/p&gt;
+&lt;p&gt;Anybody who&amp;#39;s brushed up against cybersecurity even once knows how false this is. It doesn&amp;#39;t matter how smart you are; you have be perfect 100% of the time, whereas the attacker just has to get past your defenses &lt;em&gt;once&lt;/em&gt;.&lt;/p&gt;
+&lt;h2 id="no-leather-jackets"&gt;No! Leather! Jackets!&lt;/h2&gt;
+&lt;p&gt;Jensen Huang infamously always wears leather jackets. He has boasted of having 30-40 of them. The problem is that leather jackets have always been a poseur&amp;#39;s choice of garment. They were a purely practical choice, until they entered the popular imagination thanks to Marlon Brando&amp;#39;s turn as a motorcycle gang member in &lt;em&gt;The Wild One&lt;/em&gt;. He single-handedly made them cool, and basically ever since, anyone with a leather jacket was trying to capture some of that mystique.&lt;/p&gt;
+&lt;p&gt;But no one else is Marlon Brando. Hell, even Marlon Brando wasn&amp;#39;t really Marlon Brando.&lt;/p&gt;
+&lt;p&gt;&amp;#34;Ah, but for me, it&amp;#39;s a practical choice, because I ride a motorcycle, and need the protection!&amp;#34;&lt;/p&gt;
+&lt;p&gt;That&amp;#39;s worse. You see how that&amp;#39;s worse, right? Nothing screams &amp;#34;I&amp;#39;m desperate to capture a level of cool I do not possess&amp;#34; than a &lt;em&gt;motorcycle&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;All of this broadcasts that you have a fantasy of yourself as a cooler person than you actually are. When a spy wants to seduce you, they&amp;#39;re not just using sex and attraction to do it: they&amp;#39;re selling you the fantasy &lt;em&gt;of you&lt;/em&gt; as the cooler, more desirable version of yourself.&lt;/p&gt;
+&lt;p&gt;When a spy sees your leather jacket, they see an obvious way in.&lt;/p&gt;
+&lt;h2 id="have-other-interests"&gt;Have Other Interests&lt;/h2&gt;
+&lt;p&gt;As far as I can tell, Jensen Huang had three things in his life: running Nvidia, berating his employees, and engaging in questionable intimate relationships. But broader interests anchor you as a person. Not only do they build up a community around you, but they also give you things to talk about that are not specifically related to your profession.&lt;/p&gt;
+&lt;p&gt;&amp;#34;Tell me a secret,&amp;#34; the spy asks. I reply: &amp;#34;When filming the black-and-white heaven sequences in &lt;em&gt;A Matter of Life and Death&lt;/em&gt; aka &lt;em&gt;Stairway to Heaven&lt;/em&gt; they still filmed the whole thing on three strip technicolor, so that they could mix the channels and still make heaven look magical, which made the funders furious, since it made filming much more expensive. It also meant they could do a gradual transition from black-and-white to color, which had never been done in film before. No, in &lt;em&gt;The Wizard of Oz&lt;/em&gt; they actually used costuming and set design to make it &lt;em&gt;look&lt;/em&gt; black and white, but actually filmed in color for that moment.&amp;#34;&lt;/p&gt;
+&lt;h2 id="dont-focus-on-the-fear-of-being-honey-trapped"&gt;Don&amp;#39;t Focus on the Fear of Being Honey-Trapped&lt;/h2&gt;
+&lt;p&gt;This entire thing has a stench of desperation to it. Like a leather jacket, there&amp;#39;s a fantasy to this whole thing. For someone who has dedicated their life to the monomaniacal pursit of &lt;em&gt;one thing&lt;/em&gt;, they end up discovering that no matter how much wealth and power it brings them, it still isn&amp;#39;t satisfying. There&amp;#39;s a hole there they can&amp;#39;t fill.&lt;/p&gt;
+&lt;p&gt;Wouldn&amp;#39;t it be great if &lt;em&gt;this one thing they&amp;#39;re good at&lt;/em&gt; also made them attractive? Wouldn&amp;#39;t it be great if it made them &lt;em&gt;important&lt;/em&gt;? So important that they&amp;#39;re going to be the target of sexy spies?&lt;/p&gt;
+&lt;p&gt;It&amp;#39;s a brilliant fantasy, because they can imagine being so cool, so aware, that they can foil the spy, &lt;em&gt;or if they can&amp;#39;t&lt;/em&gt;, it&amp;#39;s only because they&amp;#39;re so cool and so aware that the spy had to be trained so well that &lt;em&gt;nobody&lt;/em&gt; could have resisted them.&lt;/p&gt;
+&lt;p&gt;In short: being a normal human being, with healthy relationships, hobbies, and a realistic work-life balance is the best protection against being honey-trapped.&lt;/p&gt;
+&lt;!-- Easy Reader Version: I'm glad you asked. So, three strip technicolor can never truly be replicated with digital methods because of the intensely physical nature of the printing process. You can get the "vibe" of the stock, complete with the hyper-realistic reds, but the physical printing artifacts would be a lot to simulate. It's theoretically possible, but impractical short of applying a complex soft-body physics model to every frame (because it was printed using a gelatin stamping process) --&gt;&lt;div&gt;
+	&lt;img src="https://thedailywtf.com/images/inedo/buildmaster-icon.png" style="display:block; float: left; margin: 0 10px 10px 0;"/&gt; [Advertisement] 
+	&lt;a href="https://inedo.com/BuildMaster?utm_source=tdwtf&amp;amp;utm_medium=footerad&amp;amp;utm_term=2018&amp;amp;utm_content=Self_Service&amp;amp;utm_campaign=Buildmaster_Footer"&gt;BuildMaster&lt;/a&gt; allows you to create a self-service release management platform that allows different teams to manage their applications. &lt;a href="https://inedo.com/BuildMaster/download?utm_source=tdwtf&amp;amp;utm_medium=footerad&amp;amp;utm_term=2018&amp;amp;utm_content=Self_Service&amp;amp;utm_campaign=Buildmaster_Footer"&gt;Explore how!&lt;/a&gt; 
+&lt;/div&gt;
+&lt;div style="clear: left;"&gt; &lt;/div&gt;
+</description><slash:comments>43</slash:comments><wfw:comment>https://thedailywtf.com/articles/comments/how-not-to-get-honey-trapped</wfw:comment></item></channel></rss>

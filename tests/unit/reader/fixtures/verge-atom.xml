@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="UTF-8"?><feed
+	xmlns="http://www.w3.org/2005/Atom"
+	xmlns:thr="http://purl.org/syndication/thread/1.0"
+	xml:lang="en-US"
+	>
+	<title type="text">The Verge</title>
+	<subtitle type="text">The Verge is about technology and how it makes us feel. Founded in 2011, we offer our audience everything from breaking news to reviews to award-winning features and investigations, on our site, in video, and in podcasts.</subtitle>
+
+	<updated>2026-12-15T00:09:40+00:00</updated>
+
+	<link rel="alternate" type="text/html" href="https://www.theverge.com" />
+	<id>https://www.theverge.com/rss/index.xml</id>
+	<link rel="self" type="application/atom+xml" href="https://www.theverge.com/rss/index.xml" />
+
+	<icon>https://platform.theverge.com/wp-content/uploads/sites/2/2025/01/verge-rss-large_80b47e.png?w=150&amp;h=150&amp;crop=1</icon>
+		<entry>
+			
+			<author>
+				<name>Emma Roth</name>
+			</author>
+			
+			<title type="html"><![CDATA[State AGs sue to block federal rule governing sports betting on prediction markets]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/policy/1056094/states-sue-cftc-block-federal-rule" />
+			<id>https://www.theverge.com/?p=1056094</id>
+			<updated>2026-12-14T19:09:40-05:00</updated>
+			<published>2026-12-14T18:29:12-05:00</published>
+			<category scheme="https://www.theverge.com" term="News" /><category scheme="https://www.theverge.com" term="Policy" /><category scheme="https://www.theverge.com" term="Politics" /><category scheme="https://www.theverge.com" term="Regulation" /><category scheme="https://www.theverge.com" term="Tech" />
+							<summary type="html"><![CDATA[A group of 24 state attorneys general is suing to block a federal rule that would allow prediction markets, like Kalshi and Polymarket, to offer sports gambling, as reported earlier by Reuters. In a lawsuit filed on Monday, attorneys general from New York, Ohio, Arizona, Pennsylvania, and others claim the Commodity Futures Trading Commission (CFTC) [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="Dice floating in mid air behind a big red stock arrow." data-caption="" data-portal-copyright="Image: Cath Virginia / The Verge, Getty Images" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/02/STKS527_PREDICTION_MARKETS_CVIRGINIA_D.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">A group of 24 state attorneys general is suing to block a federal rule that would allow prediction markets, like Kalshi and Polymarket, to offer sports gambling, <a href="https://www.reuters.com/world/us-states-sue-block-new-federal-rule-governing-prediction-markets-2026-12-14/">as reported earlier by <em>Reuters</em></a>. In <a href="https://www.documentcloud.org/documents/28990597-ohio-et-all-vs-cftc/">a lawsuit filed on Monday</a>, attorneys general from New York, Ohio, Arizona, Pennsylvania, and others claim the Commodity Futures Trading Commission (CFTC) lacks the authority to impose the rule, which would override state gambling laws.</p>
+<p class="wp-block-paragraph">Finalized <a href="https://www.cftc.gov/PressRoom/PressReleases/9334-26">earlier this month</a>, the <a href="https://www.cnbc.com/2026/12/04/cftc-prediction-market-event-contract-rule.html">CFTC's rule creates a framework</a> for the agency to determine whether a particular event contract goes against the public interest - a change that would open the door to sports bettin …</p>
+<p><a href="https://www.theverge.com/policy/1056094/states-sue-cftc-block-federal-rule">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+			<entry>
+			
+			<author>
+				<name>Andrew J. Hawkins</name>
+			</author>
+			
+			<title type="html"><![CDATA[Kodiak launches daily driverless freight runs in Texas]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/transportation/1055949/kodiak-ai-driverless-trucks-ikea-freight-texas" />
+			<id>https://www.theverge.com/?p=1055949</id>
+			<updated>2026-12-14T16:06:16-05:00</updated>
+			<published>2026-12-14T17:00:00-05:00</published>
+			<category scheme="https://www.theverge.com" term="Autonomous Cars" /><category scheme="https://www.theverge.com" term="News" /><category scheme="https://www.theverge.com" term="Transportation" />
+							<summary type="html"><![CDATA[Kodiak AI has officially pulled the human safety driver out of its long-haul semitrucks on public highways, launching daily driverless freight operations for Ikea between Dallas and Houston. The inaugural run took place December 5th, capping four years of supervised testing across 800,000 miles and nearly 1,400 loads between the two companies. With this milestone, [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="Front angle view of a Kodiak driverless truck on a roadway." data-caption="" data-portal-copyright="Image: Kodiak" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/12/Kodiak_Driverless_5_1.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph"><a href="https://www.theverge.com/transportation/897551/kodiak-ai-self-driving-truck-ceo-interview">Kodiak AI</a> has officially pulled the human safety driver out of its long-haul semitrucks on public highways, launching daily driverless freight operations for Ikea between Dallas and Houston.</p>
+<p class="wp-block-paragraph">The inaugural run took place December 5th, capping four years of supervised testing across 800,000 miles and nearly 1,400 loads between the two companies. With this milestone, Kodiak aims to close the gap with Aurora, Gatik, and other better-capitalized rivals in the autonomous trucking race.</p>
+<p class="wp-block-paragraph">Kodiak is starting with five driverless trucks making a single nightly trip between the two Texas cities, operating alongside a broader fleet of roughly 30 human- …</p>
+<p><a href="https://www.theverge.com/transportation/1055949/kodiak-ai-driverless-trucks-ikea-freight-texas">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+			<entry>
+			
+			<author>
+				<name>Justine Calma</name>
+			</author>
+			
+			<title type="html"><![CDATA[The EPA is about to pull the plug on 30 years of environmental records]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/policy/1055987/epa-archive-deadline-protest-letters" />
+			<id>https://www.theverge.com/?p=1055987</id>
+			<updated>2026-12-14T15:48:44-05:00</updated>
+			<published>2026-12-14T15:48:44-05:00</published>
+			<category scheme="https://www.theverge.com" term="Analysis" /><category scheme="https://www.theverge.com" term="Environment" /><category scheme="https://www.theverge.com" term="Policy" /><category scheme="https://www.theverge.com" term="Report" /><category scheme="https://www.theverge.com" term="Science" />
+							<summary type="html"><![CDATA[The Environmental Protection Agency (EPA) is preparing to shutter its searchable web archive on December 31st - jeopardizing tens of thousands of historical records, according to researchers and public health advocates pushing to keep the archive alive. There were plans in 2022, during the Biden administration, to sunset the archive as a way to save [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="Art depicts pollution coming out of smokestacks." data-caption="" data-portal-copyright="Image: Cath Virginia / The Verge, Getty Images" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2025/03/STK438_CLIMATE_CHANGE_C.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">The Environmental Protection Agency (EPA) is preparing to shutter its searchable web <a href="https://archive.epa.gov/">archive</a> on December 31st - jeopardizing tens of thousands of historical records, according to researchers and public health advocates pushing to keep the archive alive.</p>
+<p class="wp-block-paragraph">There were plans in 2022, during the Biden administration, to sunset the archive as a way to save money. But <a href="https://www.theverge.com/2022/3/24/22993628/epa-online-archive-sunset-digital-records">facing similar pushback</a> at the time, the agency kept the archive alive until now. The EPA didn't answer <em>The Verge</em>'s question about why it is making the decision to take the archive down now.</p>
+<p class="wp-block-paragraph">But since his first term in office, Donald Trump has worked to <a href="https://policyintegrity.org/tracking-regulatory-rollbacks">gut environmental protections</a>  …</p>
+<p><a href="https://www.theverge.com/policy/1055987/epa-archive-deadline-protest-letters">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+			<entry>
+			
+			<author>
+				<name>Sean Hollister</name>
+			</author>
+			
+			<title type="html"><![CDATA[One label is about to change how you shop online]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/policy/1055178/fcc-id-required-online-marketplaces-amazon-ebay-aliexpress-temu-etsy-tiktok" />
+			<id>https://www.theverge.com/?p=1055178</id>
+			<updated>2026-12-14T14:41:50-05:00</updated>
+			<published>2026-12-14T14:41:50-05:00</published>
+			<category scheme="https://www.theverge.com" term="Gadgets" /><category scheme="https://www.theverge.com" term="Policy" /><category scheme="https://www.theverge.com" term="Report" /><category scheme="https://www.theverge.com" term="Tech" />
+							<summary type="html"><![CDATA[People know that online marketplaces sell gadgets they probably shouldn't. Banned, hackable, misleading, unsafe, and copyright-infringing items keep popping up like sore thumbs, despite laws that should rein them in. Now, the FCC is doing something dramatic that could change which products you see on digital storefronts like Amazon. By June 1st, 2027, the agency [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="The FCC’s logo, against a solid grey possibly stone wall inside an FCC building, with artistic bokeh effect creating soft overlapping orbs of light in the foreground." data-caption="" data-portal-copyright="Photo: Al Drago / Bloomberg via Getty Images" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/12/gettyimages-2261813920.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">People know that online marketplaces sell gadgets they probably shouldn't. <a href="https://www.theverge.com/gadgets/985723/amazon-germany-is-selling-djis-banned-camera-in-the-us-with-free-international-shipping">Banned</a>, <a href="https://www.theverge.com/ai-artificial-intelligence/1050639/amazon-ban-ai-toys-but-not-eiliko-after-verge-expose">hackable</a>, <a href="https://www.instagram.com/reel/DgK5o2-Povy/">misleading</a>, <a href="https://www.theverge.com/tech/1042870/amazon-recall-order-cpsc">unsafe</a>, and <a href="https://mobilegamer.biz/game-companies-cant-stop-the-flood-of-dodgy-retro-handhelds-sold-through-amazon/#:~:text=Many%20of%20these%20handhelds%20are%20described%20on%20Amazon">copyright-infringing</a> items keep popping up like sore thumbs, despite laws that should rein them in. </p>
+<p class="wp-block-paragraph">Now, the FCC is doing something dramatic that could change which products you see on digital storefronts like Amazon. </p>
+<p class="wp-block-paragraph">By June 1st, 2027, the agency will require every online marketplace to show you the valid FCC ID for every new radio-equipped device at the point of sale, before you buy it - letting you, and the US government, get a sense of who made it and whether it's legally authorized for sale.</p>
+<p class="wp-block-paragraph">If you live in the United …</p>
+<p><a href="https://www.theverge.com/policy/1055178/fcc-id-required-online-marketplaces-amazon-ebay-aliexpress-temu-etsy-tiktok">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+			<entry>
+			
+			<author>
+				<name>Emma Roth</name>
+			</author>
+			
+			<title type="html"><![CDATA[OpenAI claims ChatGPT will use your computer faster than you can with Skydive]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/ai-artificial-intelligence/1055846/openai-skydive-chatgpt-computer-use" />
+			<id>https://www.theverge.com/?p=1055846</id>
+			<updated>2026-12-14T14:34:24-05:00</updated>
+			<published>2026-12-14T14:00:00-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="Apps" /><category scheme="https://www.theverge.com" term="News" /><category scheme="https://www.theverge.com" term="OpenAI" /><category scheme="https://www.theverge.com" term="Tech" />
+							<summary type="html"><![CDATA[OpenAI is rolling out a big upgrade to ChatGPT's macOS desktop app, saying it can now control your computer to get things done "in a fraction of the time it would take a human." It's calling the speedier interface Skydive, and it operates using OpenAI's new GPT-6.1 Terra model, allowing it to click through apps, [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="The OpenAI and Skydive logos" data-caption="" data-portal-copyright="Image: OpenAI" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/12/Titlecard.png?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">OpenAI is rolling out a big upgrade to ChatGPT's macOS desktop app, saying it can now control your computer to get things done "in a fraction of the time it would take a human." It's <a href="https://openai.com/index/meet-skydive/">calling the speedier interface Skydive</a>, and it operates using OpenAI's new GPT-6.1 Terra model, allowing it to click through apps, edit files, and work in your browser at 17 times the speed of its previous capabilities.</p>
+<p class="wp-block-paragraph"><a href="https://www.theverge.com/ai-artificial-intelligence/1041882/anthropic-artifact-desktop-apps-mac-windows">Anthropic</a>, <a href="https://www.theverge.com/ai-artificial-intelligence/971750/perplexity-personal-computer-windows-ai-agents">Perplexity</a>, <a href="https://www.theverge.com/tech/1037902/google-gemini-macos-ai-computer-use">Google</a>, and <a href="https://www.theverge.com/tech/1007113/microsoft-windows-copilot-ai-control-search-hybrid-intelligence">Microsoft</a> have rolled out AI computer-controlling features of their own over the last few years, but OpenAI says advancements in the GPT-6 model family helped speed up Skydive beyond what was previously possibl …</p>
+<p><a href="https://www.theverge.com/ai-artificial-intelligence/1055846/openai-skydive-chatgpt-computer-use">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+			<entry>
+			
+			<author>
+				<name>Jess Weatherbed</name>
+			</author>
+			
+			<title type="html"><![CDATA[Apple’s iOS 27.3 update expands Siri AI]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/tech/1055610/apple-ios-27-3-update-availability" />
+			<id>https://www.theverge.com/?p=1055610</id>
+			<updated>2026-12-14T13:32:19-05:00</updated>
+			<published>2026-12-14T13:32:19-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="Apple" /><category scheme="https://www.theverge.com" term="iOS" /><category scheme="https://www.theverge.com" term="News" /><category scheme="https://www.theverge.com" term="Tech" />
+							<summary type="html"><![CDATA[Apple has just released iOS 27.3, introducing expanded capabilities for Siri AI alongside additional updates to the Safari, Health, and Apple TV apps on iPhones. It's another big software update since Apple launched its long-awaited Siri AI overhaul with iOS 27 in September, with Bloomberg reporting that even bigger multitasking-focused updates are expected for iOS [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="" data-caption="" data-portal-copyright="Photo: David Imel / The Verge" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/07/Siri-AI-Being-invoked-3.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">Apple has just released iOS 27.3, introducing expanded capabilities for Siri AI alongside additional updates to the Safari, Health, and Apple TV apps on iPhones. It's another big software update since Apple launched its long-awaited Siri AI overhaul with <a href="https://www.theverge.com/news/994756/apple-ios-27-launch-iphone-siri-ai-update">iOS 27 in September</a>, with <a href="https://www.bloomberg.com/news/newsletters/2026-12-13/apple-2027-product-roadmap-iphone-20-glasses-robot-m7-ios-28-multitasking"><em>Bloomberg</em></a> reporting that even bigger multitasking-focused updates are expected for <a href="https://www.theverge.com/tech/1055546/apple-is-planning-a-flood-of-splashy-launches-for-the-iphones-20th-anniversary">iOS 28 next year</a>, in line with the iPhone's 20th anniversary.</p>
+<p class="wp-block-paragraph">With iOS 27.3, Siri AI can now perform more actions across Apple's own apps like Messages, Mail, Music, Photos, and Calendar, instead of just responding to questions or basic voice commands. That means you can ask Siri to  …</p>
+<p><a href="https://www.theverge.com/tech/1055610/apple-ios-27-3-update-availability">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+			<entry>
+			
+			<author>
+				<name>Sheena Vasani</name>
+			</author>
+			
+			<title type="html"><![CDATA[The sweat-resistant Beats 360 headphones are back to their best price]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/gadgets/1055700/beats-360-apple-watch-se-amazon-deal-sale" />
+			<id>https://www.theverge.com/?p=1055700</id>
+			<updated>2026-12-14T13:17:55-05:00</updated>
+			<published>2026-12-14T13:17:55-05:00</published>
+			<category scheme="https://www.theverge.com" term="Deals" /><category scheme="https://www.theverge.com" term="Gadgets" /><category scheme="https://www.theverge.com" term="Verge Shopping" />
+							<summary type="html"><![CDATA[If you’re looking to get a head start on your fitness resolutions but prefer working out with over-ear headphones instead of earbuds, the Beats 360 have returned to their all-time low of $249 ($101 off) at Amazon, Best Buy, and Walmart. Unlike most over-ear headphones, the 360 are built to better withstand sweaty workouts (or [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="Beats 360" data-caption="The Beats 360 are $100 off in several colors. | Image: The Verge" data-portal-copyright="Image: The Verge" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/12/Beats360deals.png?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+	The Beats 360 are $100 off in several colors. | Image: The Verge	</figcaption>
+</figure>
+<p class="wp-block-paragraph">If you’re looking to get a head start on your fitness resolutions but prefer working out with over-ear headphones instead of earbuds, the <strong>Beats 360</strong> have returned to their all-time low of $249 ($101 off) at <a href="https://www.amazon.com/dp/B0HBZPBVQJ">Amazon</a>, <a href="https://www.bestbuy.com/product/beats-360-over-the-ear-headphones-with-performance-knit-cushions-black/JJGCQPJ53G/sku/6397388">Best Buy</a>, and <a href="https://www.walmart.com/ip/Beats-360-Over-Ear-Headphones-Black-with-Black-Performance-Knit-Cushions/20763163994">Walmart</a>.</p>
+<div class="product-block"><h3>Beats 360 headphones</h3>
+<figure class="product-image"><img width="300" height="200" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/09/268724_Beats_360_headphones_AKrales_0023.jpg?w=300" class="attachment-medium size-medium" alt="The Beats 360 headphones in white and pink." /></figure>
+<h3>Where to Buy:</h3><ul><li><a href="https://www.amazon.com/dp/B0HBZPBVQJ/"> <strike>$349.99</strike> $249 at <strong>Amazon</strong></a></li><li><a href="https://www.bestbuy.com/product/beats-360-over-the-ear-headphones-with-performance-knit-cushions-cloud/JJGCQPJ5LV/sku/6397389"> <strike>$349.99</strike> $249.99 at <strong>Best Buy</strong></a></li></ul></div>
+<p class="wp-block-paragraph">Unlike most over-ear headphones, the 360 are built to better withstand sweaty workouts (or for rainy runs outside) thanks to their IPX4 water resistance rating and moisture-wicking knit ear cushions. The cushions are easy to remove and clean, and you can customize the look of the headphones with several different colors or swap with softer leather cushions that are sold separately. In our testing, the headphones remained comfortably in place during most exercises, though they can shift a little during more intense workouts like sprinting.</p>
+
+<p class="wp-block-paragraph">The headphones deliver solid bass and automatically adjust their sound based on which type of ear cushions you’re wearing. While their noise cancellation isn’t quite as impressive as that of some similarly priced headphones (such as Sony’s WH-1000XM4C or Bose’s recent QuietComfort Headphones), it was still good enough that my colleague John Higgins couldn’t hear the leaf blowers outside his window while listening to music.</p>
+
+
+
+<p class="wp-block-paragraph">What’s also nice is that, like Beats’ recent products, the Beats 360 work well with both iOS and Android devices, offering convenient features like quick pairing, automatic switching between compatible devices, and the ability to locate misplaced headphones via Apple’s Find My or Google’s Find Hub. Apple users also get a few extra perks, including hands-free Siri and the ability to share audio with compatible AirPods and Beats headphones.</p>
+
+<h5 class="wp-block-heading"><a href="https://www.theverge.com/tech/998566/beats-360-headphones-review">Read our Beats 360 headphones review.</a></h5>
+
+<hr class="wp-block-separator has-alpha-channel-opacity" />
+
+<h2 class="wp-block-heading">A few more good deals</h2>
+
+<ul class="wp-block-list">
+<li>The latest <strong>Apple Watch SE</strong> is back on sale for $179 ($70 off) at <a href="https://www.amazon.com/dp/B0HJB1CGR3">Amazon</a>, <a href="https://www.walmart.com/ip/Apple-Watch-SE-3-GPS-40mm-Midnight-Aluminum-Case-with-Navy-Blue-Sport-Band-M-L/20989561128">Walmart</a>, and <a href="https://www.target.com/p/apple-watch-se-3/-/A-94966464?preselect=91122490#lnk=sametab">Target</a>,<strong> </strong>matching its best price to date. The third-gen SE is our favorite Apple Watch for most people, in part because it offers several features once reserved for Apple’s more expensive models. These include an always-on display, faster charging, and the ability to navigate the watch using gestures. It can also track your wrist temperature and alert you to potential signs of sleep apnea, though it still lacks EKG and blood oxygen monitoring found in pricier Apple Watch models. <a href="https://www.theverge.com/smartwatch-review/778037/apple-watch-se-3-review-battery-specs-watchos-26-smartwatch-wearable">Read our review.</a></li>
+
+
+
+<li>Amazon’s newest <strong>Fire TV Stick 4K</strong> is on sale for $24.99 ($35 off) at <a href="https://www.amazon.com/dp/B0G4XRP464">Amazon</a>, <a href="https://www.bestbuy.com/product/amazon-fire-tv-stick-4k-newest-model-4k-streaming-new-fire-tv-remote-free-live-tv-find-shows-with-alexa--8gb-2026-black/J39TLSP8G7/sku/6689793">Best Buy</a>, and <a href="https://www.target.com/p/amazon-fire-tv-stick-4k-simple-4k-streaming-new-fire-tv-remote-all-your-apps-in-one-place-free-38-live-tv-find-shows-faster-with-alexa/-/A-1012349327#lnk=sametab">Target</a>, which is $5 shy of its best price to date. The streaming stick can draw power directly from your TV, eliminating the need for a separate wall adapter. It also supports 4K streaming at up to 60Hz and HDR10 Plus, and comes with a redesigned remote and Alexa Plus. Just note that, unlike older Fire TV Sticks, the new model doesn’t support sideloading apps.</li>
+
+
+
+<li>The compact <strong>Ultimate Ears Wonderboom 4</strong> is on sale at <a href="https://www.amazon.com/dp/B0BRXJ9WTD">Amazon</a> for $54.99 ($25 off) in several colors, which is one of its best prices to date. The Bluetooth speaker offers a rugged, IP67-rated design, and it can even float in a pool. It also comes with a built-in loop so you can carry it, along with USB-C charging, and up to 14 hours of battery life per charge. If you happen to own two of them, you can pair them together for more immersive, stereo sound.</li>
+</ul>
+						]]>
+									</content>
+			
+					</entry>
+			<entry>
+			
+			<author>
+				<name>Victoria Song</name>
+			</author>
+			
+			<title type="html"><![CDATA[Apple is delaying Siri Recap and Live Rewind]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/news/1055729/apple-is-delaying-siri-recap-and-live-rewind" />
+			<id>https://www.theverge.com/?p=1055729</id>
+			<updated>2026-12-14T13:24:00-05:00</updated>
+			<published>2026-12-14T13:16:12-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="Apple" /><category scheme="https://www.theverge.com" term="Gadgets" /><category scheme="https://www.theverge.com" term="News" /><category scheme="https://www.theverge.com" term="Privacy" /><category scheme="https://www.theverge.com" term="Tech" /><category scheme="https://www.theverge.com" term="Wearable" />
+							<summary type="html"><![CDATA[Apple is delaying Siri Recap and Live Rewind, two features that would've let users turn the Apple Watch Series 12 and Ultra 4 into always-listening devices. "We are delaying the public release of Siri Recap and Live Rewind while we continue to refine them and address feedback from customers and the broader community," Apple spokesperson [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="" data-caption="Siri Recap and Live Rewind will remain in developer and public betas. | Photo: Amelia Holowaty Krales / The Verge" data-portal-copyright="Photo: Amelia Holowaty Krales / The Verge" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/11/268874_siri_recaps_AKrales_0070.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+	Siri Recap and Live Rewind will remain in developer and public betas. | Photo: Amelia Holowaty Krales / The Verge	</figcaption>
+</figure>
+<p class="wp-block-paragraph">Apple is delaying Siri Recap and Live Rewind, two features that would've let users turn the Apple Watch Series 12 and Ultra 4 into always-listening devices.</p>
+<p class="wp-block-paragraph">"We are delaying the public release of Siri Recap and Live Rewind while we continue to refine them and address feedback from customers and the broader community," Apple spokesperson Nikki Rothberg said in an official statement sent to <em>The Verge.</em> A newsroom <a href="https://www.apple.com/newsroom/2026/12/apple-expands-siri-ai-to-be-even-more-helpful-with-27-3-software-updates/">post</a> from Apple also confirms the features will be still be available in the developer and public betas. </p>
+<img src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/11/liverewind.jpg?quality=90&amp;strip=all&amp;crop=0,0,100,100" alt="" title="" data-has-syndication-rights="1" data-caption="&lt;em&gt;Live Rewind displays an attribution-less transcript of the last 15 seconds.&lt;/em&gt; | Photo: Victoria Song / The Verge" data-portal-copyright="Photo: Victoria Song / The Verge">
+<p class="wp-block-paragraph">Originally slated to arrive this year, Siri Recap and Live Rewind are part of a suite of features referred to as <a href="https://www.theverge.com/tech/1025835/audio-intelligence-live-rewind-siri-recap-apple-watch">Audio Intellig …</a></p>
+<p><a href="https://www.theverge.com/news/1055729/apple-is-delaying-siri-recap-and-live-rewind">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+			<entry>
+			
+			<author>
+				<name>Stevie Bonifield</name>
+			</author>
+			
+			<title type="html"><![CDATA[Apple CEO John Ternus says he uses AI ‘many times a day,’ and not just Siri]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/tech/1055800/john-ternus-omr-podcast-apple-ai-interview" />
+			<id>https://www.theverge.com/?p=1055800</id>
+			<updated>2026-12-14T12:37:01-05:00</updated>
+			<published>2026-12-14T12:37:01-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="Apple" /><category scheme="https://www.theverge.com" term="News" /><category scheme="https://www.theverge.com" term="Tech" />
+							<summary type="html"><![CDATA[If you ask John Ternus, Apple isn't "passive" on AI - it just doesn't want to "ship technology for technology's sake." Apple's sluggish roll-out of its AI features was one of the biggest problems facing Apple's new CEO when he took over for Tim Cook earlier this year, as the company continues to lag behind [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="" data-caption="" data-portal-copyright="Photo: Bloomberg via Getty Images" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/12/gettyimages-2301906289.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">If you ask John Ternus, Apple isn't "passive" on AI - it just doesn't want to "ship technology for technology's sake." Apple's sluggish roll-out of its AI features was one of the biggest problems <a href="https://www.theverge.com/ai-artificial-intelligence/915662/john-ternus-apple-ceo-tim-cook-ai-problem-siri">facing Apple's new CEO</a> when he took over for Tim Cook earlier this year, as the company continues to lag behind the likes of Google, Microsoft, and OpenAI. But in an <a href="https://www.youtube.com/watch?v=7mbi2VObQqg">interview on the OMR Podcast</a>, Ternus defended Apple's AI strategy and said he wants the company's devices to be the best for all kinds of AI tools, even those from other companies.</p>
+<p class="wp-block-paragraph">Here's what Ternus had to say about AI at Apple, and how Apple's handling the risks associated with AI.</p>
+<div class="youtube-embed"><iframe title="Apple-CEO John Ternus über Deutschland, KI und Autorennen mit seinem Porsche" src="https://www.youtube.com/embed/7mbi2VObQqg?rel=0" allowfullscreen allow="accelerometer *; clipboard-write *; encrypted-media *; gyroscope *; picture-in-picture *; web-share *;"></iframe></div>
+<h2 class="wp-block-heading"> …</h2>
+<p><a href="https://www.theverge.com/tech/1055800/john-ternus-omr-podcast-apple-ai-interview">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+			<entry>
+			
+			<author>
+				<name>Jay Peters</name>
+			</author>
+			
+			<title type="html"><![CDATA[Gemini AI is getting a Muse-like agentic makeover]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/tech/1055733/google-gemini-ai-agent" />
+			<id>https://www.theverge.com/?p=1055733</id>
+			<updated>2026-12-14T11:49:08-05:00</updated>
+			<published>2026-12-14T12:00:00-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="Google" /><category scheme="https://www.theverge.com" term="News" /><category scheme="https://www.theverge.com" term="Tech" />
+							<summary type="html"><![CDATA[Google is giving Gemini a big revamp that makes it look and work more similarly to buzzy AI agents like Meta's Muse. Google is playing a little catch-up here. While Google arguably beat Meta to AI agents with the impressive Gemini Spark earlier this year, that was initially gated behind Google's AI Ultra plan, and [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="A cellphone shows a conversation with Google’s agentic Gemini." data-caption="" data-portal-copyright="" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/12/Screenshot-2026-12-14-at-8.31.28-AM.png?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">Google is giving Gemini a big revamp that makes it look and work more similarly to buzzy AI agents like Meta's Muse.</p>
+<p class="wp-block-paragraph">Google is playing a little catch-up here. While Google arguably beat Meta to AI agents with the <a href="https://www.theverge.com/tech/941138/google-gemini-spark-ai-agent-hands-on">impressive Gemini Spark earlier this year</a>, that was initially gated behind Google's AI Ultra plan, and it didn't make as much of a splash as Meta's free Muse. Google recently <a href="https://www.theverge.com/tech/1035756/google-spark-ai-tasks-free">rebranded Spark as "Tasks"</a> and made it free, but now the company is pushing harder to position Gemini as a competitor in the AI agent race.</p>
+<p class="wp-block-paragraph">Google is pitching the updated Gemini agent, available in a new "Agent" tab, as a tool to give you "personal, proactive …</p>
+<p><a href="https://www.theverge.com/tech/1055733/google-gemini-ai-agent">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+	</feed>

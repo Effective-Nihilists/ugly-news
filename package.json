@@ -10,6 +10,7 @@
     "build": "ugly-app build",
     "build:workers": "ugly-app build:workers",
     "gen:extension-registry": "tsx scripts/gen-extension-registry.ts",
+    "reader:check-feeds": "tsx scripts/reader/check-feeds.ts",
     "build:extension": "pnpm run gen:extension-registry && node scripts/build-extension.mjs",
     "build:extension:dev": "pnpm run gen:extension-registry && node scripts/build-extension.mjs --dev",
     "lint": "ugly-app lint",
