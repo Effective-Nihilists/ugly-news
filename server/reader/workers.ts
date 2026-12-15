@@ -15,6 +15,13 @@ import { safeFetch } from './safeFetch';
 export const FEED_BATCH_SIZE = 10;
 /** Feeds fetched at once inside one job. */
 export const FEED_CONCURRENCY = 4;
+/**
+ * A site counts as due this much before its nextCheckAt. Checks run a few
+ * seconds after the cron fires and set nextCheckAt from their own clock, so
+ * without slack an hourly feed would just miss the next tick and run every 2 h.
+ * Must stay below ingest's IN_FLIGHT_LEASE_MS.
+ */
+export const DUE_SLACK_MS = 10 * 60_000;
 /** Ids per readerFeed id read (D1 binds the list as one JSON parameter). */
 const ID_READ_CHUNK = 100;
 
@@ -25,7 +32,8 @@ function chunks<T>(list: T[], size: number): T[][] {
 }
 
 /**
- * Site ids whose next check is due (no readerFeed row yet counts as due).
+ * Site ids whose next check is due within DUE_SLACK_MS (no readerFeed row yet
+ * counts as due).
  * Built-in catalog sites only for now; user-added sites with a follower join
  * here once follows exist.
  */
@@ -38,7 +46,7 @@ export async function dueSiteIds(db: ReaderDb, now: number): Promise<string[]> {
     );
     part.forEach((id, i) => {
       const feed = feeds[i];
-      if (!feed || feed.nextCheckAt <= now) due.push(id);
+      if (!feed || feed.nextCheckAt <= now + DUE_SLACK_MS) due.push(id);
     });
   }
   return due;

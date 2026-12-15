@@ -33,6 +33,12 @@ export interface IngestResult {
 
 const FEED_FETCH = { timeoutMs: 20_000, maxBytes: 8 * 1024 * 1024 };
 const FAILED_RETRY_MS = 3_600_000;
+/**
+ * How far a check pushes its site's nextCheckAt when it starts, so the hourly
+ * tick does not queue the same site again while this check runs. Longer than
+ * dueSiteIds' 10-minute slack, or the slack would see through it.
+ */
+export const IN_FLIGHT_LEASE_MS = 20 * 60_000;
 const FULL_TEXT_WORDS = 150;
 /** Feed HTML above this is cut: one pathological item must not hit D1's row limit. */
 const MAX_FEED_HTML_CHARS = 200_000;
@@ -165,6 +171,14 @@ export async function ingestFeed(
     feedUrl: site.feedUrl,
   };
 
+  // Lease: written before fetching, so an overlapping hourly tick skips us.
+  // A check that dies mid-run is retried once the lease lapses.
+  await saveFeed(db, {
+    ...feed,
+    nextCheckAt: now + IN_FLIGHT_LEASE_MS,
+    updated: new Date(),
+  });
+
   const fail = async (error: string): Promise<IngestResult> => {
     console.warn(`[reader] feed ${site.id} failed (${site.feedUrl}): ${error}`);
     await saveFeed(db, {
@@ -246,6 +260,13 @@ export async function ingestFeed(
     .filter((t): t is number => t !== null);
   const newest = dated.length > 0 ? Math.max(...dated) : null;
   const postsPerDay = postsPerDayOf(items, now);
+  // Two checks of one site can overlap (a queue retry, a backlogged batch).
+  // Each read dayCount at its start; the later writer must not lower the count
+  // the other one stored, or that day's limit starts over.
+  const latest = await withD1Retry(() =>
+    db.getDoc(collections.readerFeed, site.id),
+  );
+  const storedToday = latest?.dayKey === today ? latest.dayCount : 0;
   await saveFeed(db, {
     ...feed,
     etag,
@@ -259,7 +280,7 @@ export async function ingestFeed(
         ? feed.lastItemAt
         : Math.max(newest, feed.lastItemAt ?? newest),
     dayKey: today,
-    dayCount: dayCount + saved,
+    dayCount: Math.max(storedToday, dayCount + saved),
     postsPerDay,
     updated: new Date(),
   });

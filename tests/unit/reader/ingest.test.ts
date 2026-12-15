@@ -368,6 +368,51 @@ describe('ingestFeed', () => {
     );
     expect(m.feed('example')!['nextCheckAt']).toBe(NOW + HOUR);
   });
+
+  it('leases the site before fetching so the hourly tick skips a running check', async () => {
+    const m = memDb();
+    let seenDuringFetch: unknown;
+    await ingestFeed(
+      m.db,
+      site,
+      NOW,
+      fetcherOf(() => {
+        seenDuringFetch = m.feed('example')?.['nextCheckAt'];
+        return ok(rss([rssItem(1)]));
+      }),
+    );
+    expect(seenDuringFetch).toBe(NOW + 20 * 60_000);
+  });
+
+  it('keeps the day count when two checks of one site overlap', async () => {
+    const m = memDb();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const xml = rss([rssItem(1), rssItem(2), rssItem(3)]);
+    // First run: reads the row, then waits inside the fetch.
+    const first = ingestFeed(
+      m.db,
+      site,
+      NOW,
+      vi.fn(async () => {
+        await gate;
+        return ok(xml);
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    // Second run (a queue retry or the next tick) runs to completion meanwhile.
+    const second = await ingestFeed(
+      m.db,
+      site,
+      NOW + 1000,
+      fetcherOf(() => ok(xml)),
+    );
+    expect(second.saved).toBe(3);
+    release();
+    expect((await first).saved).toBe(0);
+    expect(m.stories()).toHaveLength(3);
+    expect(m.feed('example')!['dayCount']).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('reader workers', () => {
@@ -419,5 +464,25 @@ describe('reader workers', () => {
     expect(ids).toHaveLength(catalog.sites.length - 1);
     expect(ids).not.toContain(a!.id);
     expect(enqueued).toHaveLength(Math.ceil((catalog.sites.length - 1) / 10));
+  });
+
+  it('a check that ran 30 s after the cron is due again at the next tick', async () => {
+    const m = memDb();
+    const fetcher = fetcherOf(() =>
+      ok(rss(Array.from({ length: 20 }, (_, i) => rssItem(i)))),
+    );
+    let clock = NOW + 30_000;
+    const workers = createReaderWorkers(() => m.db, {
+      fetcher,
+      now: () => clock,
+    });
+    await workers.readerFeedBatch({ siteIds: [a!.id] });
+    expect(m.feed(a!.id)!['nextCheckAt']).toBe(NOW + 30_000 + HOUR);
+    clock = NOW + HOUR;
+    await workers.readerHourly();
+    const ids = enqueued.flatMap(
+      (e) => (e.input as { siteIds: string[] }).siteIds,
+    );
+    expect(ids).toContain(a!.id);
   });
 });
