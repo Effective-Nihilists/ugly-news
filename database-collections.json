@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T01:37:17.622Z",
+  "generatedAt": "2026-12-15T08:08:49.595Z",
   "source": "shared/collections.ts",
   "collections": {
     "authMagicLink": {
@@ -641,6 +641,14 @@
           "postsPerDay": {
             "type": "number",
             "required": true
+          },
+          "undatedSeen": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "required": true
+            },
+            "required": false
           }
         }
       },
@@ -820,6 +828,30 @@
             }
           }
         ]
+      },
+      "meta": {
+        "db": {
+          "kind": "d1"
+        },
+        "cache": false,
+        "trackable": false,
+        "public": false,
+        "cascadeFrom": null
+      }
+    },
+    "readerImagesDay": {
+      "name": "readerImagesDay",
+      "schema": {
+        "fields": {
+          "count": {
+            "type": "number",
+            "required": true
+          },
+          "day": {
+            "type": "string",
+            "required": true
+          }
+        }
       },
       "meta": {
         "db": {
