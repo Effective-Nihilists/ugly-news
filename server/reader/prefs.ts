@@ -147,23 +147,25 @@ export async function readerPrefsSet(
 ): Promise<{ prefs: Prefs }> {
   const doc = await loadPrefs(db, userId);
   let prefs: Prefs = doc ? prefsData(doc) : emptyPrefs();
+  // A site op for an id we no longer know (a site dropped from the catalog
+  // that a client still holds) does nothing; it must not fail the batch.
+  const known = ops.filter(
+    (op) =>
+      (op.op !== 'siteOn' && op.op !== 'siteOff') ||
+      catalog.siteById.has(op.siteId) ||
+      prefs.mySites.includes(op.siteId),
+  );
   // Validate everything first: a bad op changes nothing.
-  for (const op of ops) {
+  for (const op of known) {
     if (op.op === 'subscribe' || op.op === 'unsubscribe') {
       if (!catalog.groupById.has(op.groupId))
         throw new Error(`Unknown group: ${op.groupId}`);
     } else if (op.op === 'removeMySite') {
       if (!prefs.mySites.includes(op.siteId))
         throw new Error(`Not one of your sites: ${op.siteId}`);
-    } else if (op.op === 'siteOn' || op.op === 'siteOff') {
-      if (
-        !catalog.siteById.has(op.siteId) &&
-        !prefs.mySites.includes(op.siteId)
-      )
-        throw new Error(`Unknown site: ${op.siteId}`);
     }
   }
-  for (const op of ops) prefs = applyPrefsOp(prefs, op, catalog.groupById);
+  for (const op of known) prefs = applyPrefsOp(prefs, op, catalog.groupById);
   await savePrefs(db, userId, prefs, doc);
   return { prefs };
 }

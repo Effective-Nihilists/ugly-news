@@ -87,14 +87,25 @@ describe('readerPrefsGet / Set', () => {
     expect((await readerPrefsGet(m.db, 'u1', NOW)).prefs.onboarded).toBe(true);
   });
 
-  it('rejects unknown ids and changes nothing', async () => {
+  it('skips site ops for ids not in the catalog and applies the rest', async () => {
+    // A client may still hold a site dropped from the catalog (newsweek was).
     const m = memDb();
-    await expect(
-      readerPrefsSet(m.db, 'u1', [
-        { op: 'subscribe', groupId: firstGroup.id },
-        { op: 'siteOn', siteId: 'no-such-site' },
-      ]),
-    ).rejects.toThrow(/Unknown site/);
+    const r = await readerPrefsSet(m.db, 'u1', [
+      { op: 'subscribe', groupId: firstGroup.id },
+      { op: 'siteOn', siteId: 'newsweek' },
+      { op: 'siteOff', siteId: 'the-guardian-world' },
+      { op: 'siteOff', siteId: firstSite.id },
+    ]);
+    expect(r.prefs.groups).toEqual([firstGroup.id]);
+    expect(r.prefs.siteOn).toEqual([]);
+    expect(r.prefs.siteOff).toEqual([firstSite.id]);
+    expect((await readerPrefsGet(m.db, 'u1', NOW)).prefs.siteOff).toEqual([
+      firstSite.id,
+    ]);
+  });
+
+  it('rejects unknown groups and changes nothing', async () => {
+    const m = memDb();
     await expect(
       readerPrefsSet(m.db, 'u1', [{ op: 'subscribe', groupId: 'nope' }]),
     ).rejects.toThrow(/Unknown group/);
