@@ -1,0 +1,104 @@
+// Per-user subscription rules, pure so the client can reuse them. A site's
+// on/off choice belongs to the site: siteOff wins over every group.
+import type { CatalogGroup } from './catalog';
+
+export const MAX_USER_SITES = 100;
+
+export interface Prefs {
+  groups: string[];
+  /** Sites turned on although no subscribed group contained them then. */
+  siteOn: string[];
+  /** Sites turned off; off means off everywhere. */
+  siteOff: string[];
+  /** Sites the user added by address (`u_…` ids). */
+  mySites: string[];
+  onboarded: boolean;
+}
+
+export type PrefsOp =
+  | { op: 'subscribe' | 'unsubscribe'; groupId: string }
+  | { op: 'siteOn' | 'siteOff'; siteId: string }
+  | { op: 'onboarded' };
+
+export function emptyPrefs(): Prefs {
+  return {
+    groups: [],
+    siteOn: [],
+    siteOff: [],
+    mySites: [],
+    onboarded: false,
+  };
+}
+
+const add = (list: string[], id: string): string[] =>
+  list.includes(id) ? list : [...list, id];
+const drop = (list: string[], id: string): string[] =>
+  list.includes(id) ? list.filter((x) => x !== id) : list;
+
+/** Sites of subscribed groups, plus siteOn and mySites, minus siteOff. */
+export function activeSiteIds(
+  p: Prefs,
+  groups: Map<string, CatalogGroup>,
+): Set<string> {
+  const out = new Set<string>();
+  for (const g of p.groups) {
+    for (const id of groups.get(g)?.siteIds ?? []) out.add(id);
+  }
+  for (const id of p.siteOn) out.add(id);
+  for (const id of p.mySites) out.add(id);
+  for (const id of p.siteOff) out.delete(id);
+  return out;
+}
+
+function coveredByGroup(
+  p: Prefs,
+  siteId: string,
+  groups: Map<string, CatalogGroup>,
+): boolean {
+  return p.groups.some((g) => groups.get(g)?.siteIds.includes(siteId));
+}
+
+export function applyPrefsOp<P extends Prefs>(
+  p: P,
+  op: PrefsOp,
+  groups: Map<string, CatalogGroup>,
+): P {
+  switch (op.op) {
+    case 'subscribe':
+      return { ...p, groups: add(p.groups, op.groupId) };
+    case 'unsubscribe':
+      return { ...p, groups: drop(p.groups, op.groupId) };
+    case 'siteOff':
+      return {
+        ...p,
+        siteOff: add(p.siteOff, op.siteId),
+        siteOn: drop(p.siteOn, op.siteId),
+      };
+    case 'siteOn': {
+      const siteOff = drop(p.siteOff, op.siteId);
+      const covered =
+        coveredByGroup(p, op.siteId, groups) || p.mySites.includes(op.siteId);
+      return {
+        ...p,
+        siteOff,
+        siteOn: covered ? p.siteOn : add(p.siteOn, op.siteId),
+      };
+    }
+    case 'onboarded':
+      return { ...p, onboarded: true };
+  }
+}
+
+/**
+ * Add a user-added site to mySites (and clear it from siteOff). Returns null
+ * when that would pass the cap; re-adding a site already there is fine.
+ */
+export function addMySite<P extends Prefs>(p: P, siteId: string): P | null {
+  if (!p.mySites.includes(siteId) && p.mySites.length >= MAX_USER_SITES)
+    return null;
+  return {
+    ...p,
+    mySites: add(p.mySites, siteId),
+    siteOff: drop(p.siteOff, siteId),
+  };
+}

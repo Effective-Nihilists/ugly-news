@@ -1,0 +1,104 @@
+import { describe, expect, it, vi } from 'vitest';
+import { discoverFeed } from '../../../server/reader/discover';
+import type { SafeFetchResult } from '../../../server/reader/safeFetch';
+
+const NOW = Date.UTC(2026, 11, 14, 12);
+const RSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>Example Blog</title><link>https://example.com/</link>
+<item><title>One</title><link>https://example.com/1</link><guid>1</guid><pubDate>Mon, 01 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>Two</title><link>https://example.com/2</link><guid>2</guid><pubDate>Tue, 02 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>Three</title><link>https://example.com/3</link><guid>3</guid><pubDate>Wed, 03 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>Four</title><link>https://example.com/4</link><guid>4</guid><pubDate>Thu, 04 Dec 2026 10:00:00 GMT</pubDate></item>
+</channel></rss>`;
+
+function res(url: string, body: string, type = 'text/html'): SafeFetchResult {
+  return {
+    status: 200,
+    url,
+    headers: new Headers({ 'content-type': type }),
+    bytes: new TextEncoder().encode(body),
+  };
+}
+const notFound = (url: string): SafeFetchResult => ({
+  ...res(url, 'nope'),
+  status: 404,
+});
+
+function fetcherOf(pages: Record<string, SafeFetchResult>) {
+  return vi.fn(async (url: string) => pages[url] ?? notFound(url));
+}
+
+describe('discoverFeed', () => {
+  it('finds the feed from <link rel="alternate"> on a page', async () => {
+    const f = fetcherOf({
+      'https://example.com/': res(
+        'https://example.com/',
+        '<html><head><link rel="alternate" type="application/rss+xml" href="/custom.xml"></head></html>',
+      ),
+      'https://example.com/custom.xml': res(
+        'https://example.com/custom.xml',
+        RSS,
+        'application/rss+xml',
+      ),
+    });
+    const r = await discoverFeed('example.com', f, NOW);
+    expect(r).toMatchObject({
+      feedUrl: 'https://example.com/custom.xml',
+      name: 'Example Blog',
+      siteUrl: 'https://example.com/',
+    });
+    if ('error' in r) throw new Error('unreachable');
+    expect(r.preview.map((p) => p.title)).toEqual(['Four', 'Three', 'Two']);
+  });
+
+  it('tries /feed, /rss, /feed.xml, /atom.xml, /index.xml when the page has no link', async () => {
+    const f = fetcherOf({
+      'https://example.com/': res('https://example.com/', '<html></html>'),
+      'https://example.com/atom.xml': res(
+        'https://example.com/atom.xml',
+        RSS,
+        'application/xml',
+      ),
+    });
+    const r = await discoverFeed('https://example.com/', f, NOW);
+    expect(r).toMatchObject({ feedUrl: 'https://example.com/atom.xml' });
+    const tried = f.mock.calls.map((c) => c[0]);
+    expect(tried).toEqual([
+      'https://example.com/',
+      'https://example.com/feed',
+      'https://example.com/rss',
+      'https://example.com/feed.xml',
+      'https://example.com/atom.xml',
+    ]);
+  });
+
+  it('accepts a pasted feed address directly', async () => {
+    const f = fetcherOf({
+      'https://example.com/rss.xml': res(
+        'https://example.com/rss.xml',
+        RSS,
+        'application/rss+xml',
+      ),
+    });
+    const r = await discoverFeed('https://example.com/rss.xml', f, NOW);
+    expect(r).toMatchObject({ feedUrl: 'https://example.com/rss.xml' });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns no-feed for a page with none', async () => {
+    const f = fetcherOf({
+      'https://example.com/': res('https://example.com/', '<html>hi</html>'),
+    });
+    expect(await discoverFeed('example.com', f, NOW)).toEqual({
+      error: 'no-feed',
+    });
+  });
+
+  it('returns unreachable when the page cannot be fetched', async () => {
+    const f = vi.fn(async () => {
+      throw new Error('dns');
+    });
+    expect(await discoverFeed('example.com', f, NOW)).toEqual({
+      error: 'unreachable',
+    });
+  });
+});

@@ -18,6 +18,7 @@ import {
 } from './news/schemas';
 import {
   ReaderFeedSchema,
+  ReaderPrefsSchema,
   ReaderStorySchema,
   ReaderUserSiteSchema,
 } from './reader/schemas';
@@ -150,6 +151,17 @@ export const collections = defineCollections({
   // Sites users added by feed address, read by id only.
   readerUserSite: {
     schema: ReaderUserSiteSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+  },
+  // Per-user subscriptions, read by id (the user id) only.
+  readerPrefs: {
+    schema: ReaderPrefsSchema,
     meta: {
       db: d1,
       cache: false,

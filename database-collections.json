@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T01:22:41.869Z",
+  "generatedAt": "2026-12-15T01:30:06.535Z",
   "source": "shared/collections.ts",
   "collections": {
     "authMagicLink": {
@@ -667,6 +667,62 @@
             "required": true
           },
           "siteUrl": {
+            "type": "string",
+            "required": true
+          }
+        }
+      },
+      "meta": {
+        "db": {
+          "kind": "d1"
+        },
+        "cache": false,
+        "trackable": false,
+        "public": false,
+        "cascadeFrom": null
+      }
+    },
+    "readerPrefs": {
+      "name": "readerPrefs",
+      "schema": {
+        "fields": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "required": true
+            },
+            "required": true
+          },
+          "mySites": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "required": true
+            },
+            "required": true
+          },
+          "onboarded": {
+            "type": "boolean",
+            "required": true
+          },
+          "siteOff": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "required": true
+            },
+            "required": true
+          },
+          "siteOn": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "required": true
+            },
+            "required": true
+          },
+          "userId": {
             "type": "string",
             "required": true
           }

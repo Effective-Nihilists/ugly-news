@@ -14,6 +14,8 @@ import { messages, requests } from '../shared/api';
 import { collections } from '../shared/collections';
 import { cronTasks } from '../shared/cron';
 import { setReaderPush, type ReaderDb } from './reader/db';
+import type { RequestHandlers } from 'ugly-app';
+import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { createReaderWorkers } from './reader/workers';
 import { d1Migrations } from './migrations-d1';
 
@@ -25,10 +27,21 @@ function wdb(): ReaderDb {
   return db;
 }
 
-const app = createWorkersApp({ requests, messages }, {}, collections, (cfg) => {
-  cfg.setWorkers(cronTasks, createReaderWorkers(wdb));
-  cfg.setD1Migrations(d1Migrations);
-});
+const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
+  readerPrefsGet: (userId) => readerPrefsGet(wdb(), userId, Date.now()),
+  readerPrefsSet: (userId, { ops }) => readerPrefsSet(wdb(), userId, ops),
+  readerSiteAdd: (userId, { address }) => readerSiteAdd(wdb(), userId, address),
+};
+
+const app = createWorkersApp(
+  { requests, messages },
+  requestHandlers,
+  collections,
+  (cfg) => {
+    cfg.setWorkers(cronTasks, createReaderWorkers(wdb));
+    cfg.setD1Migrations(d1Migrations);
+  },
+);
 
 // Route-checked push binding for readerPush() on Workers, where there is no
 // setOnAfterStart.

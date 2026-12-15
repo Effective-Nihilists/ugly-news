@@ -31,24 +31,67 @@ function chunks<T>(list: T[], size: number): T[][] {
   return out;
 }
 
+/** User-added sites are listed in pages this big. */
+const LIST_PAGE = 500;
+
+async function listAll<T>(read: (skip: number) => Promise<T[]>): Promise<T[]> {
+  const out: T[] = [];
+  for (let skip = 0; ; skip += LIST_PAGE) {
+    const page = await read(skip);
+    out.push(...page);
+    if (page.length < LIST_PAGE) return out;
+  }
+}
+
 /**
  * Site ids whose next check is due within DUE_SLACK_MS (no readerFeed row yet
- * counts as due).
- * Built-in catalog sites only for now; user-added sites with a follower join
- * here once follows exist.
+ * counts as due): every built-in site, plus user-added sites that at least one
+ * user has active (in mySites, not in siteOff).
+ *
+ * Without a follower index, activity is found by reading the readerPrefs docs.
+ * That read happens only when some user-added site is due, and a user site that
+ * is not due costs nothing, so a quiet hour reads no prefs at all. At this
+ * app's user count reading every prefs doc on a busy hour is acceptable.
  */
 export async function dueSiteIds(db: ReaderDb, now: number): Promise<string[]> {
-  const ids = catalog.sites.map((s) => s.id);
-  const due: string[] = [];
-  for (const part of chunks(ids, ID_READ_CHUNK)) {
-    const feeds = await withD1Retry(() =>
-      db.getByIds(collections.readerFeed, part),
-    );
-    part.forEach((id, i) => {
-      const feed = feeds[i];
-      if (!feed || feed.nextCheckAt <= now + DUE_SLACK_MS) due.push(id);
-    });
+  const isDue = (feed: { nextCheckAt: number } | null): boolean =>
+    !feed || feed.nextCheckAt <= now + DUE_SLACK_MS;
+  const readFeeds = async (ids: string[]) => {
+    const out: ({ nextCheckAt: number } | null)[] = [];
+    for (const part of chunks(ids, ID_READ_CHUNK)) {
+      out.push(
+        ...(await withD1Retry(() => db.getByIds(collections.readerFeed, part))),
+      );
+    }
+    return out;
+  };
+
+  const builtIn = catalog.sites.map((s) => s.id);
+  const builtFeeds = await readFeeds(builtIn);
+  const due = builtIn.filter((_, i) => isDue(builtFeeds[i]!));
+
+  const userSites = await listAll((skip) =>
+    withD1Retry(() =>
+      db.getDocs(collections.readerUserSite, {}, { limit: LIST_PAGE, skip }),
+    ),
+  );
+  if (userSites.length === 0) return due;
+  const userIds = userSites.map((s) => s._id);
+  const userFeeds = await readFeeds(userIds);
+  const dueUser = new Set(userIds.filter((_, i) => isDue(userFeeds[i]!)));
+  if (dueUser.size === 0) return due;
+
+  const active = new Set<string>();
+  const prefs = await listAll((skip) =>
+    withD1Retry(() =>
+      db.getDocs(collections.readerPrefs, {}, { limit: LIST_PAGE, skip }),
+    ),
+  );
+  for (const p of prefs) {
+    const off = new Set(p.siteOff);
+    for (const id of p.mySites) if (!off.has(id)) active.add(id);
   }
+  for (const id of dueUser) if (active.has(id)) due.push(id);
   return due;
 }
 

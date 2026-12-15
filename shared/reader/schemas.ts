@@ -79,3 +79,13 @@ export const ReaderUserSiteSchema = z.object({
   siteUrl: z.string(),
   name: z.string(),
 });
+
+/** A user's subscriptions. `_id = userId`. See subscriptions.ts for the rules. */
+export const ReaderPrefsSchema = z.object({
+  userId: z.string(),
+  groups: z.array(z.string()),
+  siteOn: z.array(z.string()),
+  siteOff: z.array(z.string()),
+  mySites: z.array(z.string()),
+  onboarded: z.boolean(),
+});

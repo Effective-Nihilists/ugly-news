@@ -17,6 +17,7 @@ import type { Todo } from '../shared/collections';
 import { collections } from '../shared/collections';
 import { resolveUserEmail } from './reader/userEmail';
 import { readerDb, readerPush, setReaderDb, setReaderPush } from './reader/db';
+import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { createReaderWorkers } from './reader/workers';
 import { cronTasks } from '../shared/cron';
 import { experiments } from '../shared/experiments';
@@ -28,6 +29,12 @@ import { stringsDef } from '../shared/strings';
 const app = createApp(
   { requests, messages },
   {
+    readerPrefsGet: (userId) => readerPrefsGet(readerDb(), userId, Date.now()),
+    readerPrefsSet: (userId, { ops }) =>
+      readerPrefsSet(readerDb(), userId, ops),
+    readerSiteAdd: (userId, { address }) =>
+      readerSiteAdd(readerDb(), userId, address),
+
     createTodo: async (userId, { text }) => {
       const _id = crypto.randomUUID();
       const todo: Todo = { _id, userId, text, done: false, ...dbDefaults() };

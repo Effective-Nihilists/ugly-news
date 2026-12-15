@@ -511,6 +511,50 @@
       }
     }
   },
+  "readerPrefs": {
+    "fields": {
+      "groups": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "required": true
+        },
+        "required": true
+      },
+      "mySites": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "required": true
+        },
+        "required": true
+      },
+      "onboarded": {
+        "type": "boolean",
+        "required": true
+      },
+      "siteOff": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "required": true
+        },
+        "required": true
+      },
+      "siteOn": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "required": true
+        },
+        "required": true
+      },
+      "userId": {
+        "type": "string",
+        "required": true
+      }
+    }
+  },
   "newsFeed": {
     "fields": {
       "category": {
