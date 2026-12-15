@@ -5,8 +5,7 @@
 //
 // Needs the dev server on the e2e database:
 //   UGLY_SQLITE_PATH=local/e2e.db PORT=4391 pnpm run dev
-//   PORT=4391 pnpm run test:e2e -- reader-phone --project=chromium
-import { execFileSync } from 'node:child_process';
+//   PORT=4391 UGLY_SQLITE_PATH=local/e2e.db pnpm exec playwright test reader-phone
 import { mkdirSync } from 'node:fs';
 import {
   expect,
@@ -18,13 +17,12 @@ import {
 } from '@playwright/test';
 import {
   authenticateAs,
-  inspectMark,
-  inspectRead,
   testAccount,
-  type DOMRectLike,
   type TestAccount,
 } from 'ugly-app/playwright';
-import { SEED_GROUPS, SEED_STORIES } from './support/reader-fixture';
+import { measure as measureAction } from './support/measure';
+import { SEED_STORIES } from './support/reader-fixture';
+import { seed, subscribe } from './support/reader-setup';
 
 // Controls are tapped, not clicked, as on a phone. (A synthetic mouse click on
 // a touch-emulated page costs Chromium one ~55 ms frame, which the long-task
@@ -53,36 +51,6 @@ let account: TestAccount;
 test.beforeAll(async () => {
   account = await testAccount('reader-e2e', { name: 'Reader e2e' });
 });
-
-function seed(): void {
-  execFileSync(
-    'pnpm',
-    ['exec', 'tsx', 'tests/e2e/support/seed-reader.ts', account.userId],
-    { stdio: 'inherit' },
-  );
-}
-
-async function subscribe(page: Page): Promise<void> {
-  const res = await page.request.post('/api/readerPrefsSet', {
-    headers: { Authorization: `Bearer ${account.token}` },
-    data: {
-      input: {
-        ops: SEED_GROUPS.map((groupId) => ({ op: 'subscribe', groupId })),
-      },
-    },
-  });
-  expect(res.ok()).toBe(true);
-  // The dev server must be reading the e2e database the seed wrote.
-  const story = await page.request.post('/api/readerStory', {
-    headers: { Authorization: `Bearer ${account.token}` },
-    data: { input: { storyId: 'e2e_01' } },
-  });
-  const body = JSON.stringify(await story.json());
-  expect(
-    body,
-    'the dev server is not on local/e2e.db: start it with UGLY_SQLITE_PATH=local/e2e.db',
-  ).toContain('e2e_01');
-}
 
 interface Phone {
   context: BrowserContext;
@@ -169,98 +137,25 @@ const count = (page: Page) => page.locator('[data-reader-count]').first();
 
 const VIEW = { w: PHONE.viewport.width, h: PHONE.viewport.height };
 
-function onScreen(r: DOMRectLike): boolean {
-  return r.x < VIEW.w && r.x + r.w > 0 && r.y < VIEW.h && r.y + r.h > 0;
-}
-
-/**
- * Measure one action with the UX inspector: mark, act, let it settle, read the
- * window, and hold it to expectClean's rules (CLS <= 0.1, no long tasks, at
- * most 2 dropped frames, no keyboard coverage, no seams, no overlaps, no
- * control stuck under the notch or home indicator).
- *
- * Two of expectClean's scans have no notion of what is on screen, so their
- * entries are filtered first: the safe-area scan flags the Pager's neighbour
- * pages (mounted one screen left and right) and story text below the fold
- * that the reader scrolls to; the overlap scan flags every control under an
- * open popup. Only off-screen controls, and controls under the popup, are
- * dropped.
- */
-async function measure(
+/** One action measured with the UX inspector (see support/measure.ts). */
+function measure(
   page: Page,
   action: () => Promise<void>,
   popup?: () => Locator,
 ): Promise<void> {
-  const mark = await inspectMark(page);
-  await action();
-  // Let the page turn (400 ms) or the popup's slide-in (250 ms) finish.
-  await page.waitForTimeout(700);
-  const report = await inspectRead(page, mark);
-  const layer = popup?.();
-  // With a popup open, only the popup's own controls can overlap each other.
-  const inPopup = layer
-    ? new Set([
-        `div[role=dialog]`,
-        ...(
-          await layer
-            .locator('[data-id]')
-            .evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))
-        ).map((id) => `[data-id=${id}]`),
-      ])
-    : null;
-  const overlaps = report.overlaps.filter(
-    (o) =>
-      onScreen(o.a.rect) &&
-      onScreen(o.b.rect) &&
-      (!inPopup || (inPopup.has(o.a.selector) && inPopup.has(o.b.selector))),
-  );
-  // On screen and in the notch, or pinned where scrolling cannot free it.
-  const blocking = report.safeAreaViolations.filter(
-    (v) => onScreen(v.rect) && (v.reachable === false || v.rect.y < INSETS.top),
-  );
-  const droppedFrames = report.animations.reduce(
-    (n, a) => n + a.droppedFrames,
-    0,
-  );
-  console.log(
-    '[ux]',
-    JSON.stringify({
-      overlapsAll: report.overlaps.length,
-      overlapsKept: overlaps.length,
-      safeAreaAll: report.safeAreaViolations.length,
-      safeAreaKept: blocking.length,
-      seams: report.safeAreaSeams.length,
-      cls: Number(report.cls.total.toFixed(3)),
-      longTasks: report.longTasks.map((t) => Math.round(t.duration)),
-      animations: report.animations.length,
-      droppedFrames,
-      coveredInputs: report.keyboard.coveredInputs.length,
-    }),
-  );
-  expect(
-    overlaps.map((o) => `${o.a.selector}<->${o.b.selector}`),
-    'overlapping controls on screen',
-  ).toEqual([]);
-  expect(
-    blocking.map((v) => `${v.selector}(${v.side})`),
-    'controls under the notch or home indicator',
-  ).toEqual([]);
-  expect(report.safeAreaSeams, 'seams under the insets').toEqual([]);
-  expect(report.cls.total, 'layout shift').toBeLessThanOrEqual(0.1);
-  expect(report.longTasks, 'long tasks').toEqual([]);
-  expect(droppedFrames, 'dropped frames').toBeLessThanOrEqual(2);
-  expect(report.keyboard.coveredInputs, 'inputs under the keyboard').toEqual(
-    [],
-  );
-  expect(report.keyboard.focusedCovered, 'focused input covered').toBeNull();
+  return measureAction(page, action, {
+    view: VIEW,
+    insetTop: INSETS.top,
+    ...(popup ? { popup } : {}),
+  });
 }
 
 const control = (page: Page, index: number, name: string) =>
   page.locator(`[data-pager-page="${index}"] [data-id^="${name}-"]`);
 
 test.beforeEach(async ({ page }) => {
-  seed();
-  await subscribe(page);
+  seed(account);
+  await subscribe(page, account);
 });
 
 test('swipes through three stories, closes, reopens and sees only unread stories', async ({

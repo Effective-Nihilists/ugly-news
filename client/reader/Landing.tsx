@@ -49,22 +49,55 @@ export function bigCount(m: FilterModel): { n: string; label: string } {
   return { n, label: m.filter === 'read' ? 'already read' : 'saved' };
 }
 
+/** Type sizes for the big count on the phone landing page, the menu and the computer. */
+const COUNT_SIZES = {
+  landing: {
+    margin: '22px 0',
+    label: 22,
+    n: 190,
+    spacing: -11,
+    line: 0.78,
+    nMargin: '0 0 18px -8px',
+    min: 148,
+  },
+  menu: {
+    margin: '0',
+    label: 18,
+    n: 88,
+    spacing: -5,
+    line: 0.78,
+    nMargin: '4px 0 10px -3px',
+    min: 70,
+  },
+  desktop: {
+    margin: '0',
+    label: 36,
+    n: 440,
+    spacing: -28,
+    line: 0.76,
+    nMargin: '0 0 36px -22px',
+    min: 334,
+  },
+} as const;
+
 export function BigCount({
   model,
   size,
 }: {
   model: FilterModel;
-  size: 'landing' | 'menu';
+  size: keyof typeof COUNT_SIZES;
 }): React.ReactElement {
   const { n, label } = bigCount(model);
-  const landing = size === 'landing';
+  const z = COUNT_SIZES[size];
   // "999+" must still fit the phone's width.
   const scale = n.length <= 2 ? 1 : n.length === 3 ? 0.8 : 0.6;
+  // The phone sizes keep their spacing; the computer's shrinks with the number.
+  const k = size === 'desktop' ? scale : 1;
   return (
     <h1
       style={{
-        margin: landing ? '22px 0' : 0,
-        fontSize: landing ? 22 : 18,
+        margin: z.margin,
+        fontSize: z.label,
         fontWeight: 700,
         lineHeight: 1.1,
       }}
@@ -73,13 +106,13 @@ export function BigCount({
         data-reader-count=""
         style={{
           display: 'block',
-          fontSize: (landing ? 190 : 88) * scale,
+          fontSize: z.n * scale,
           fontWeight: 900,
-          letterSpacing: landing ? -11 : -5,
-          lineHeight: 0.78,
-          margin: landing ? '0 0 18px -8px' : '4px 0 10px -3px',
+          letterSpacing: z.spacing * k,
+          lineHeight: z.line,
+          margin: z.nMargin,
           fontVariantNumeric: 'tabular-nums',
-          minHeight: landing ? 148 : 70,
+          minHeight: z.min * k,
         }}
       >
         {n}

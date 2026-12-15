@@ -63,20 +63,26 @@ export function ReaderView({
   signedIn,
   onToggleRead,
   onSignIn,
+  showOriginal = true,
+  sidePad = 20,
 }: {
   card: StoryCard;
   full: StoryFull | undefined;
   signedIn: boolean;
   onToggleRead: () => void;
   onSignIn: () => void;
+  /** False where a toolbar already has "See original" (the computer overlay). */
+  showOriginal?: boolean;
+  /** Space at the sides, in px, inside the safe area. */
+  sidePad?: number;
 }): React.ReactElement {
+  const sides = `calc(${sidePad}px + var(--safe-area-inset-right)) 0 calc(${sidePad}px + var(--safe-area-inset-left))`;
   return (
     <>
       <div
         data-reader-text={full ? full.source : 'snippet'}
         style={{
-          padding:
-            '0 calc(20px + var(--safe-area-inset-right)) 0 calc(20px + var(--safe-area-inset-left))',
+          padding: `0 ${sides}`,
           fontFamily: 'var(--reader-serif)',
           fontSize: 18,
           lineHeight: 1.58,
@@ -92,8 +98,7 @@ export function ReaderView({
       </div>
       <div
         style={{
-          padding:
-            '4px calc(20px + var(--safe-area-inset-right)) 0 calc(20px + var(--safe-area-inset-left))',
+          padding: `4px ${sides}`,
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
@@ -104,25 +109,27 @@ export function ReaderView({
             This site only shares a preview.
           </p>
         )}
-        <a
-          href={card.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-id={`see-original-${card.id}`}
-          draggable={false}
-          style={{
-            minHeight: 52,
-            borderRadius: 26,
-            background: color('tint'),
-            color: color('text'),
-            fontWeight: 700,
-            display: 'grid',
-            placeItems: 'center',
-            textDecoration: 'none',
-          }}
-        >
-          See original
-        </a>
+        {showOriginal && (
+          <a
+            href={card.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-id={`see-original-${card.id}`}
+            draggable={false}
+            style={{
+              minHeight: 52,
+              borderRadius: 26,
+              background: color('tint'),
+              color: color('text'),
+              fontWeight: 700,
+              display: 'grid',
+              placeItems: 'center',
+              textDecoration: 'none',
+            }}
+          >
+            See original
+          </a>
+        )}
         {signedIn ? (
           <Pressable
             as="button"

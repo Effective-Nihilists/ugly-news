@@ -58,8 +58,15 @@ await db.getDoc(collections.readerMarkBatch, '');
 await db.getDoc(collections.readerSaved, '');
 await db.getDoc(collections.readerPrefs, '');
 
-// This file is e2e-only: every story in it is a seed story.
-await sqlite.run('DELETE FROM "readerStory"');
+// This file is e2e-only: every story in it is a seed story. Stories are
+// rewritten in place, not deleted first, so the phone and computer specs can
+// seed at the same time (each for its own account) without either one seeing
+// an empty table.
+const ids = SEED_STORIES.map((s) => s.id);
+await sqlite.run(
+  `DELETE FROM "readerStory" WHERE _id NOT IN (${ids.map(() => '?').join(',')})`,
+  ids,
+);
 await sqlite.run(
   `DELETE FROM "readerMarkBatch" WHERE json_extract(data,'$.userId') = ?`,
   [userId],

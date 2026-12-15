@@ -1,0 +1,427 @@
+// The computer reader at 1440×900 with a mouse: landing page, full-height
+// pages of up to four stories turned by the wheel or the keyboard, marks,
+// "Keep this page unread" and the reader overlay. Stories come from the
+// test-only seed script; the account is a testAccount() bot of its own (so
+// this spec can run beside the phone one), never the owner's login.
+//
+// Needs the dev server on the e2e database:
+//   UGLY_SQLITE_PATH=local/e2e.db PORT=4391 pnpm run dev
+//   PORT=4391 UGLY_SQLITE_PATH=local/e2e.db pnpm exec playwright test reader-desktop
+//
+// The seed list packs into six pages (packSpreads):
+//   1 e2e_01 02 03 · 2 e2e_04 05 · 3 e2e_06 · 4 e2e_07 (tall comic)
+//   5 e2e_08 09 10 · 6 e2e_11 12 · then the end page (7).
+import { mkdirSync } from 'node:fs';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
+import {
+  authenticateAs,
+  testAccount,
+  type TestAccount,
+} from 'ugly-app/playwright';
+import { measure as measureAction } from './support/measure';
+import { SEED_STORIES } from './support/reader-fixture';
+import { seed, subscribe } from './support/reader-setup';
+
+const VIEWPORT = { width: 1440, height: 900 };
+const VIEW = { w: VIEWPORT.width, h: VIEWPORT.height };
+
+const title = (id: string): string => {
+  const s = SEED_STORIES.find((x) => x.id === id);
+  if (!s) throw new Error(`no seed story ${id}`);
+  return s.title;
+};
+
+test.describe.configure({ mode: 'serial' });
+test.skip(
+  ({ browserName }) => browserName !== 'chromium',
+  'the inspection numbers are Chromium-only',
+);
+
+let account: TestAccount;
+
+test.beforeAll(async () => {
+  account = await testAccount('reader-e2e-desktop', {
+    name: 'Reader e2e desktop',
+  });
+});
+
+test.beforeEach(async ({ page }) => {
+  seed(account);
+  await subscribe(page, account);
+});
+
+interface Desk {
+  context: BrowserContext;
+  page: Page;
+  errors: string[];
+}
+
+async function openDesk(browser: Browser): Promise<Desk> {
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  const page = await context.newPage();
+  await authenticateAs(page, account);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  return { context, page, errors };
+}
+
+async function reopen(desk: Desk): Promise<void> {
+  await desk.page.close();
+  desk.page = await desk.context.newPage();
+  desk.page.on('pageerror', (e) => desk.errors.push(e.message));
+  await desk.page.goto('/');
+}
+
+const count = (page: Page) => page.locator('[data-reader-count]').first();
+
+/**
+ * The list is on screen and the pager has settled. A turn that starts within
+ * 100 ms of the pager sizing itself (on load, or after a window resize) is
+ * undone by the framework Pager: the instant scroll it makes on a size change
+ * leaves a 100 ms timer that clears its "animating" flag mid-turn, so the
+ * turn's first scrollend reads as a user scroll back to the old page (traced
+ * in the Task 15 report). Wait that out before the first turn.
+ */
+async function ready(page: Page, unread = '12'): Promise<void> {
+  await expect(count(page)).toHaveText(unread);
+  await page.waitForTimeout(300);
+}
+
+async function expectAt(page: Page, index: number): Promise<void> {
+  await expect(page.locator('[data-reader-desktop]')).toHaveAttribute(
+    'data-reader-index',
+    String(index),
+  );
+  await expect(page.locator('[data-pager-index]')).toHaveAttribute(
+    'data-pager-index',
+    String(index),
+  );
+}
+
+/** The pager has landed: no turn still animating. */
+async function settled(page: Page, index: number): Promise<void> {
+  await expectAt(page, index);
+  await expect
+    .poll(
+      () =>
+        page
+          .locator('[data-pager-scroller]')
+          .evaluate((el) => Math.round((el.scrollTop / el.clientHeight) * 100)),
+      { intervals: [50] },
+    )
+    .toBe(index * 100);
+}
+
+/**
+ * Pause after a turn lands. The framework Pager clears its "animating" flag
+ * 100 ms after each turn ends, and a turn started inside that window is
+ * snapped back by its own first scrollend (traced in the Task 15 report; a
+ * real-user bug to fix in ugly-app). Under heavy machine load the timer fires
+ * late, so this waits well past it.
+ */
+const SETTLE_MS = 300;
+
+/**
+ * One real wheel notch over the middle of the page. Pixel deltas (what Chrome
+ * sends) turn one page per notch only when notches are about 300 ms apart, so
+ * every notch waits for the last turn to land, then SETTLE_MS.
+ */
+async function notch(page: Page, to: number, dy = 100): Promise<void> {
+  await page.mouse.move(VIEW.w / 2, VIEW.h / 2);
+  await page.mouse.wheel(0, dy);
+  await settled(page, to);
+  await page.waitForTimeout(SETTLE_MS);
+}
+
+/** A key, then the turn it makes, then SETTLE_MS (as `notch`). */
+async function press(page: Page, key: string, to: number): Promise<void> {
+  await page.keyboard.press(key);
+  await settled(page, to);
+  await page.waitForTimeout(SETTLE_MS);
+}
+
+function measure(
+  page: Page,
+  label: string,
+  action: () => Promise<void>,
+  popup?: () => Locator,
+): Promise<void> {
+  return measureAction(page, action, {
+    view: VIEW,
+    insetTop: 0,
+    label,
+    ...(popup ? { popup } : {}),
+  });
+}
+
+/**
+ * A real mouse action (wheel notch or click), measured. Every rule holds
+ * except long tasks, which are logged with the reason:
+ *
+ * Mouse input sent through Chrome's input path (CDP Input.dispatchMouseEvent,
+ * as Playwright's mouse.wheel and click do) followed by a rAF-driven animation
+ * (the Pager's scrollTop turn, the popup's spring) costs one 50-190 ms
+ * BeginMainFrame with no page work in it: the trace shows nothing on any
+ * renderer thread until the frame's rAF-aligned mouse move at its very end.
+ * A bare page with no app code does the same (wheel + rAF scroll 6 of 6 runs,
+ * click + rAF fade 5 of 6), and the same animations started by a key do not
+ * (0 of 6 each). It shows more often under machine load.
+ *
+ * So the same app work is also measured from the keyboard with long tasks
+ * enforced: the page turn ("keyboard paging works"), opening a story and
+ * Next (Enter on the focused button).
+ */
+function measureMouse(
+  page: Page,
+  label: string,
+  action: () => Promise<void>,
+  popup?: () => Locator,
+): Promise<void> {
+  return measureAction(page, action, {
+    view: VIEW,
+    insetTop: 0,
+    label,
+    ...(popup ? { popup } : {}),
+    longTasksKnown: 'Chrome mouse-input frame, see measureMouse',
+  });
+}
+
+const story = (page: Page, id: string) =>
+  page.locator(`[data-id="open-story-${id}"]`);
+// The newest one: a closed overlay stays in the DOM for its ~200 ms exit fade.
+const overlay = (page: Page) =>
+  page.getByRole('dialog', { name: 'Story' }).last();
+
+test('six wheel notches move six pages', async ({ browser }) => {
+  const desk = await openDesk(browser);
+  const { page } = desk;
+  await page.goto('/');
+  await ready(page);
+  await expectAt(page, 0);
+  await expect(page.locator('[data-reader-landing]')).toContainText(
+    'Scroll to start reading',
+  );
+
+  await measureMouse(page, 'wheel landing -> 1', () => notch(page, 1));
+  await expect(story(page, 'e2e_01')).toBeInViewport();
+  for (let to = 2; to <= 5; to++) await notch(page, to);
+  await measureMouse(page, 'wheel 5 -> 6', () => notch(page, 6));
+  await expect(story(page, 'e2e_12')).toBeInViewport();
+
+  // And back up one notch.
+  await notch(page, 5, -100);
+  await expect(story(page, 'e2e_08')).toBeInViewport();
+  expect(desk.errors).toEqual([]);
+  await desk.context.close();
+});
+
+test('turning a page marks its stories read and a kept page stays unread', async ({
+  browser,
+}) => {
+  const desk = await openDesk(browser);
+  const { page } = desk;
+  await page.goto('/');
+  await ready(page);
+  await notch(page, 1);
+  await notch(page, 2);
+
+  // Page 2 (e2e_04, e2e_05) is kept unread; the control toggles.
+  const keep = page.locator('[data-id="keep-page-unread-e2e_04"]');
+  await measureMouse(page, 'click keep', () => keep.click());
+  await expect(keep).toHaveAttribute('aria-pressed', 'true');
+  await keep.click();
+  await expect(keep).toHaveAttribute('aria-pressed', 'false');
+  await keep.click();
+  await expect(keep).toHaveAttribute('aria-pressed', 'true');
+
+  await notch(page, 3);
+  await notch(page, 4);
+  // Moving back marks nothing.
+  await notch(page, 3, -100);
+
+  // Page 1 (3 stories) and page 3 (1 story) are read; page 2 is not.
+  await reopen(desk);
+  await ready(desk.page, '8');
+  await notch(desk.page, 1);
+  await expect(story(desk.page, 'e2e_04')).toBeInViewport();
+  await expect(story(desk.page, 'e2e_05')).toBeInViewport();
+  expect(desk.errors).toEqual([]);
+  await desk.context.close();
+});
+
+test('reader overlay next and previous move through stories', async ({
+  browser,
+}) => {
+  const desk = await openDesk(browser);
+  const { page } = desk;
+  await page.goto('/');
+  await ready(page);
+  await notch(page, 1);
+
+  const dialog = overlay(page);
+  // From the keyboard first (long tasks enforced): Enter on the story.
+  await measure(
+    page,
+    'Enter on story',
+    async () => {
+      await story(page, 'e2e_01').focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeVisible();
+    },
+    () => dialog,
+  );
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_01'));
+  await dialog.locator('[data-id="reader-close"]').click();
+  await expect(dialog).toBeHidden();
+
+  // Then with the mouse.
+  await measureMouse(
+    page,
+    'click story',
+    async () => {
+      await story(page, 'e2e_01').click();
+      await expect(dialog).toBeVisible();
+    },
+    () => dialog,
+  );
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_01'));
+  await expect(dialog).toContainText('NPR News Ana Ruiz, ');
+  const original = dialog.locator('[data-id="reader-original"]');
+  await expect(original).toHaveAttribute('href', 'https://example.com/e2e_01');
+  await expect(original).toHaveAttribute('target', '_blank');
+  await expect(dialog.locator('[data-id="reader-prev"]')).toBeDisabled();
+
+  const next = dialog.locator('[data-id="reader-next"]');
+  await measure(
+    page,
+    'Enter on Next',
+    async () => {
+      await next.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog.locator('h1')).toHaveText(title('e2e_02'));
+    },
+    () => dialog,
+  );
+  await measureMouse(
+    page,
+    'click Next',
+    async () => {
+      await next.click();
+      await expect(dialog.locator('h1')).toHaveText(title('e2e_03'));
+    },
+    () => dialog,
+  );
+  await dialog.locator('[data-id="reader-prev"]').click();
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_02'));
+
+  // Save from the overlay.
+  const save = dialog.locator('[data-id="reader-save"]');
+  await save.click();
+  await expect(save).toHaveText('Saved');
+
+  await measureMouse(page, 'click Close', async () => {
+    await dialog.locator('[data-id="reader-close"]').click();
+    await expect(dialog).toBeHidden();
+  });
+  await expectAt(page, 1);
+
+  // Keys page again once the overlay is closed: back up to the landing page
+  // (which marks nothing). Opened e2e_01 and moved forward past e2e_02;
+  // e2e_03 was only arrived at, and leaving it backwards marks nothing.
+  await page.keyboard.press('ArrowUp');
+  await settled(page, 0);
+  await expect(count(page)).toHaveText('10');
+  await reopen(desk);
+  await ready(desk.page, '10');
+  await notch(desk.page, 1);
+  await expect(story(desk.page, 'e2e_03')).toBeInViewport();
+  await expect(story(desk.page, 'e2e_01')).toHaveCount(0);
+  expect(desk.errors).toEqual([]);
+  await desk.context.close();
+});
+
+test('keyboard paging works', async ({ browser }) => {
+  const desk = await openDesk(browser);
+  const { page } = desk;
+  await page.goto('/');
+  await ready(page);
+  await measure(page, 'ArrowDown landing -> 1', async () => {
+    await page.keyboard.press('ArrowDown');
+    await settled(page, 1);
+  });
+  await page.waitForTimeout(SETTLE_MS);
+  await press(page, 'PageDown', 2);
+  await press(page, 'Space', 3);
+  await press(page, 'ArrowUp', 2);
+  await press(page, 'PageUp', 1);
+  await press(page, 'Shift+Space', 0);
+  // The start button also opens the first page.
+  await page.locator('[data-id="start-reading"]').click();
+  await settled(page, 1);
+  expect(desk.errors).toEqual([]);
+  await desk.context.close();
+});
+
+test('the layout follows the window width', async ({ browser }) => {
+  const desk = await openDesk(browser);
+  const { page } = desk;
+  await page.goto('/');
+  await ready(page);
+  await notch(page, 1);
+  await notch(page, 2);
+  // Narrower, still a computer: the same reader, on the same page.
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await settled(page, 2);
+  await page.waitForTimeout(300);
+  await expect(story(page, 'e2e_04')).toBeInViewport();
+  // Under 900 px: the phone reader.
+  await page.setViewportSize({ width: 600, height: 800 });
+  await expect(page.locator('[data-reader-pager]')).toBeVisible();
+  await expect(page.locator('[data-reader-desktop]')).toHaveCount(0);
+  await page.setViewportSize(VIEWPORT);
+  await expect(page.locator('[data-reader-desktop]')).toBeVisible();
+  expect(desk.errors).toEqual([]);
+  await desk.context.close();
+});
+
+// Screenshots for comparing with the mockup by eye. Off unless READER_SHOTS
+// names a directory.
+test('desktop screenshots', async ({ browser }) => {
+  const dir = process.env['READER_SHOTS'];
+  test.skip(!dir, 'set READER_SHOTS to a directory to save screenshots');
+  if (!dir) return;
+  mkdirSync(dir, { recursive: true });
+  const desk = await openDesk(browser);
+  const { page } = desk;
+  await page.goto('/');
+  await ready(page);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${dir}/desktop-0-landing.png` });
+  for (let to = 1; to <= 7; to++) {
+    await notch(page, to);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${dir}/desktop-${to}-page.png` });
+  }
+  await notch(page, 6, -100);
+  await notch(page, 5, -100);
+  await notch(page, 4, -100);
+  await notch(page, 3, -100);
+  await notch(page, 2, -100);
+  await notch(page, 1, -100);
+  await story(page, 'e2e_01').click();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${dir}/desktop-8-reader.png` });
+  await overlay(page).locator('[data-id="reader-close"]').click();
+  await page.waitForTimeout(500);
+  await page.locator('[data-id="open-menu-e2e_01"]').click();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${dir}/desktop-9-menu.png` });
+  await desk.context.close();
+});

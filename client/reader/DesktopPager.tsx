@@ -1,0 +1,390 @@
+// The computer reader: one controlled vertical Pager. Page 0 is the landing
+// page, page p + 1 is spread p (`packSpreads`), and the last page says what
+// comes next. One page turns per wheel notch or trackpad flick, and with the
+// arrow keys, Page Up, Page Down and Space. Moving forward past a page marks
+// its stories read unless the page is kept unread (`desktopMarks`); opening a
+// story marks that one, and Next in the reader view marks the story left
+// (`phoneMarks`). Moving back, changing filters and loading never mark.
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Pager, type PopupHandle } from 'ugly-app/client';
+import { packSpreads, type Spread } from '../../shared/reader/layout';
+import { useRouter } from '../router';
+import { useUserId, type PrepareState } from './api';
+import { DesktopLanding, SpreadPage } from './DesktopPages';
+import { desktopMarks, phoneMarks } from './marking';
+import { createStore } from './MenuPopup';
+import {
+  EndPage,
+  LOAD_AHEAD,
+  useFullStories,
+  useReaderSession,
+} from './readerSession';
+import { ReaderOverlay, type OverlayModel } from './ReaderOverlay';
+import { color } from './theme';
+import { usePrepareAhead } from './usePrepareAhead';
+
+const MENU_OPTIONS = {
+  slideFrom: 'top',
+  backgroundStyle: {
+    alignItems: 'flex-start',
+    justifyContent: 'flex-start',
+    // The menu adds 8 px at the top: 16 px from the corner, as in the mockup.
+    padding: '8px 16px',
+  },
+} as const;
+
+/** Keys that turn a page, as the Pager reads them. */
+function keyStep(e: KeyboardEvent): number {
+  switch (e.key) {
+    case 'ArrowDown':
+    case 'PageDown':
+      return 1;
+    case 'ArrowUp':
+    case 'PageUp':
+      return -1;
+    case ' ':
+      return e.shiftKey ? -1 : 1;
+    default:
+      return 0;
+  }
+}
+
+export function DesktopPager(): React.ReactElement {
+  const router = useRouter();
+  const userId = useUserId();
+  const [index, setIndex] = useState(0);
+  /** The story open in the reader view. */
+  const [openId, setOpenId] = useState<string | null>(null);
+  /** Pages kept unread, by their first story's id. */
+  const [kept, setKept] = useState<Set<string>>(() => new Set());
+
+  const onNewList = useCallback((fromMenu: boolean) => {
+    setIndex(fromMenu ? 1 : 0);
+    setKept(new Set());
+  }, []);
+  const session = useReaderSession({ onNewList, menuOptions: MENU_OPTIONS });
+  const { signedIn, filter, stories, model, openMenu, menuIsOpen, goHome } =
+    session;
+  const { list, markRead, markUnread, toggleSave, loadMore, mergePrepared } =
+    stories;
+
+  const spreads = useMemo(() => packSpreads(list), [list]);
+  const latest = useRef({ list, spreads, kept, index, openId });
+  latest.current = { list, spreads, kept, index, openId };
+
+  const openAt = openId ? list.findIndex((c) => c.id === openId) : -1;
+  const openCard = openAt >= 0 ? list[openAt] : undefined;
+  const afterOpen = openAt >= 0 ? list[openAt + 1] : undefined;
+  const { fulls, onPrepared } = useFullStories(
+    [openCard?.id, afterOpen?.id],
+    userId,
+  );
+  const merge = useCallback(
+    (states: PrepareState[]) => {
+      mergePrepared(states);
+      onPrepared(states);
+    },
+    [mergePrepared, onPrepared],
+  );
+  // Prepare ahead of the open story, or of the page on screen.
+  const firstOnPage = useMemo(() => {
+    let n = 0;
+    for (let p = 0; p < index - 1 && p < spreads.length; p++)
+      n += spreads[p]!.cards.length;
+    return index >= 1 ? n : -1;
+  }, [index, spreads]);
+  usePrepareAhead(list, openAt >= 0 ? openAt : firstOnPage, merge);
+
+  // Keep loading ahead of the reader, by page and in the reader view.
+  useEffect(() => {
+    if (stories.done || stories.loading || stories.error) return;
+    if (list.length === 0) return;
+    const nearPage = index >= spreads.length - 1;
+    const nearStory = openAt >= 0 && openAt >= list.length - LOAD_AHEAD;
+    if (nearPage || nearStory) loadMore();
+  }, [
+    index,
+    openAt,
+    spreads.length,
+    list.length,
+    stories.done,
+    stories.loading,
+    stories.error,
+    loadMore,
+  ]);
+
+  const onIndexChange = useCallback(
+    (to: number, from: number) => {
+      const { spreads: s, kept: k } = latest.current;
+      const ids = desktopMarks(from - 1, to - 1, s, k);
+      if (ids.length > 0) markRead(ids);
+      setIndex(to);
+    },
+    [markRead],
+  );
+
+  // ─── Focus and keys ───────────────────────────────────────────────────────
+  const rootRef = useRef<HTMLDivElement>(null);
+  const focusPager = useCallback(() => {
+    const el = rootRef.current?.querySelector<HTMLElement>(
+      '[aria-roledescription="carousel"]',
+    );
+    el?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    focusPager();
+  }, [focusPager]);
+
+  const count = spreads.length + 2;
+  // The Pager pages when it has focus. Keys that land anywhere else on the
+  // reader (the page body, a story button) turn the page here instead.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (latest.current.openId !== null || menuIsOpen()) return;
+      const t = e.target;
+      const root = rootRef.current;
+      const onBody = t === document.body || t === document.documentElement;
+      if (!onBody && !(t instanceof Node && root?.contains(t))) return;
+      // Space on a button presses it.
+      if (e.key === ' ' && t instanceof HTMLButtonElement) return;
+      const d = keyStep(e);
+      if (d === 0) return;
+      e.preventDefault();
+      const from = latest.current.index;
+      const to = Math.max(0, Math.min(count - 1, from + d));
+      focusPager();
+      if (to !== from) onIndexChange(to, from);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [count, focusPager, menuIsOpen, onIndexChange]);
+
+  // ─── The reader view ──────────────────────────────────────────────────────
+  const overlay = useRef<PopupHandle | null>(null);
+  const [overlayStore] = useState(() => createStore<OverlayModel | null>(null));
+
+  const openStory = useCallback(
+    (id: string) => {
+      markRead([id]);
+      setOpenId(id);
+      if (overlay.current) return;
+      overlay.current = router.openPopup(
+        <ReaderOverlay store={overlayStore} />,
+        {
+          mode: 'transient',
+          slideFrom: 'none',
+          onClose: () => {
+            overlay.current = null;
+            setOpenId(null);
+            // Back on the page it came from, ready for keys again.
+            focusPager();
+          },
+        },
+      );
+    },
+    [router, overlayStore, markRead, focusPager],
+  );
+
+  const step = useCallback(
+    (n: 1 | -1) => {
+      const { list: l, openId: id } = latest.current;
+      const at = l.findIndex((c) => c.id === id);
+      const to = at + n;
+      if (at < 0 || to < 0 || to >= l.length) return;
+      // Forward marks the story left, as a phone swipe does; back marks nothing.
+      const ids = phoneMarks(at, to, l);
+      if (ids.length > 0) markRead(ids);
+      setOpenId(l[to]!.id);
+    },
+    [markRead],
+  );
+
+  const overlayModel: OverlayModel | null = useMemo(() => {
+    if (!openCard) return null;
+    return {
+      card: openCard,
+      full: fulls[openCard.id],
+      signedIn,
+      hasPrev: openAt > 0,
+      hasNext: openAt + 1 < list.length,
+      prev: () => {
+        step(-1);
+      },
+      next: () => {
+        step(1);
+      },
+      close: () => {
+        overlay.current?.hide();
+      },
+      toggleSave: () => {
+        toggleSave(openCard.id);
+      },
+      toggleRead: () => {
+        if (openCard.read) markUnread(openCard.id);
+        else markRead([openCard.id]);
+      },
+      signIn: session.signIn,
+    };
+  }, [
+    openCard,
+    openAt,
+    fulls,
+    signedIn,
+    list.length,
+    step,
+    toggleSave,
+    markRead,
+    markUnread,
+    session.signIn,
+  ]);
+  // Before paint, so the popup never shows the story it showed last.
+  useLayoutEffect(() => {
+    overlayStore.set(overlayModel);
+  }, [overlayStore, overlayModel]);
+
+  // A filter change (from the menu) leaves the open story behind.
+  useEffect(() => {
+    if (openId !== null && openAt < 0) overlay.current?.hide();
+  }, [openId, openAt]);
+
+  // ─── Pages ────────────────────────────────────────────────────────────────
+  const endIndex = spreads.length + 1;
+
+  const toggleKeep = useCallback(
+    (spread: Spread) => {
+      const keyId = spread.cards[0]?.id;
+      if (keyId === undefined) return;
+      if (latest.current.kept.has(keyId)) {
+        setKept((k) => {
+          const next = new Set(k);
+          next.delete(keyId);
+          return next;
+        });
+        return;
+      }
+      setKept((k) => new Set(k).add(keyId));
+      // Stories opened on this page go back to unread with it.
+      for (const c of spread.cards) if (c.read) markUnread(c.id);
+    },
+    [markUnread],
+  );
+
+  const renderItem = (i: number): React.ReactElement => {
+    if (i === 0)
+      return (
+        <DesktopLanding
+          model={model}
+          onStart={() => {
+            setIndex(1);
+          }}
+        />
+      );
+    if (i === endIndex)
+      return (
+        <EndPage
+          wide
+          filter={filter}
+          loading={stories.loading}
+          done={stories.done}
+          error={stories.error}
+          empty={list.length === 0}
+          unreadLeft={stories.unreadCount}
+          onRetry={loadMore}
+          onHome={goHome}
+        />
+      );
+    const spread = spreads[i - 1];
+    if (!spread) return <div />;
+    const keyId = spread.cards[0]?.id;
+    return (
+      <SpreadPage
+        spread={spread}
+        pageIndex={i - 1}
+        onOpen={openStory}
+        onOpenMenu={openMenu}
+        keep={
+          filter === 'unread'
+            ? {
+                kept: keyId !== undefined && kept.has(keyId),
+                toggle: () => {
+                  toggleKeep(spread);
+                },
+              }
+            : null
+        }
+      />
+    );
+  };
+
+  const progress =
+    index >= 1 && spreads.length > 0 ? Math.min(1, index / spreads.length) : 0;
+
+  return (
+    <div
+      ref={rootRef}
+      data-reader-desktop=""
+      data-reader-index={index}
+      style={{
+        position: 'relative',
+        height: '100dvh',
+        width: '100%',
+        // Grid tracks that cannot grow, so the pager is exactly the window.
+        // (In a flex column its min-height would follow its pages, and each
+        // page is sized from the pager: it grew to 33,554,432 px.)
+        display: 'grid',
+        gridTemplateRows: 'minmax(0, 1fr)',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        overflow: 'hidden',
+        background: color('page'),
+        color: color('text'),
+        fontFamily: 'var(--reader-sans)',
+        fontSize: 16,
+        lineHeight: 1.4,
+      }}
+    >
+      <Pager
+        count={count}
+        renderItem={renderItem}
+        index={index}
+        onIndexChange={onIndexChange}
+        orientation="vertical"
+        wheelPaging
+      />
+      {index >= 1 && index < endIndex && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 36,
+            top: 90,
+            bottom: 90,
+            width: 4,
+            borderRadius: 2,
+            background: color('line'),
+            pointerEvents: 'none',
+          }}
+        >
+          <div
+            style={{
+              width: 4,
+              borderRadius: 2,
+              background: color('bg'),
+              height: `${progress * 100}%`,
+              transition: 'height 0.3s',
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
