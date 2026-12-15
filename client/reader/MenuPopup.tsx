@@ -111,8 +111,8 @@ export function MenuPopup({
           </svg>
         </Pressable>
       </div>
-      <Filters model={model} />
-      {!model.signedIn && <FilterPrompts model={model} />}
+      <Filters model={model} idPrefix="menu-" />
+      {!model.signedIn && <FilterPrompts model={model} idPrefix="menu-" />}
       <div style={{ display: 'grid', gap: 4, marginTop: 16 }}>
         <Pressable
           as="button"

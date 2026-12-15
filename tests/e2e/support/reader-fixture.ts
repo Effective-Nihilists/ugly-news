@@ -11,6 +11,7 @@ export interface SeedStory {
   id: string;
   siteId: string;
   title: string;
+  author?: string;
   paragraphs: string[];
   image: {
     src: string;
@@ -25,8 +26,7 @@ function picture(label: string, fill: string, w: number, h: number): string {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
     `<rect width="${w}" height="${h}" fill="${fill}"/>` +
-    `<circle cx="${w * 0.72}" cy="${h * 0.38}" r="${Math.min(w, h) * 0.22}" fill="#ffe873"/>` +
-    `<text x="40" y="${h - 50}" font-family="sans-serif" font-size="56" font-weight="700" fill="#fff">${label}</text>` +
+    `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="56" font-weight="700" fill="#fff">${label}</text>` +
     `</svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -51,6 +51,7 @@ export const SEED_STORIES: SeedStory[] = [
     id: 'e2e_01',
     siteId: 'npr-news',
     title: 'Council approves new bike lanes downtown',
+    author: 'Ana Ruiz',
     paragraphs: LONG,
     image: {
       src: picture('Bike lanes', '#2b6f5c', 1200, 800),

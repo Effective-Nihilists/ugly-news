@@ -81,7 +81,7 @@ function toDoc(s: SeedStory, i: number): ReaderStory {
     urlHash: s.id,
     url: `https://example.com/${s.id}`,
     title: s.title,
-    author: null,
+    author: s.author ?? null,
     publishedAt: now - (i + 1) * 60_000,
     firstSeenAt: now - (i + 1) * 60_000,
     feedHtml: html,

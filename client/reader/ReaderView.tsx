@@ -108,7 +108,7 @@ export function ReaderView({
           href={card.url}
           target="_blank"
           rel="noopener noreferrer"
-          data-id="see-original"
+          data-id={`see-original-${card.id}`}
           draggable={false}
           style={{
             minHeight: 52,
@@ -126,7 +126,7 @@ export function ReaderView({
         {signedIn ? (
           <Pressable
             as="button"
-            data-id="toggle-read"
+            data-id={`toggle-read-${card.id}`}
             onPress={onToggleRead}
             style={footerButton}
           >
@@ -135,7 +135,7 @@ export function ReaderView({
         ) : (
           <Pressable
             as="button"
-            data-id="sign-in"
+            data-id={`story-sign-in-${card.id}`}
             onPress={onSignIn}
             style={footerButton}
           >

@@ -45,6 +45,7 @@ function Headline({
       <p style={{ margin: '0 0 8px', fontSize: 15 }}>
         <b>{card.siteName}</b>{' '}
         <span style={{ color: onCobalt ? color('soft') : color('muted') }}>
+          {card.author ? `${card.author}, ` : ''}
           {ageText(card.publishedAt, Date.now())}
           {card.read ? ', read' : ''}
         </span>
@@ -265,7 +266,7 @@ export function StoryCardView({
         </article>
       </SimpleScrollView>
       <ChromeButton
-        data-id="open-menu"
+        data-id={`open-menu-${card.id}`}
         label="Open menu"
         side="left"
         onPress={onOpenMenu}
@@ -283,7 +284,7 @@ export function StoryCardView({
         </svg>
       </ChromeButton>
       <ChromeButton
-        data-id="save-story"
+        data-id={`save-story-${card.id}`}
         label={
           !signedIn
             ? 'Sign in to save'

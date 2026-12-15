@@ -435,7 +435,10 @@ export function PhonePager(): React.ReactElement {
           unreadLeft={stories.unreadCount}
           onRetry={loadMore}
           onHome={() => {
+            // Always a fresh Unread list: stories read on the way leave it,
+            // even when the filter was already Unread with no groups.
             changeFilters({ filter: 'unread', selected: [] });
+            stories.rebuild();
           }}
         />
       );

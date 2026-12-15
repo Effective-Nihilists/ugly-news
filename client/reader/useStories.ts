@@ -30,6 +30,8 @@ export interface UseStories {
   error: boolean;
   done: boolean;
   loadMore: () => void;
+  /** Starts a fresh list from the first page, even for the same filter. */
+  rebuild: () => void;
   markRead: (ids: string[]) => void;
   markUnread: (id: string) => void;
   toggleSave: (id: string) => void;
@@ -43,7 +45,9 @@ export function useStories(
   const api = useReaderApi();
   const userId = useUserId();
   const signedIn = userId !== null;
-  const key = `${filter}|${[...groupIds].sort().join(',')}`;
+  // `rebuild` bumps the generation, so the same filter can start a new list.
+  const [generation, setGeneration] = useState(0);
+  const key = `${filter}|${[...groupIds].sort().join(',')}#${generation}`;
 
   const [state, setState] = useState<StoriesState>(() => emptyStories(key));
   const [loading, setLoading] = useState(false);
@@ -109,6 +113,10 @@ export function useStories(
     load(fresh);
   }, [key, load]);
 
+  const rebuild = useCallback(() => {
+    setGeneration((g) => g + 1);
+  }, []);
+
   const loadMore = useCallback(() => {
     load(stateRef.current);
   }, [load]);
@@ -169,6 +177,7 @@ export function useStories(
     error,
     done: state.done,
     loadMore,
+    rebuild,
     markRead,
     markUnread,
     toggleSave,

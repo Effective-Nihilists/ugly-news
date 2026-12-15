@@ -26,6 +26,9 @@ import {
 } from 'ugly-app/playwright';
 import { SEED_GROUPS, SEED_STORIES } from './support/reader-fixture';
 
+// Controls are tapped, not clicked, as on a phone. (A synthetic mouse click on
+// a touch-emulated page costs Chromium one ~55 ms frame, which the long-task
+// check would charge to the page.)
 const PHONE = {
   viewport: { width: 390, height: 844 },
   hasTouch: true,
@@ -87,8 +90,22 @@ interface Phone {
   errors: string[];
 }
 
-async function openPhone(browser: Browser, signedIn = true): Promise<Phone> {
+/** An iPhone's notch and home indicator, as the safe-area variables report them. */
+const INSETS = { top: 47, bottom: 34 };
+
+async function openPhone(
+  browser: Browser,
+  { signedIn = true, insets = true } = {},
+): Promise<Phone> {
   const context = await browser.newContext(PHONE);
+  if (insets)
+    await context.addInitScript((i) => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style');
+        style.textContent = `:root{--safe-area-inset-top:${i.top}px !important;--safe-area-inset-bottom:${i.bottom}px !important}`;
+        document.head.appendChild(style);
+      });
+    }, INSETS);
   const page = await context.newPage();
   if (signedIn) await authenticateAs(page, account);
   const errors: string[] = [];
@@ -157,33 +174,35 @@ function onScreen(r: DOMRectLike): boolean {
 }
 
 /**
- * Fake an iPhone's notch and home indicator, then read the UX report.
+ * Measure one action with the UX inspector: mark, act, let it settle, read the
+ * window, and hold it to expectClean's rules (CLS <= 0.1, no long tasks, at
+ * most 2 dropped frames, no keyboard coverage, no seams, no overlaps, no
+ * control stuck under the notch or home indicator).
  *
- * expectClean() cannot be used as is: its safe-area scan flags every control
- * outside the safe rectangle, including the Pager's neighbour pages (mounted
- * one screen to the left and right) and story text below the fold that the
- * reader scrolls to. Those are not on screen. This applies the same rules to
- * what is on screen: no overlapping controls, no control stuck under the
- * notch or home indicator, no seams, little layout shift.
+ * Two of expectClean's scans have no notion of what is on screen, so their
+ * entries are filtered first: the safe-area scan flags the Pager's neighbour
+ * pages (mounted one screen left and right) and story text below the fold
+ * that the reader scrolls to; the overlap scan flags every control under an
+ * open popup. Only off-screen controls, and controls under the popup, are
+ * dropped.
  */
-async function expectCleanWithInsets(
+async function measure(
   page: Page,
-  popup?: Locator,
+  action: () => Promise<void>,
+  popup?: () => Locator,
 ): Promise<void> {
-  await page.addStyleTag({
-    content:
-      ':root{--safe-area-inset-top:47px !important;--safe-area-inset-bottom:34px !important}',
-  });
-  // Let page turns and the popup's slide-in (250 ms) finish first.
-  await page.waitForTimeout(500);
-  const report = await inspectRead(page, await inspectMark(page));
-  // The scan has no notion of what is covered: with a popup open, only the
-  // popup's own controls can overlap each other.
-  const inPopup = popup
+  const mark = await inspectMark(page);
+  await action();
+  // Let the page turn (400 ms) or the popup's slide-in (250 ms) finish.
+  await page.waitForTimeout(700);
+  const report = await inspectRead(page, mark);
+  const layer = popup?.();
+  // With a popup open, only the popup's own controls can overlap each other.
+  const inPopup = layer
     ? new Set([
         `div[role=dialog]`,
         ...(
-          await popup
+          await layer
             .locator('[data-id]')
             .evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))
         ).map((id) => `[data-id=${id}]`),
@@ -195,19 +214,27 @@ async function expectCleanWithInsets(
       onScreen(o.b.rect) &&
       (!inPopup || (inPopup.has(o.a.selector) && inPopup.has(o.b.selector))),
   );
-  // Reachable controls across the bottom inset scroll clear of it.
+  // On screen and in the notch, or pinned where scrolling cannot free it.
   const blocking = report.safeAreaViolations.filter(
-    (v) => onScreen(v.rect) && (v.reachable === false || v.rect.y < 47),
+    (v) => onScreen(v.rect) && (v.reachable === false || v.rect.y < INSETS.top),
+  );
+  const droppedFrames = report.animations.reduce(
+    (n, a) => n + a.droppedFrames,
+    0,
   );
   console.log(
     '[ux]',
     JSON.stringify({
       overlapsAll: report.overlaps.length,
-      overlapsOnScreen: overlaps.length,
+      overlapsKept: overlaps.length,
       safeAreaAll: report.safeAreaViolations.length,
-      safeAreaBlocking: blocking,
-      seams: report.safeAreaSeams,
+      safeAreaKept: blocking.length,
+      seams: report.safeAreaSeams.length,
       cls: Number(report.cls.total.toFixed(3)),
+      longTasks: report.longTasks.map((t) => Math.round(t.duration)),
+      animations: report.animations.length,
+      droppedFrames,
+      coveredInputs: report.keyboard.coveredInputs.length,
     }),
   );
   expect(
@@ -219,9 +246,17 @@ async function expectCleanWithInsets(
     'controls under the notch or home indicator',
   ).toEqual([]);
   expect(report.safeAreaSeams, 'seams under the insets').toEqual([]);
-  expect(report.keyboard.coveredInputs).toEqual([]);
-  expect(report.cls.total, 'layout shift').toBeLessThan(0.25);
+  expect(report.cls.total, 'layout shift').toBeLessThanOrEqual(0.1);
+  expect(report.longTasks, 'long tasks').toEqual([]);
+  expect(droppedFrames, 'dropped frames').toBeLessThanOrEqual(2);
+  expect(report.keyboard.coveredInputs, 'inputs under the keyboard').toEqual(
+    [],
+  );
+  expect(report.keyboard.focusedCovered, 'focused input covered').toBeNull();
 }
+
+const control = (page: Page, index: number, name: string) =>
+  page.locator(`[data-pager-page="${index}"] [data-id^="${name}-"]`);
 
 test.beforeEach(async ({ page }) => {
   seed();
@@ -236,17 +271,19 @@ test('swipes through three stories, closes, reopens and sees only unread stories
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
   await expectAt(page, 0);
-  await expectCleanWithInsets(page);
 
   // A swipe from the landing page opens the first story.
-  await swipeTo(page, 'left', 1);
+  await measure(page, () => swipeTo(page, 'left', 1));
   await expect(storyTitle(page, 1)).toHaveText(title('e2e_01'));
+  // The meta line: site, author, age.
+  await expect(page.locator('[data-pager-page="1"] article')).toContainText(
+    'NPR News Ana Ruiz, ',
+  );
   await swipeTo(page, 'left', 2);
   await expect(storyTitle(page, 2)).toHaveText(title('e2e_02'));
   await swipeTo(page, 'left', 3);
-  await swipeTo(page, 'left', 4);
+  await measure(page, () => swipeTo(page, 'left', 4));
   await expect(storyTitle(page, 4)).toHaveText(title('e2e_04'));
-  await expectCleanWithInsets(page);
 
   // Close right after the swipe, then come back.
   await reopen(phone);
@@ -267,9 +304,9 @@ test('swiping back marks nothing', async ({ browser }) => {
   await swipeTo(page, 'left', 2);
   await swipeTo(page, 'left', 3);
   // Back to the first story, then back again to the landing page.
-  await swipeTo(page, 'right', 2);
+  await measure(page, () => swipeTo(page, 'right', 2));
   await swipeTo(page, 'right', 1);
-  await swipeTo(page, 'right', 0);
+  await measure(page, () => swipeTo(page, 'right', 0));
   // Only the two stories moved forward past are read.
   await expect(count(page)).toHaveText('10');
   await reopen(phone);
@@ -291,17 +328,22 @@ test('menu popup changes the filter to the first match', async ({
   await swipeTo(page, 'left', 2);
   await swipeTo(page, 'left', 3);
 
-  await page.locator('[data-pager-page="3"] [data-id="open-menu"]').click();
   const menu = page.getByRole('dialog', { name: 'Menu' });
-  await expect(menu).toBeVisible();
+  await measure(
+    page,
+    async () => {
+      await control(page, 3, 'open-menu').tap();
+      await expect(menu).toBeVisible();
+    },
+    () => menu,
+  );
   await expect(menu.locator('[data-reader-count]')).toHaveText('10');
-  await expectCleanWithInsets(page, menu);
-  await menu.locator('[data-id="group-comics"]').click();
-  await expect(menu.locator('[data-id="group-comics"]')).toHaveAttribute(
+  await menu.locator('[data-id="menu-group-comics"]').tap();
+  await expect(menu.locator('[data-id="menu-group-comics"]')).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await menu.locator('[data-id="keep-reading"]').click();
+  await menu.locator('[data-id="keep-reading"]').tap();
   await expect(menu).toBeHidden();
 
   await expectAt(page, 1);
@@ -329,10 +371,9 @@ test('a story with a failed picture shows the text layout', async ({
   await expect(article.locator('h2')).toHaveText(title('e2e_02'));
   // Its feed text is shown, and the original is one tap away.
   await expect(article).toContainText('preparing it failed');
-  await expect(article.locator('[data-id="see-original"]')).toHaveAttribute(
-    'target',
-    '_blank',
-  );
+  await expect(
+    article.locator('[data-id="see-original-e2e_02"]'),
+  ).toHaveAttribute('target', '_blank');
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
@@ -340,18 +381,48 @@ test('a story with a failed picture shows the text layout', async ({
 test('signed-out visitors see built-in groups and a sign-in prompt', async ({
   browser,
 }) => {
-  const phone = await openPhone(browser, false);
+  const phone = await openPhone(browser, { signedIn: false });
   const { page } = phone;
   await page.goto('/');
   await expect(
     page.locator('[data-id="group-top-news"]').first(),
   ).toBeVisible();
-  await expect(page.locator('[data-id="sign-in"]').first()).toBeVisible();
+  await expect(page.locator('[data-id="sign-in"]')).toBeVisible();
   await expect(count(page)).not.toHaveText(/^\s*$/);
   await swipeTo(page, 'left', 1);
   await expect(
-    page.locator('[data-pager-page="1"] [data-id="sign-in"]'),
+    page.locator('[data-pager-page="1"] [data-id^="story-sign-in-"]'),
   ).toBeVisible();
+  expect(phone.errors).toEqual([]);
+  await phone.context.close();
+});
+
+test('"Back to the start" builds a fresh unread list', async ({ browser }) => {
+  const phone = await openPhone(browser);
+  const { page } = phone;
+  await page.goto('/');
+  await expect(count(page)).toHaveText('12');
+  // Read every story (Unread, all groups), then reach the end page.
+  for (let i = 1; i <= SEED_STORIES.length + 1; i++)
+    await swipeTo(page, 'left', i);
+  await expect(page.locator('[data-id="back-to-start"]')).toBeVisible();
+  await page.locator('[data-id="back-to-start"]').tap();
+  await expectAt(page, 0);
+  await expect(count(page)).toHaveText('0');
+  // The pager animates back from the end page; a swipe during that turn is
+  // ignored, as with any page turn. Wait for it to land.
+  await expect
+    .poll(() =>
+      page.locator('[data-pager-scroller]').evaluate((el) => el.scrollLeft),
+    )
+    .toBe(0);
+  await page.waitForTimeout(200);
+  // The new list has none of the stories just read.
+  await swipeTo(page, 'left', 1);
+  await expect(page.locator('[data-pager-page="1"]')).toContainText(
+    'All caught up',
+  );
+  await expect(page.locator('[data-pager-page="1"] article')).toHaveCount(0);
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
@@ -363,7 +434,8 @@ test('phone screenshots', async ({ browser }) => {
   test.skip(!dir, 'set READER_SHOTS to a directory to save screenshots');
   if (!dir) return;
   mkdirSync(dir, { recursive: true });
-  const phone = await openPhone(browser);
+  // No fake insets: the mockup has none.
+  const phone = await openPhone(browser, { insets: false });
   const { page } = phone;
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
@@ -386,7 +458,7 @@ test('phone screenshots', async ({ browser }) => {
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${dir}/phone-${index + 1}-${name}.png` });
   }
-  await page.locator(`[data-pager-page="${at}"] [data-id="open-menu"]`).click();
+  await control(page, at, 'open-menu').tap();
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${dir}/phone-9-menu.png` });
   await phone.context.close();

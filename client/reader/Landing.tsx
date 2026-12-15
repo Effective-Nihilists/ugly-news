@@ -100,7 +100,14 @@ function pill(on: boolean): React.CSSProperties {
 }
 
 /** Unread / Read / Saved, then the group chips. */
-export function Filters({ model }: { model: FilterModel }): React.ReactElement {
+export function Filters({
+  model,
+  idPrefix = '',
+}: {
+  model: FilterModel;
+  /** Keeps data-ids unique when the menu shows these over the landing page. */
+  idPrefix?: string;
+}): React.ReactElement {
   const any = model.selected.length > 0;
   return (
     <div>
@@ -122,7 +129,7 @@ export function Filters({ model }: { model: FilterModel }): React.ReactElement {
             <Pressable
               key={v.filter}
               as="button"
-              data-id={`view-${v.filter}`}
+              data-id={`${idPrefix}view-${v.filter}`}
               aria-pressed={on}
               onPress={() => {
                 if (locked) model.signIn();
@@ -146,7 +153,7 @@ export function Filters({ model }: { model: FilterModel }): React.ReactElement {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         <Pressable
           as="button"
-          data-id="group-all"
+          data-id={`${idPrefix}group-all`}
           aria-pressed={!any}
           onPress={model.clearGroups}
           style={{ ...chip(!any) }}
@@ -159,7 +166,7 @@ export function Filters({ model }: { model: FilterModel }): React.ReactElement {
             <Pressable
               key={g.id}
               as="button"
-              data-id={`group-${g.id}`}
+              data-id={`${idPrefix}group-${g.id}`}
               aria-pressed={on}
               onPress={() => {
                 model.toggleGroup(g.id);
@@ -222,18 +229,23 @@ export function QuietLink({
 /** Sign-in or group prompts under the filters. */
 export function FilterPrompts({
   model,
+  idPrefix = '',
 }: {
   model: FilterModel;
+  idPrefix?: string;
 }): React.ReactElement | null {
   if (!model.signedIn)
     return (
-      <QuietLink data-id="sign-in" onPress={model.signIn}>
+      <QuietLink data-id={`${idPrefix}sign-in`} onPress={model.signIn}>
         Sign in to keep read marks and save stories
       </QuietLink>
     );
   if (model.groups.length === 0)
     return (
-      <QuietLink data-id="choose-groups" onPress={model.openGroups}>
+      <QuietLink
+        data-id={`${idPrefix}choose-groups`}
+        onPress={model.openGroups}
+      >
         Choose groups to start reading
       </QuietLink>
     );
