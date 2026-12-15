@@ -1,7 +1,7 @@
 // The signed-in user's subscriptions for the groups and settings pages: loaded
 // once, changed at once on screen (the same rules as the server), then saved.
 // Signed out, every change asks to sign in instead.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { startUglyBotLogin } from 'ugly-app/client';
 import { catalog } from '../../shared/reader/catalog';
 import {
@@ -11,6 +11,7 @@ import {
   type PrefsOp,
 } from '../../shared/reader/subscriptions';
 import { useReaderApi, useUserId, type PrefsInfo } from './api';
+import { createPrefsQueue } from './prefsQueue';
 
 export type UserSite = PrefsInfo['userSites'][number];
 export type FailingSite = PrefsInfo['failing'][number];
@@ -37,8 +38,13 @@ export function usePrefs(): PrefsModel {
   const [info, setInfo] = useState<PrefsInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
-  // Saves in flight: only the last answer replaces what is on screen.
-  const pending = useRef(0);
+  // One save in flight at a time (Ruling 87); later changes wait, merged.
+  // Only the answer that leaves nothing in flight or waiting replaces what is
+  // on screen, so a quick second tap is never shown undone.
+  const queue = useMemo(
+    () => createPrefsQueue((ops: PrefsOp[]) => api.prefsSet(ops)),
+    [api],
+  );
 
   // A new user starts empty; a reload keeps what is on screen until it lands.
   useEffect(() => {
@@ -88,22 +94,19 @@ export function usePrefs(): PrefsModel {
             }
           : cur,
       );
-      pending.current += 1;
       try {
-        const r = await api.prefsSet(ops);
-        pending.current -= 1;
-        if (pending.current === 0)
+        const r = await queue.submit(ops);
+        if (!queue.busy())
           setInfo((cur) => (cur ? { ...cur, prefs: r.prefs } : cur));
         return true;
       } catch (err) {
-        pending.current -= 1;
         console.error('[reader] saving prefs failed', err);
         setError('That change was not saved. Try again.');
         reload();
         return false;
       }
     },
-    [api, signedIn, signIn, reload],
+    [queue, signedIn, signIn, reload],
   );
 
   return {
