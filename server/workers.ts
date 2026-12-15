@@ -17,6 +17,7 @@ import { setReaderPush, type ReaderDb } from './reader/db';
 import type { RequestHandlers } from 'ugly-app';
 import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
+import { adapterDeps, readerStories, readerStory } from './reader/stories';
 import { createReaderWorkers } from './reader/workers';
 import { d1Migrations } from './migrations-d1';
 
@@ -35,6 +36,10 @@ const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
   readerMark: (userId, { ops }) => readerMark(wdb(), userId, ops, Date.now()),
   readerSave: (userId, { storyId, saved }) =>
     readerSave(wdb(), userId, storyId, saved, Date.now()),
+  readerStories: (userId, input) =>
+    readerStories(adapterDeps(wdb()), userId, input),
+  readerStory: (userId, { storyId }) =>
+    readerStory(adapterDeps(wdb()), userId, storyId),
 };
 
 const app = createWorkersApp(

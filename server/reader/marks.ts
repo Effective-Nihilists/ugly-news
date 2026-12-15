@@ -118,7 +118,7 @@ export async function usersWithManyBatches(
   return [...counts].filter(([, n]) => n >= min).map(([u]) => u);
 }
 
-const savedId = (userId: string, storyId: string): string =>
+export const savedId = (userId: string, storyId: string): string =>
   `${userId}_${storyId}`;
 
 /** Save or unsave. Saving twice keeps one row; an unknown story is rejected. */

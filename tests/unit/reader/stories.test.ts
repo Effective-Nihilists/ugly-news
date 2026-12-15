@@ -1,0 +1,467 @@
+import { createRequire } from 'node:module';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createAdapter, createTypedDB, type SqliteExec } from 'ugly-app/server';
+import { dbDefaults } from 'ugly-app/shared';
+import { collections } from '../../../shared/collections';
+import type { ReaderStory } from '../../../shared/reader/types';
+import type { ReaderDb } from '../../../server/reader/db';
+import { readerMark, readerSave } from '../../../server/reader/marks';
+import {
+  readerStories,
+  readerStory,
+  type StoriesDeps,
+} from '../../../server/reader/stories';
+
+// The listing is raw SQL, so these tests run it against a real SQLite with the
+// framework's own table layout: the TypedDB below writes through the same
+// SqliteExec the listing reads from (node:sqlite, as ingest-local does).
+
+interface SyncDb {
+  prepare(sql: string): {
+    all(...params: unknown[]): unknown[];
+    run(...params: unknown[]): unknown;
+  };
+}
+const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
+  DatabaseSync: new (path: string) => SyncDb;
+};
+
+const NOW = Date.UTC(2026, 11, 14, 12);
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const USER = 'user-1';
+
+let deps: StoriesDeps;
+let db: ReaderDb;
+
+function words(n: number): string {
+  return `<p>${Array.from({ length: n }, (_, i) => `word${i}`).join(' ')}</p>`;
+}
+
+function story(
+  siteId: string,
+  n: number,
+  extra: Partial<ReaderStory> = {},
+): ReaderStory {
+  return {
+    _id: `${siteId}_${n}`,
+    siteId,
+    guidHash: `g${n}`,
+    urlHash: `${siteId}-u${n}`,
+    url: `https://${siteId}.example/${n}`,
+    title: `${siteId} story ${n}`,
+    author: null,
+    publishedAt: NOW - n * HOUR,
+    firstSeenAt: NOW - n * HOUR,
+    feedHtml: words(30),
+    feedFullText: false,
+    imageSrc: null,
+    imageKey: null,
+    imageW: null,
+    imageH: null,
+    imageState: 'none',
+    articleHtml: null,
+    articleState: 'todo',
+    prepareAt: null,
+    ...dbDefaults(),
+    ...extra,
+  };
+}
+
+async function put(...stories: ReaderStory[]): Promise<void> {
+  for (const s of stories) await db.setDoc(collections.readerStory, s);
+}
+
+async function subscribe(
+  groups: string[],
+  extra: { mySites?: string[]; siteOff?: string[] } = {},
+): Promise<void> {
+  await db.setDoc(collections.readerPrefs, {
+    _id: USER,
+    userId: USER,
+    groups,
+    siteOn: [],
+    siteOff: extra.siteOff ?? [],
+    mySites: extra.mySites ?? [],
+    onboarded: true,
+    ...dbDefaults(),
+  });
+}
+
+const ids = (r: { stories: { id: string }[] }): string[] =>
+  r.stories.map((s) => s.id);
+
+beforeEach(() => {
+  const file = new DatabaseSync(':memory:');
+  const sql: SqliteExec = {
+    all: <T>(q: string, params: readonly unknown[] = []) =>
+      Promise.resolve(file.prepare(q).all(...params) as T[]),
+    run: (q: string, params: readonly unknown[] = []) => {
+      file.prepare(q).run(...params);
+      return Promise.resolve();
+    },
+  };
+  createAdapter().sqlite = sql;
+  db = createTypedDB(collections);
+  deps = {
+    db,
+    sql,
+    imageUrl: (key) => `https://cdn.test/${key}`,
+    now: NOW,
+  };
+});
+
+describe('readerStories', () => {
+  it('a fresh database with no story table yet lists nothing', async () => {
+    await subscribe(['tech']);
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(r).toEqual({ stories: [], nextCursor: null, unreadCount: 0 });
+  });
+
+  it('lists newest first across the active sites only', async () => {
+    await subscribe(['tech', 'comics']);
+    await put(
+      story('the-verge', 3),
+      story('xkcd', 1),
+      story('bbc-world', 0), // world is not subscribed
+      story('techcrunch', 2),
+    );
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(r)).toEqual(['xkcd_1', 'techcrunch_2', 'the-verge_3']);
+    expect(r.unreadCount).toBe(3);
+    expect(r.nextCursor).toBeNull();
+    const xkcd = r.stories[0]!;
+    expect(xkcd.siteName).toBe('xkcd');
+    expect(xkcd.read).toBe(false);
+    expect(xkcd.saved).toBe(false);
+  });
+
+  it('a site turned off is left out even though its group is subscribed', async () => {
+    await subscribe(['tech'], { siteOff: ['techcrunch'] });
+    await put(story('the-verge', 1), story('techcrunch', 2));
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(r)).toEqual(['the-verge_1']);
+  });
+
+  it('filters to the chosen groups', async () => {
+    await subscribe(['tech', 'comics'], { mySites: ['u_abc'] });
+    await db.setDoc(collections.readerUserSite, {
+      _id: 'u_abc',
+      feedUrl: 'https://mine.example/feed',
+      siteUrl: 'https://mine.example',
+      name: 'My Blog',
+      ...dbDefaults(),
+    });
+    await put(
+      story('the-verge', 1),
+      story('xkcd', 2),
+      story('u_abc', 3),
+      story('bbc-world', 4),
+    );
+    const comics = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: ['comics'],
+    });
+    expect(ids(comics)).toEqual(['xkcd_2']);
+    const mine = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: ['my-sites'],
+    });
+    expect(ids(mine)).toEqual(['u_abc_3']);
+    expect(mine.stories[0]!.siteName).toBe('My Blog');
+    // A group the user does not follow narrows to nothing for a signed-in user.
+    const world = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: ['world'],
+    });
+    expect(ids(world)).toEqual([]);
+  });
+
+  it('unread excludes ids the merged marks say are read; read lists them', async () => {
+    await subscribe(['tech']);
+    await put(
+      story('the-verge', 1),
+      story('the-verge', 2),
+      story('the-verge', 3),
+    );
+    await readerMark(
+      db,
+      USER,
+      [
+        { s: 'the-verge_1', r: true, at: NOW - 10 },
+        { s: 'the-verge_2', r: true, at: NOW - 10 },
+      ],
+      NOW - 10,
+    );
+    // A later unread on another device wins for story 2.
+    await readerMark(
+      db,
+      USER,
+      [{ s: 'the-verge_2', r: false, at: NOW - 5 }],
+      NOW - 5,
+    );
+
+    const unread = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(unread)).toEqual(['the-verge_2', 'the-verge_3']);
+    expect(unread.unreadCount).toBe(2);
+
+    const read = await readerStories(deps, USER, {
+      filter: 'read',
+      groupIds: [],
+    });
+    expect(ids(read)).toEqual(['the-verge_1']);
+    expect(read.stories[0]!.read).toBe(true);
+    // The count is the same whatever the filter.
+    expect(read.unreadCount).toBe(2);
+  });
+
+  it('unread leaves out stories first seen over 30 days ago', async () => {
+    await subscribe(['tech']);
+    await put(
+      story('the-verge', 1),
+      story('the-verge', 2, {
+        publishedAt: NOW - 31 * DAY,
+        firstSeenAt: NOW - 31 * DAY,
+      }),
+    );
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(r)).toEqual(['the-verge_1']);
+    expect(r.unreadCount).toBe(1);
+  });
+
+  it('saved lists saved stories from any site, newest published first', async () => {
+    await subscribe(['tech']);
+    await put(story('the-verge', 1), story('bbc-world', 2), story('xkcd', 3));
+    await readerSave(db, USER, 'xkcd_3', true, NOW);
+    await readerSave(db, USER, 'bbc-world_2', true, NOW);
+    const r = await readerStories(deps, USER, {
+      filter: 'saved',
+      groupIds: [],
+    });
+    expect(ids(r)).toEqual(['bbc-world_2', 'xkcd_3']);
+    expect(r.stories.every((s) => s.saved)).toBe(true);
+    expect(r.unreadCount).toBe(1);
+  });
+
+  it('the same url from two feeds appears once', async () => {
+    await subscribe(['tech']);
+    await put(
+      story('the-verge', 1, { urlHash: 'same' }),
+      story('techcrunch', 2, { urlHash: 'same' }),
+      story('techcrunch', 3),
+    );
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    // The copy seen first is kept; the later one is hidden.
+    expect(ids(r)).toEqual(['techcrunch_2', 'techcrunch_3']);
+    expect(r.unreadCount).toBe(2);
+  });
+
+  it('a copy on a site the user does not follow does not hide theirs', async () => {
+    await subscribe(['tech']);
+    await put(
+      story('the-verge', 1, { urlHash: 'same' }),
+      story('bbc-world', 2, { urlHash: 'same' }),
+    );
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(r)).toEqual(['the-verge_1']);
+  });
+
+  it('pages with a stable cursor and no repeats', async () => {
+    await subscribe(['tech']);
+    const all: ReaderStory[] = [];
+    for (let i = 0; i < 25; i++)
+      // Pairs share a publish time so the id breaks the tie.
+      all.push(
+        story(i % 2 ? 'the-verge' : 'techcrunch', i, {
+          publishedAt: NOW - Math.floor(i / 2) * HOUR,
+        }),
+      );
+    await put(...all);
+    const seen: string[] = [];
+    let cursor: { publishedAt: number; id: string } | undefined;
+    for (let pages = 0; pages < 10; pages++) {
+      const r = await readerStories(deps, USER, {
+        filter: 'unread',
+        groupIds: [],
+        limit: 10,
+        ...(cursor ? { cursor } : {}),
+      });
+      seen.push(...ids(r));
+      if (!r.nextCursor) break;
+      cursor = r.nextCursor;
+      // A story that arrives mid-way is newer than the cursor and so is not repeated.
+      if (pages === 0)
+        await put(story('the-verge', 100, { publishedAt: NOW + HOUR }));
+    }
+    expect(seen).toHaveLength(25);
+    expect(new Set(seen).size).toBe(25);
+    const order = all
+      .slice()
+      .sort((a, b) => b.publishedAt - a.publishedAt || (a._id < b._id ? 1 : -1))
+      .map((s) => s._id);
+    expect(seen).toEqual(order);
+  });
+
+  it('signed out: needs groups, lists every site in them, counts all as unread', async () => {
+    await put(story('the-verge', 1), story('xkcd', 2), story('bbc-world', 3));
+    const none = await readerStories(deps, null, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(none)).toEqual([]);
+    const tech = await readerStories(deps, null, {
+      filter: 'unread',
+      groupIds: ['tech', 'world', 'my-sites'],
+    });
+    expect(ids(tech)).toEqual(['the-verge_1', 'bbc-world_3']);
+    expect(tech.unreadCount).toBe(2);
+    for (const filter of ['read', 'saved'] as const) {
+      const r = await readerStories(deps, null, { filter, groupIds: ['tech'] });
+      expect(ids(r)).toEqual([]);
+      expect(r.unreadCount).toBe(1);
+    }
+  });
+
+  it('builds the card: snippet, picture, layout and site name', async () => {
+    await subscribe(['tech', 'comics']);
+    const long = `<p>${'lorem ipsum '.repeat(60)}</p>`;
+    await put(
+      story('the-verge', 1, {
+        feedHtml: long,
+        imageSrc: 'https://img.example/a.jpg',
+        imageKey: 'reader/img/the-verge_1.webp',
+        imageW: 800,
+        imageH: 600,
+        imageState: 'ready',
+      }),
+      story('xkcd', 2, {
+        feedHtml: '<p>A comic</p>',
+        imageSrc: 'https://imgs.xkcd.com/x.png',
+        imageState: 'todo',
+      }),
+      story('techcrunch', 3, {
+        imageSrc: 'https://img.example/b.jpg',
+        imageState: 'failed',
+      }),
+    );
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    const [verge, xkcd, tc] = r.stories;
+    expect(verge!.snippet.length).toBeLessThanOrEqual(280);
+    expect(verge!.snippet.endsWith('…')).toBe(true);
+    expect(verge!.snippet).not.toMatch(/lor…$|ip…$/);
+    expect(verge!.image).toEqual({
+      src: 'https://cdn.test/reader/img/the-verge_1.webp',
+      w: 800,
+      h: 600,
+    });
+    expect(verge!.imageState).toBe('ready');
+    expect(verge!.layout).toBe('news');
+    expect(verge!.siteName).toBe('The Verge');
+
+    expect(xkcd!.image).toEqual({
+      src: 'https://imgs.xkcd.com/x.png',
+      w: null,
+      h: null,
+    });
+    expect(xkcd!.imageState).toBe('pending');
+    expect(xkcd!.layout).toBe('comic');
+    expect(xkcd!.snippet).toBe('A comic');
+
+    expect(tc!.image).toBeNull();
+    expect(tc!.imageState).toBe('failed');
+    expect(tc!.layout).toBe('news');
+  });
+
+  it('a story from an unknown site falls back to the host as its name', async () => {
+    await subscribe([], { mySites: ['u_gone'] });
+    await put(story('u_gone', 1, { url: 'https://www.gone.example/post' }));
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(r.stories[0]!.siteName).toBe('gone.example');
+  });
+});
+
+describe('readerStory', () => {
+  it('returns null for an unknown id', async () => {
+    expect(await readerStory(deps, USER, 'nope')).toBeNull();
+  });
+
+  it('signed-out callers never get article text', async () => {
+    await put(
+      story('the-verge', 1, {
+        articleHtml: '<p>the full article</p>',
+        articleState: 'full',
+      }),
+    );
+    const out = await readerStory(deps, null, 'the-verge_1');
+    expect(out!.source).toBe('feed');
+    expect(out!.html).not.toContain('the full article');
+    expect(out!.previewOnly).toBe(true);
+    expect(out!.read).toBe(false);
+    expect(out!.saved).toBe(false);
+
+    const signedIn = await readerStory(deps, USER, 'the-verge_1');
+    expect(signedIn!.source).toBe('article');
+    expect(signedIn!.html).toBe('<p>the full article</p>');
+    expect(signedIn!.previewOnly).toBe(false);
+  });
+
+  it('a story with feed text only and a failed article fetch says previewOnly', async () => {
+    await put(story('the-verge', 1, { articleState: 'preview' }));
+    const out = await readerStory(deps, USER, 'the-verge_1');
+    expect(out!.source).toBe('feed');
+    expect(out!.previewOnly).toBe(true);
+  });
+
+  it('a full feed post or an article still on its way is not a preview', async () => {
+    await put(
+      story('the-verge', 1, {
+        feedFullText: true,
+        feedHtml: words(200),
+        articleState: 'feed',
+      }),
+      story('the-verge', 2, { articleState: 'todo' }),
+      story('the-verge', 3, { articleState: 'pending' }),
+    );
+    for (const id of ['the-verge_1', 'the-verge_2', 'the-verge_3']) {
+      const out = await readerStory(deps, USER, id);
+      expect(out!.source).toBe('feed');
+      expect(out!.previewOnly).toBe(false);
+    }
+  });
+
+  it('carries the reader own read and saved state', async () => {
+    await put(story('the-verge', 1));
+    await readerMark(db, USER, [{ s: 'the-verge_1', r: true, at: NOW }], NOW);
+    await readerSave(db, USER, 'the-verge_1', true, NOW);
+    const out = await readerStory(deps, USER, 'the-verge_1');
+    expect(out!.read).toBe(true);
+    expect(out!.saved).toBe(true);
+  });
+});

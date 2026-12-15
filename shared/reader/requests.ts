@@ -1,4 +1,4 @@
-import { authReq, z } from 'ugly-app/shared';
+import { authReq, req, z } from 'ugly-app/shared';
 import { MarkOpSchema } from './schemas';
 
 export const PrefsDataSchema = z.object({
@@ -36,6 +36,39 @@ const PreviewItemSchema = z.object({
   title: z.string(),
   url: z.string().nullable(),
   publishedAt: z.number().nullable(),
+});
+
+const StoryCardSchema = z.object({
+  id: z.string(),
+  siteId: z.string(),
+  siteName: z.string(),
+  title: z.string(),
+  url: z.string(),
+  author: z.string().nullable(),
+  publishedAt: z.number(),
+  snippet: z.string(),
+  image: z
+    .object({
+      src: z.string(),
+      w: z.number().nullable(),
+      h: z.number().nullable(),
+    })
+    .nullable(),
+  imageState: z.enum(['none', 'pending', 'ready', 'failed']),
+  layout: z.enum(['comic', 'visual', 'news']),
+  read: z.boolean(),
+  saved: z.boolean(),
+});
+
+const StoryFullSchema = StoryCardSchema.extend({
+  html: z.string(),
+  source: z.enum(['feed', 'article']),
+  previewOnly: z.boolean(),
+});
+
+const StoryCursorSchema = z.object({
+  publishedAt: z.number(),
+  id: z.string().min(1).max(400),
 });
 
 export const readerRequests = {
@@ -80,5 +113,28 @@ export const readerRequests = {
     }),
     output: z.object({ saved: z.boolean() }),
     rateLimit: { max: 60, window: 60 },
+  }),
+
+  /** The list. Public so signed-out visitors can browse chosen groups. */
+  readerStories: req({
+    input: z.object({
+      filter: z.enum(['unread', 'read', 'saved']),
+      groupIds: z.array(z.string().min(1).max(200)).max(200),
+      cursor: StoryCursorSchema.optional(),
+      limit: z.number().int().min(1).max(60).optional(),
+    }),
+    output: z.object({
+      stories: z.array(StoryCardSchema),
+      nextCursor: StoryCursorSchema.nullable(),
+      unreadCount: z.number(),
+    }),
+    rateLimit: { max: 120, window: 60 },
+  }),
+
+  /** One story for the reader view; article text only for signed-in users. */
+  readerStory: req({
+    input: z.object({ storyId: z.string().min(1).max(400) }),
+    output: StoryFullSchema.nullable(),
+    rateLimit: { max: 120, window: 60 },
   }),
 };

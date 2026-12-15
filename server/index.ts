@@ -19,6 +19,7 @@ import { resolveUserEmail } from './reader/userEmail';
 import { readerDb, readerPush, setReaderDb, setReaderPush } from './reader/db';
 import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
+import { adapterDeps, readerStories, readerStory } from './reader/stories';
 import { createReaderWorkers } from './reader/workers';
 import { cronTasks } from '../shared/cron';
 import { experiments } from '../shared/experiments';
@@ -39,6 +40,10 @@ const app = createApp(
       readerSave(readerDb(), userId, storyId, saved, Date.now()),
     readerSiteAdd: (userId, { address }) =>
       readerSiteAdd(readerDb(), userId, address),
+    readerStories: (userId, input) =>
+      readerStories(adapterDeps(readerDb()), userId, input),
+    readerStory: (userId, { storyId }) =>
+      readerStory(adapterDeps(readerDb()), userId, storyId),
 
     createTodo: async (userId, { text }) => {
       const _id = crypto.randomUUID();

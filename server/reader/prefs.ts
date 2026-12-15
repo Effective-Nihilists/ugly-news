@@ -49,7 +49,7 @@ function prefsData(p: Prefs): Prefs {
   };
 }
 
-async function loadPrefs(
+export async function loadPrefs(
   db: ReaderDb,
   userId: string,
 ): Promise<ReaderPrefs | null> {
