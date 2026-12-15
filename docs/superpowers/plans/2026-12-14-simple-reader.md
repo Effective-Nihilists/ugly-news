@@ -646,6 +646,33 @@ Task 1 steps 5 and 6. Existing props keep working.
 
 ---
 
+### Task 12b: Pictures filed by story date
+
+Owner's suggestion (2026-12-14): key pictures by the story's date so the daily clean-up removes
+whole day folders, including pictures written after their story row was deleted.
+
+**Files:**
+- ugly-app (same release as Task 12): `StorageAdapter.list?(bucket, prefix, cursor?)`
+  returning `{ keys: string[]; cursor: string | null }` on Node (local files) and Workers (R2
+  `list({ prefix, cursor })`), with tests.
+- ugly-news: `server/reader/pictureBucket.ts` (`pictureKey(storyId, publishedAt)` =
+  `reader/img/YYYY-MM-DD/${storyId}.webp`, UTC date of `publishedAt`), `server/reader/prepare.ts`
+  (use it), `server/reader/retention.ts`, `tests/unit/reader/{prepare,retention}.test.ts`.
+
+**Interfaces:**
+- Retention: story rows are deleted without touching pictures. A second phase lists the day
+  folders under `reader/img/` older than 31 days (one day of slack), deletes every key in them
+  except pictures of saved stories (one `readerSaved` lookup per folder), within the same
+  deadline and batch budget. Old undated keys `reader/img/<id>.webp` are swept the same way.
+- Saved stories keep their pictures in their day folder.
+
+- [ ] Tests: dated key from publishedAt; a folder 32 days old is emptied except a saved story's
+  picture; a 29-day folder is untouched; a picture whose row is already gone is still removed;
+  the deadline still returns done:false.
+- [ ] Implement, release ugly-app with Task 12, bump, full test, typecheck, lint, commit.
+
+---
+
 ### Task 13: Client foundation (theme, data, marking)
 
 **Files:**

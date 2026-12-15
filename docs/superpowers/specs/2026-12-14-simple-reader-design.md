@@ -221,6 +221,9 @@ No AI, embeddings or clustering. Everything here is fetching, cleaning and stori
    For stories whose feed has no full text, it also fetches and cleans the article for
    the next story or two.
 5. **Daily clean-up.** Delete stories and their pictures after 30 days, except saved ones.
+   Pictures are filed by the story's date (`reader/img/YYYY-MM-DD/`), so the clean-up
+   removes whole day folders past 30 days, skipping saved stories' pictures, and nothing
+   written late is left behind (owner's suggestion, 2026-12-14).
 
 **Pictures use the Cloudflare Images binding** (owner's decision, 2026-12-14, replacing
 the earlier "convert in our own Worker" choice). The binding resizes and converts to WebP
