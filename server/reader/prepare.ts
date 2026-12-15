@@ -19,7 +19,7 @@ import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { imageSize } from './imageSize';
 import { describeError, type Fetcher } from './ingest';
-import { READER_PICTURE_BUCKET, READER_PICTURE_PREFIX } from './pictureBucket';
+import { pictureKey, READER_PICTURE_BUCKET } from './pictureBucket';
 import { enqueueTask } from './queue';
 import { adapterDeps, cardImage, cardImageState } from './stories';
 
@@ -33,11 +33,6 @@ export const PICTURE_MAX_WIDTH = 1200;
 export const PICTURE_QUALITY = 80;
 /** Comics stay legible at full width. */
 export const COMIC_QUALITY = 90;
-
-/** R2 key of a story's prepared picture. */
-export function pictureKey(storyId: string): string {
-  return `${READER_PICTURE_PREFIX}${storyId}.webp`;
-}
 
 // ─── Endpoint ────────────────────────────────────────────────────────────────
 
@@ -156,10 +151,11 @@ const FAILED: PictureFields = {
 
 async function store(
   storyId: string,
+  publishedAt: number,
   webp: { bytes: Uint8Array; width: number; height: number },
   deps: PrepareStoryDeps,
 ): Promise<PictureFields> {
-  const key = pictureKey(storyId);
+  const key = pictureKey(storyId, publishedAt);
   await deps.storage.put(READER_PICTURE_BUCKET, key, webp.bytes, 'image/webp');
   return {
     imageState: 'ready',
@@ -204,25 +200,29 @@ async function preparePicture(
     const quality = comic ? COMIC_QUALITY : PICTURE_QUALITY;
 
     if (deps.images) {
+      let webp: Awaited<ReturnType<ImagesAdapter['toWebp']>> | null = null;
       try {
-        const webp = await deps.images.toWebp(bytes, {
+        webp = await deps.images.toWebp(bytes, {
           maxWidth: PICTURE_MAX_WIDTH,
           quality,
         });
-        return await store(storyId, webp, deps);
       } catch (e) {
         // Logged once per job; the fallback codec takes over (9 MP limit).
         console.warn(
           `[reader/prepare] ${storyId}: Images binding failed, using the codec: ${describeError(e)}`,
         );
       }
+      // Outside the try: an R2 failure is not a binding failure, and must not
+      // trigger a second conversion.
+      if (webp) return await store(storyId, s.publishedAt, webp, deps);
     }
 
     const result = await convertPicture(await deps.codec(), bytes, {
       maxWidth: PICTURE_MAX_WIDTH,
       quality,
     });
-    if (result.kind === 'webp') return await store(storyId, result, deps);
+    if (result.kind === 'webp')
+      return await store(storyId, s.publishedAt, result, deps);
     if (result.kind === 'original') {
       // A still GIF without the binding: shown from the publisher.
       return {

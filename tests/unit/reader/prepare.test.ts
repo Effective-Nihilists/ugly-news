@@ -324,13 +324,13 @@ describe('prepareStory: pictures', () => {
     await prepareStory(db, 'the-verge_1', t.deps);
     expect(t.put).toHaveBeenCalledWith(
       'public',
-      'reader/img/the-verge_1.webp',
+      'reader/img/2026-12-14/the-verge_1.webp',
       new Uint8Array([9, 9, 9]),
       'image/webp',
     );
     const s = await get('the-verge_1');
     expect(s.imageState).toBe('ready');
-    expect(s.imageKey).toBe('reader/img/the-verge_1.webp');
+    expect(s.imageKey).toBe('reader/img/2026-12-14/the-verge_1.webp');
     expect(s.imageW).toBe(40);
     expect(s.imageH).toBe(30);
     expect(t.fetcher.mock.calls[0]?.[1].maxBytes).toBe(15 * 1024 * 1024);
@@ -352,14 +352,14 @@ describe('prepareStory: pictures', () => {
     ]);
     expect(t.put).toHaveBeenCalledWith(
       'public',
-      'reader/img/the-verge_1.webp',
+      'reader/img/2026-12-14/the-verge_1.webp',
       new Uint8Array([7]),
       'image/webp',
     );
     const s = await get('the-verge_1');
     expect(s).toMatchObject({
       imageState: 'ready',
-      imageKey: 'reader/img/the-verge_1.webp',
+      imageKey: 'reader/img/2026-12-14/the-verge_1.webp',
       imageW: 1200,
       imageH: 900,
     });
@@ -378,7 +378,36 @@ describe('prepareStory: pictures', () => {
     expect(String(warn.mock.calls[0]?.[0])).toContain('9422');
     expect(await get('the-verge_1')).toMatchObject({
       imageState: 'ready',
-      imageKey: 'reader/img/the-verge_1.webp',
+      imageKey: 'reader/img/2026-12-14/the-verge_1.webp',
+    });
+  });
+
+  it("files the picture under the story's UTC publish date", async () => {
+    await put(
+      story('the-verge', 1, {
+        ...pictureOnly,
+        publishedAt: Date.UTC(2026, 10, 3, 23, 59),
+      }),
+    );
+    const t = storyDeps(response(fixture('small.jpg')));
+    await prepareStory(db, 'the-verge_1', t.deps);
+    expect(t.put.mock.calls[0]?.[1]).toBe(
+      'reader/img/2026-11-03/the-verge_1.webp',
+    );
+  });
+
+  it('an R2 put failure marks the picture failed without calling the codec', async () => {
+    await put(story('the-verge', 1, pictureOnly));
+    const images = fakeImages();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const t = storyDeps(response(fixture('small.jpg')), images);
+    t.put.mockRejectedValue(new Error('r2 down'));
+    await prepareStory(db, 'the-verge_1', t.deps);
+    expect(images.toWebp).toHaveBeenCalledTimes(1);
+    expect(t.codec.factory).not.toHaveBeenCalled();
+    expect(await get('the-verge_1')).toMatchObject({
+      imageState: 'failed',
+      imageKey: null,
     });
   });
 

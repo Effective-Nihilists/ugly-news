@@ -30,13 +30,46 @@ let failNext: Error[];
 let deletes: { bucket: string; key: string }[];
 let failKeys: Set<string>;
 
+let files: Set<string>;
+let listed: string[];
+let pageSize = 1000;
+let hasList = true;
+
 const storage = {
   delete: (bucket: string, key: string): Promise<void> => {
     if (failKeys.has(key)) return Promise.reject(new Error('r2 down'));
     deletes.push({ bucket, key });
+    files.delete(key);
     return Promise.resolve();
   },
+  list: (
+    _bucket: string,
+    prefix: string,
+    cursor?: string,
+  ): Promise<{ keys: string[]; cursor: string | null }> => {
+    listed.push(prefix);
+    const all = [...files].filter((k) => k.startsWith(prefix)).sort();
+    const rest = cursor === undefined ? all : all.filter((k) => k > cursor);
+    const keys = rest.slice(0, pageSize);
+    return Promise.resolve({
+      keys,
+      cursor: rest.length > pageSize ? (keys.at(-1) ?? null) : null,
+    });
+  },
 };
+
+const dayKey = (daysAgo: number, id: string) =>
+  `reader/img/${new Date(NOW - daysAgo * DAY).toISOString().slice(0, 10)}/${id}.webp`;
+
+function save(storyId: string) {
+  return db.setDoc(collections.readerSaved, {
+    _id: `u1_${storyId}`,
+    userId: 'u1',
+    storyId,
+    savedAt: NOW,
+    ...dbDefaults(),
+  });
+}
 
 function story(
   id: string,
@@ -83,14 +116,31 @@ function batch(userId: string, id: string, ops: MarkOp[]) {
   });
 }
 
-const run = (o: { batchSize?: number; maxBatches?: number } = {}) =>
-  pruneReader({ exec, db, storage, now: NOW, ...o });
+const run = (
+  o: {
+    batchSize?: number;
+    maxBatches?: number;
+    deadlineMs?: number;
+    clock?: () => number;
+  } = {},
+) =>
+  pruneReader({
+    exec,
+    db,
+    storage: hasList ? storage : { delete: storage.delete },
+    now: NOW,
+    ...o,
+  });
 
 beforeEach(() => {
   const file = new DatabaseSync(':memory:');
   failNext = [];
   deletes = [];
   failKeys = new Set();
+  files = new Set();
+  listed = [];
+  pageSize = 1000;
+  hasList = true;
   exec = {
     all: <T>(q: string, params: readonly unknown[] = []) => {
       const e = failNext.shift();
@@ -107,16 +157,15 @@ beforeEach(() => {
 });
 
 describe('pruneReader', () => {
-  it('deletes stories and pictures older than 30 days', async () => {
-    await story('old1', OLD, 'reader/img/old1.webp');
+  it('deletes old story rows without touching their pictures', async () => {
+    await story('old1', OLD, dayKey(0, 'old1'));
     await story('old2', OLD);
-    await story('new1', FRESH, 'reader/img/new1.webp');
+    await story('new1', FRESH, dayKey(2, 'new1'));
+    files.add(dayKey(0, 'old1'));
     const r = await run();
     expect(r).toEqual({ done: true });
     expect(await storyIds()).toEqual(['new1']);
-    expect(deletes).toEqual([
-      { bucket: READER_PICTURE_BUCKET, key: 'reader/img/old1.webp' },
-    ]);
+    expect(deletes).toEqual([]);
   });
 
   it('deletes the row but not a picture key outside the reader prefix', async () => {
@@ -138,30 +187,82 @@ describe('pruneReader', () => {
   });
 
   it('keeps saved stories and their pictures', async () => {
-    await story('kept', OLD, 'reader/img/kept.webp');
-    await story('gone', OLD, 'reader/img/gone.webp');
-    await db.setDoc(collections.readerSaved, {
-      _id: 'u1_kept',
-      userId: 'u1',
-      storyId: 'kept',
-      savedAt: NOW,
-      ...dbDefaults(),
-    });
+    await story('kept', OLD, dayKey(40, 'kept'));
+    await story('gone', OLD, dayKey(40, 'gone'));
+    await save('kept');
+    files.add(dayKey(40, 'kept')).add(dayKey(40, 'gone'));
     await run();
     expect(await storyIds()).toEqual(['kept']);
-    expect(deletes.map((d) => d.key)).toEqual(['reader/img/gone.webp']);
+    expect(deletes.map((d) => d.key)).toEqual([dayKey(40, 'gone')]);
   });
 
-  it('keeps the row when its picture cannot be deleted, and retries next run', async () => {
-    await story('a', OLD, 'reader/img/a.webp');
-    await story('b', OLD, 'reader/img/b.webp');
-    failKeys.add('reader/img/a.webp');
-    expect(await run({ batchSize: 1 })).toEqual({ done: true });
-    expect(await storyIds()).toEqual(['a']);
-    failKeys.clear();
+  it('empties a 32-day folder except a saved story, and leaves a 29-day folder', async () => {
+    await save('kept');
+    for (const k of [
+      dayKey(32, 'kept'),
+      dayKey(32, 'a'),
+      dayKey(32, 'b'),
+      dayKey(29, 'c'),
+      dayKey(31, 'd'),
+    ])
+      files.add(k);
+    expect(await run()).toEqual({ done: true });
+    expect([...files].sort()).toEqual(
+      [dayKey(32, 'kept'), dayKey(29, 'c'), dayKey(31, 'd')].sort(),
+    );
+    expect(deletes.every((d) => d.bucket === READER_PICTURE_BUCKET)).toBe(true);
+  });
+
+  it('removes a picture whose story row is already gone, across pages', async () => {
+    pageSize = 2;
+    for (let i = 0; i < 5; i++) files.add(dayKey(45, `ghost${i}`));
+    expect(await run()).toEqual({ done: true });
+    expect(files.size).toBe(0);
+  });
+
+  it('sweeps old undated keys only when the row is gone or old', async () => {
+    await story('xkcd_old', OLD);
+    await story('xkcd_new', FRESH);
+    await save('xkcd_savedold');
+    for (const id of ['xkcd_old', 'xkcd_new', 'xkcd_gone', 'xkcd_savedold'])
+      files.add(`reader/img/${id}.webp`);
+    expect(await run()).toEqual({ done: true });
+    expect([...files].sort()).toEqual([
+      'reader/img/xkcd_new.webp',
+      'reader/img/xkcd_savedold.webp',
+    ]);
+  });
+
+  it('only lists and deletes under the reader prefix', async () => {
+    files.add('avatars/x.webp').add(dayKey(60, 'a'));
     await run();
-    expect(await storyIds()).toEqual([]);
-    expect(deletes.map((d) => d.key)).toContain('reader/img/a.webp');
+    expect(files.has('avatars/x.webp')).toBe(true);
+    expect(listed.every((p) => p.startsWith('reader/img/'))).toBe(true);
+  });
+
+  it('keeps going when one picture cannot be deleted', async () => {
+    files.add(dayKey(40, 'a')).add(dayKey(40, 'b'));
+    failKeys.add(dayKey(40, 'a'));
+    expect(await run()).toEqual({ done: true });
+    expect([...files]).toEqual([dayKey(40, 'a')]);
+  });
+
+  it('skips the picture phase when storage cannot list', async () => {
+    hasList = false;
+    files.add(dayKey(40, 'a'));
+    expect(await run()).toEqual({ done: true });
+    expect(files.size).toBe(1);
+  });
+
+  it('reports done: false when the deadline cuts the picture phase short', async () => {
+    pageSize = 1;
+    for (let i = 0; i < 6; i++) files.add(dayKey(45, `g${i}`));
+    let t = 0;
+    const r = await run({ deadlineMs: 3, clock: () => t++ });
+    expect(r).toEqual({ done: false });
+    expect(files.size).toBeGreaterThan(0);
+    expect(await run()).toEqual({ done: true });
+    expect(files.size).toBe(0);
   });
 
   it('stops after maxBatches and reports done: false', async () => {

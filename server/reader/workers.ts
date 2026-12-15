@@ -165,6 +165,7 @@ async function dailyStep(
           throw new Error('storage has no delete(); pictures kept');
         await adapter.storage.delete(bucket, key);
       },
+      list: adapter.storage.list?.bind(adapter.storage),
     },
   });
   if (done) return;
