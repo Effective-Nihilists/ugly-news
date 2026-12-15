@@ -4,7 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { Pressable } from 'ugly-app/client';
 import type { Spread } from '../../shared/reader/layout';
 import type { StoryCard } from '../../shared/reader/types';
-import { BigCount, FilterPrompts, Filters, type FilterModel } from './Landing';
+import {
+  BigCount,
+  FilterPrompts,
+  Filters,
+  QuietLink,
+  type FilterModel,
+} from './Landing';
 import { spreadCells, type CellKind } from './spreadCells';
 import { ageText, pictureMode } from './StoryCardView';
 import { color } from './theme';
@@ -73,6 +79,19 @@ export function DesktopLanding({
         >
           Scroll to start reading
         </Pressable>
+        {model.signedIn && (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <QuietLink data-id="landing-open-groups" onPress={model.openGroups}>
+              Choose groups and sites
+            </QuietLink>
+            <QuietLink
+              data-id="landing-open-settings"
+              onPress={model.openSettings}
+            >
+              Settings
+            </QuietLink>
+          </div>
+        )}
       </div>
     </div>
   );

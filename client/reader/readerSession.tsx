@@ -233,51 +233,6 @@ export function EndPage({
   );
 }
 
-function GroupsComingPopup({
-  onClose,
-}: {
-  onClose: () => void;
-}): React.ReactElement {
-  return (
-    <div
-      role="dialog"
-      aria-label="Groups"
-      style={{
-        width: 'min(360px, calc(100vw - 32px))',
-        boxSizing: 'border-box',
-        background: color('bg'),
-        color: color('ink'),
-        fontFamily: 'var(--reader-sans)',
-        borderRadius: 26,
-        padding: 20,
-        display: 'grid',
-        gap: 14,
-      }}
-    >
-      <p style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-        Choosing groups and sites is coming next.
-      </p>
-      <Pressable
-        as="button"
-        data-id="close-groups"
-        onPress={onClose}
-        style={{
-          minHeight: 48,
-          borderRadius: 24,
-          border: 0,
-          background: color('on'),
-          color: color('onInk'),
-          font: 'inherit',
-          fontWeight: 800,
-          textAlign: 'center',
-        }}
-      >
-        Close
-      </Pressable>
-    </div>
-  );
-}
-
 export interface ReaderSession {
   signedIn: boolean;
   filter: StoryFilter;
@@ -336,16 +291,14 @@ export function useReaderSession({
     startUglyBotLogin();
   }, []);
 
+  // The groups and settings pages: close the menu first, if it is open.
   const openGroups = useCallback(() => {
-    let handle: PopupHandle | null = null;
-    handle = router.openPopup(
-      <GroupsComingPopup
-        onClose={() => {
-          handle?.hide();
-        }}
-      />,
-      { mode: 'transient' },
-    );
+    menuOpen.current?.hide();
+    router.push('groups', {});
+  }, [router]);
+  const openSettings = useCallback(() => {
+    menuOpen.current?.hide();
+    router.push('settings', {});
   }, [router]);
 
   const model: FilterModel = useMemo(
@@ -372,6 +325,7 @@ export function useReaderSession({
       },
       signIn,
       openGroups,
+      openSettings,
     }),
     [
       signedIn,
@@ -384,6 +338,7 @@ export function useReaderSession({
       changeFilters,
       signIn,
       openGroups,
+      openSettings,
     ],
   );
 

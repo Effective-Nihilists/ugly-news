@@ -1,0 +1,511 @@
+// Groups and sites: every group with its sites, follow or unfollow a group,
+// turn any site on or off, and add a site by its address. On first sign-in it
+// opens with nothing chosen and a "Start reading" button. Browsable signed out;
+// every change asks to sign in then.
+import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { Button, PageLayout, Pressable, ScrollView } from 'ugly-app/client';
+import { catalog, type CatalogGroup } from '../../shared/reader/catalog';
+import { activeSiteIds, type PrefsOp } from '../../shared/reader/subscriptions';
+import { AddSite } from '../reader/AddSite';
+import { color, installTheme } from '../reader/theme';
+import { usePrefs, type UserSite } from '../reader/usePrefs';
+import { useRouter } from '../router';
+
+const SIDE = 'clamp(16px, 4vw, 48px)';
+const ALL_SITES = catalog.sites.length;
+
+interface SiteChip {
+  id: string;
+  name: string;
+}
+
+/** How a site reads: on (highlighted), turned off in a followed group, or plain. */
+type SiteLook = 'on' | 'off' | 'plain';
+
+function SiteToggle({
+  dataId,
+  site,
+  look,
+  onToggle,
+}: {
+  dataId: string;
+  site: SiteChip;
+  look: SiteLook;
+  onToggle: (siteId: string, on: boolean) => void;
+}): React.ReactElement {
+  return (
+    <Pressable
+      as="button"
+      data-id={dataId}
+      aria-pressed={look === 'on'}
+      onPress={() => {
+        onToggle(site.id, look !== 'on');
+      }}
+      style={{
+        minHeight: 32,
+        padding: 0,
+        border: 0,
+        background: 'none',
+        font: 'inherit',
+        fontSize: 15,
+        textAlign: 'start',
+        color:
+          look === 'on'
+            ? color('onInk')
+            : look === 'off'
+              ? color('muted')
+              : color('text'),
+        textDecoration: look === 'off' ? 'line-through' : 'none',
+      }}
+    >
+      <span
+        style={{
+          background: look === 'on' ? color('on') : 'transparent',
+          padding: '1px 4px',
+          margin: '0 -4px',
+          borderRadius: 4,
+        }}
+      >
+        {site.name}
+      </span>
+    </Pressable>
+  );
+}
+
+const GroupBlock = memo(function GroupBlock({
+  id,
+  name,
+  sites,
+  followed,
+  activeKey,
+  onFollow,
+  onSite,
+}: {
+  id: string;
+  name: string;
+  sites: SiteChip[];
+  /** Null for My sites, which has no follow button. */
+  followed: boolean | null;
+  /** The ids of this group's active sites, joined: keeps the memo cheap. */
+  activeKey: string;
+  onFollow: (groupId: string, follow: boolean) => void;
+  onSite: (siteId: string, on: boolean) => void;
+}): React.ReactElement {
+  const active = new Set(activeKey.split('|'));
+  return (
+    <div
+      data-group={id}
+      style={{
+        breakInside: 'avoid',
+        borderTop: `2px solid ${color('text')}`,
+        padding: '10px 0 24px',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          marginBottom: 4,
+          minHeight: 44,
+        }}
+      >
+        <h3
+          style={{ margin: 0, fontSize: 19, fontWeight: 700, lineHeight: 1.2 }}
+        >
+          {name}{' '}
+          <span style={{ fontWeight: 400, color: color('muted') }}>
+            {sites.length}
+          </span>
+        </h3>
+        {followed !== null && (
+          <Pressable
+            as="button"
+            data-id={`follow-${id}`}
+            aria-pressed={followed}
+            aria-label={`${followed ? 'Unfollow' : 'Follow'} ${name}`}
+            onPress={() => {
+              onFollow(id, !followed);
+            }}
+            style={{
+              flex: 'none',
+              minWidth: 92,
+              minHeight: 44,
+              borderRadius: 10,
+              border: 0,
+              font: 'inherit',
+              fontSize: 14,
+              fontWeight: 700,
+              textAlign: 'center',
+              background: followed ? color('bg') : 'transparent',
+              color: followed ? color('ink') : color('text'),
+              boxShadow: `inset 0 0 0 2px ${followed ? color('bg') : color('text')}`,
+            }}
+          >
+            {followed ? 'Following' : 'Follow'}
+          </Pressable>
+        )}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 14px' }}>
+        {sites.map((s) => {
+          const on = active.has(s.id);
+          const look: SiteLook = on ? 'on' : followed ? 'off' : 'plain';
+          return (
+            <SiteToggle
+              key={s.id}
+              dataId={`site-${id}-${s.id}`}
+              site={s}
+              look={look}
+              onToggle={onSite}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+});
+
+const GROUP_SITES = new Map<string, SiteChip[]>(
+  catalog.groups.map((g: CatalogGroup) => [
+    g.id,
+    g.siteIds.map((id) => ({ id, name: catalog.siteById.get(id)?.name ?? id })),
+  ]),
+);
+
+/** The big yellow button that ends the first sign-in. */
+function StartReading({
+  'data-id': dataId,
+  onPress,
+}: {
+  'data-id': string;
+  'onPress': () => void;
+}): React.ReactElement {
+  return (
+    <Button
+      data-id={dataId}
+      onClick={onPress}
+      style={{
+        minHeight: 58,
+        padding: '0 34px',
+        borderRadius: 29,
+        background: color('on'),
+        color: color('onInk'),
+        fontFamily: 'inherit',
+        fontSize: 18,
+        fontWeight: 800,
+      }}
+    >
+      Start reading
+    </Button>
+  );
+}
+
+function BackHome({
+  'data-id': dataId,
+  onPress,
+}: {
+  'data-id': string;
+  'onPress': () => void;
+}): React.ReactElement {
+  return (
+    <Pressable
+      as="button"
+      data-id={dataId}
+      onPress={onPress}
+      style={{
+        minHeight: 44,
+        padding: 0,
+        border: 0,
+        background: 'none',
+        color: 'inherit',
+        font: 'inherit',
+        fontSize: 16,
+        fontWeight: 700,
+        textDecoration: 'underline',
+        textUnderlineOffset: 3,
+      }}
+    >
+      Back to reading
+    </Pressable>
+  );
+}
+
+export default function GroupsPage(): React.ReactElement {
+  useEffect(() => {
+    installTheme();
+  }, []);
+  const router = useRouter();
+  const m = usePrefs();
+  const { prefs, change } = m;
+
+  const active = useMemo(
+    () => activeSiteIds(prefs, catalog.groupById),
+    [prefs],
+  );
+  const following = useMemo(
+    () => new Set(prefs.groups.filter((g) => catalog.groupById.has(g))),
+    [prefs.groups],
+  );
+  const builtInOn = useMemo(
+    () => [...active].filter((id) => catalog.siteById.has(id)).length,
+    [active],
+  );
+
+  // Stable handlers, so a toggle re-renders only the groups it touches.
+  const changeRef = useRef(change);
+  changeRef.current = change;
+  const onFollow = useCallback((groupId: string, follow: boolean) => {
+    const op: PrefsOp = {
+      op: follow ? 'subscribe' : 'unsubscribe',
+      groupId,
+    };
+    void changeRef.current([op]);
+  }, []);
+  const onSite = useCallback((siteId: string, on: boolean) => {
+    void changeRef.current([{ op: on ? 'siteOn' : 'siteOff', siteId }]);
+  }, []);
+
+  const goHome = useCallback(() => {
+    router.replace('', {});
+  }, [router]);
+  const startReading = useCallback(() => {
+    void change([{ op: 'onboarded' }]).then((ok) => {
+      if (ok) router.replace('', {});
+    });
+  }, [change, router]);
+
+  // First sign-in: no way out but "Start reading", which remembers it.
+  const firstRun = m.signedIn && m.loaded && !prefs.onboarded;
+  const mySites: SiteChip[] = m.userSites.map((s: UserSite) => ({
+    id: s.id,
+    name: s.name,
+  }));
+  const keyOf = (ids: SiteChip[]): string =>
+    ids
+      .filter((s) => active.has(s.id))
+      .map((s) => s.id)
+      .join('|');
+
+  return (
+    <PageLayout
+      // PageLayout keeps the sides, the home indicator and the keyboard clear.
+      // The top inset is a cobalt strip of our own, matching the header (its
+      // padding would also push the page 1 inset past the screen).
+      style={{ paddingTop: 0, background: color('page') }}
+    >
+      <div
+        aria-hidden="true"
+        style={{
+          flex: 'none',
+          height: 'var(--safe-area-inset-top)',
+          background: color('bg'),
+        }}
+      />
+      <ScrollView data-id="groups-scroll" hideScrollIndicator>
+        <div
+          style={{
+            color: color('text'),
+            fontFamily: 'var(--reader-sans)',
+            fontSize: 16,
+            lineHeight: 1.4,
+          }}
+        >
+          <header
+            style={{
+              background: color('bg'),
+              color: color('ink'),
+              padding: `20px ${SIDE} 30px`,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 16,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                minHeight: 44,
+              }}
+            >
+              <p style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
+                Ugly News
+              </p>
+              {!firstRun && (
+                <BackHome data-id="groups-back-home" onPress={goHome} />
+              )}
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '20px 48px',
+                alignItems: 'flex-end',
+                justifyContent: 'space-between',
+              }}
+            >
+              <h1
+                style={{
+                  margin: 0,
+                  fontSize: 'clamp(34px, 5vw, 56px)',
+                  fontWeight: 800,
+                  letterSpacing: -1.5,
+                  lineHeight: 1,
+                }}
+              >
+                Pick your groups
+              </h1>
+              <p
+                data-id="groups-summary"
+                style={{ margin: 0, fontSize: 18, maxWidth: '30em' }}
+              >
+                {m.signedIn
+                  ? `Following ${following.size} of ${catalog.groups.length} groups and ${builtInOn} of ${ALL_SITES} sites. `
+                  : `${catalog.groups.length} groups and ${ALL_SITES} sites. `}
+                Follow a group to get all its sites, then tap any site to turn
+                it off.
+              </p>
+            </div>
+            {!m.signedIn && (
+              <div>
+                <Button
+                  data-id="groups-sign-in"
+                  onClick={m.signIn}
+                  style={{
+                    minHeight: 50,
+                    padding: '0 26px',
+                    borderRadius: 25,
+                    background: color('on'),
+                    color: color('onInk'),
+                    fontFamily: 'inherit',
+                    fontWeight: 800,
+                  }}
+                >
+                  Sign in to follow groups
+                </Button>
+              </div>
+            )}
+            {firstRun && (
+              <div>
+                <StartReading
+                  data-id="groups-start-reading"
+                  onPress={startReading}
+                />
+              </div>
+            )}
+            {m.error && (
+              <p role="alert" style={{ margin: 0, fontWeight: 700 }}>
+                {m.error}
+              </p>
+            )}
+          </header>
+
+          {!m.loaded ? (
+            <p
+              style={{
+                margin: 0,
+                padding: `34px ${SIDE}`,
+                background: color('page'),
+                minHeight: '60vh',
+              }}
+            >
+              {m.error ? '' : 'Loading your groups.'}
+            </p>
+          ) : (
+            <div style={{ background: color('page') }}>
+              <section style={{ padding: `34px ${SIDE} 6px` }}>
+                <h2 style={sectionTitle}>My sites</h2>
+                <div style={columns}>
+                  {mySites.length > 0 && (
+                    <GroupBlock
+                      id="my-sites"
+                      name="My sites"
+                      sites={mySites}
+                      followed={null}
+                      activeKey={keyOf(mySites)}
+                      onFollow={onFollow}
+                      onSite={onSite}
+                    />
+                  )}
+                  <AddSite
+                    signedIn={m.signedIn}
+                    onSignIn={m.signIn}
+                    onAdded={m.reload}
+                  />
+                </div>
+              </section>
+              {catalog.sections.map((sec) => (
+                <section key={sec.name} style={{ padding: `34px ${SIDE} 6px` }}>
+                  <h2 style={sectionTitle}>{sec.name}</h2>
+                  <div style={columns}>
+                    {sec.groupIds.map((gid) => {
+                      const g = catalog.groupById.get(gid);
+                      const sites = GROUP_SITES.get(gid);
+                      if (!g || !sites) return null;
+                      return (
+                        <GroupBlock
+                          key={gid}
+                          id={gid}
+                          name={g.name}
+                          sites={sites}
+                          followed={following.has(gid)}
+                          activeKey={keyOf(sites)}
+                          onFollow={onFollow}
+                          onSite={onSite}
+                        />
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+
+          {m.loaded && (
+            <footer
+              style={{
+                background: color('page'),
+                color: color('text'),
+                borderTop: `2px solid ${color('text')}`,
+                margin: `30px ${SIDE} 0`,
+                padding: '24px 0 30px',
+                fontSize: 18,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                gap: 18,
+              }}
+            >
+              <p style={{ margin: 0 }}>
+                Can&apos;t find a site? Add it by its address under My sites, at
+                the top.
+              </p>
+              {firstRun ? (
+                <StartReading
+                  data-id="groups-start-reading-end"
+                  onPress={startReading}
+                />
+              ) : (
+                <BackHome data-id="groups-back-home-end" onPress={goHome} />
+              )}
+            </footer>
+          )}
+        </div>
+      </ScrollView>
+    </PageLayout>
+  );
+}
+
+const sectionTitle: React.CSSProperties = {
+  margin: '0 0 14px',
+  fontSize: 30,
+  fontWeight: 800,
+  letterSpacing: -0.5,
+  lineHeight: 1.1,
+};
+
+const columns: React.CSSProperties = {
+  columns: '360px 3',
+  columnGap: 36,
+};

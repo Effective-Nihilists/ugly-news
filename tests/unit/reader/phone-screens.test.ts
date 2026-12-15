@@ -55,6 +55,7 @@ describe('bigCount', () => {
     clearGroups: () => undefined,
     signIn: () => undefined,
     openGroups: () => undefined,
+    openSettings: () => undefined,
     ...over,
   });
   it('counts unread stories, capped at 999+', () => {

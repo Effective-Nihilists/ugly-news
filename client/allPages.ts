@@ -25,4 +25,6 @@ export const allPages = {
   ['user/:userId']: lazyPage(() => import('./pages/UserPage')),
   ['search']: lazyPage(() => import('./pages/RedirectHome')),
   ['extension']: lazyPage(() => import('./pages/RedirectHome')),
+  ['groups']: lazyPage(() => import('./pages/GroupsPage')),
+  ['settings']: lazyPage(() => import('./pages/SettingsPage')),
 } satisfies PageMap<AppPages>;

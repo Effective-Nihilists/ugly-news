@@ -61,6 +61,9 @@ export default defineConfig({
       PORT: String(getLocalPort()),
       // The reader specs seed this local file directly (tests/e2e/support).
       UGLY_SQLITE_PATH: process.env['UGLY_SQLITE_PATH'] ?? 'local/e2e.db',
+      // Test-only: lets "add a site" reach the spec's fixture server on
+      // 127.0.0.1. Read by the Node dev server only (server/reader/safeFetch.ts).
+      READER_ALLOW_LOOPBACK: '1',
     },
   },
 });

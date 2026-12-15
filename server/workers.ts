@@ -34,7 +34,8 @@ function wdb(): ReaderDb {
 const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
   readerPrefsGet: (userId) => readerPrefsGet(wdb(), userId, Date.now()),
   readerPrefsSet: (userId, { ops }) => readerPrefsSet(wdb(), userId, ops),
-  readerSiteAdd: (userId, { address }) => readerSiteAdd(wdb(), userId, address),
+  readerSiteAdd: (userId, { address, confirm }) =>
+    readerSiteAdd(wdb(), userId, address, { confirm: confirm ?? false }),
   readerMark: (userId, { ops }) => readerMark(wdb(), userId, ops, Date.now()),
   readerSave: (userId, { storyId, saved }) =>
     readerSave(wdb(), userId, storyId, saved, Date.now()),

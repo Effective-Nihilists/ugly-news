@@ -107,12 +107,17 @@ describe('readerPrefsGet / Set', () => {
     const feed = (failingSince: number) => ({
       _id: firstSite.id,
       failingSince,
+      lastItemAt: NOW - 20 * DAY,
     });
     m.table('readerFeed').set(firstSite.id, feed(NOW - 6 * DAY));
     expect((await readerPrefsGet(m.db, 'u1', NOW)).failing).toEqual([]);
     m.table('readerFeed').set(firstSite.id, feed(NOW - 8 * DAY));
     expect((await readerPrefsGet(m.db, 'u1', NOW)).failing).toEqual([
-      { siteId: firstSite.id, since: NOW - 8 * DAY },
+      {
+        siteId: firstSite.id,
+        since: NOW - 8 * DAY,
+        lastPostAt: NOW - 20 * DAY,
+      },
     ]);
   });
 });
@@ -123,6 +128,7 @@ describe('removeMySite', () => {
     await readerSiteAdd(m.db, 'u1', 'https://blog.example/feed', {
       fetcher: okFetcher,
       now: () => NOW,
+      confirm: true,
     });
     const id = userSiteId('https://blog.example/feed');
     await expect(
@@ -152,6 +158,7 @@ describe('removeMySite and the cap', () => {
       readerSiteAdd(m.db, 'u1', 'https://blog.example/feed', {
         fetcher: okFetcher,
         now: () => NOW,
+        confirm: true,
       });
     expect(await add()).toEqual({ error: 'limit' });
     await readerPrefsSet(m.db, 'u1', [{ op: 'removeMySite', siteId: 'u_0' }]);
@@ -171,6 +178,7 @@ describe('readerSiteAdd', () => {
     const r = await readerSiteAdd(m.db, 'u1', 'blog.example/feed', {
       fetcher,
       now: () => NOW,
+      confirm: true,
     });
     if ('error' in r) throw new Error(r.error);
     const id = userSiteId('https://blog.example/feed');
@@ -188,15 +196,76 @@ describe('readerSiteAdd', () => {
     await readerSiteAdd(m.db, 'u2', 'https://blog.example/feed', {
       fetcher,
       now: () => NOW,
+      confirm: true,
     });
     expect(m.table('readerUserSite').size).toBe(1);
     expect(fetcher.mock.calls.length).toBe(calls + 1); // discovery only
+  });
+
+  it('a check without confirm previews the site and stores nothing', async () => {
+    const fetcher = vi.fn(okFetcher);
+    const r = await readerSiteAdd(m.db, 'u1', 'blog.example/feed', {
+      fetcher,
+      now: () => NOW,
+    });
+    if ('error' in r) throw new Error(r.error);
+    expect(r.site).toMatchObject({
+      id: userSiteId('https://blog.example/feed'),
+      name: 'Blog',
+      builtIn: false,
+    });
+    expect(r.preview.map((p) => p.title)).toEqual(['A']);
+    expect(m.writes).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1); // discovery only, no ingest
+  });
+
+  it('a check of a feed we carry does not turn it on', async () => {
+    const r = await readerSiteAdd(m.db, 'u1', firstSite.feedUrl, {
+      fetcher: okFetcher,
+      now: () => NOW,
+    });
+    if ('error' in r) throw new Error(r.error);
+    expect(r.site).toMatchObject({ id: firstSite.id, builtIn: true });
+    expect(m.writes).toEqual([]);
+  });
+
+  it('a check says when there is no feed or the user is at the limit', async () => {
+    const page = async (url: string): Promise<SafeFetchResult> => ({
+      status: 200,
+      url,
+      headers: new Headers({ 'content-type': 'text/html' }),
+      bytes: new TextEncoder().encode('<html><body>Hi</body></html>'),
+    });
+    expect(
+      await readerSiteAdd(m.db, 'u1', 'https://nofeed.example/', {
+        fetcher: page,
+        now: () => NOW,
+      }),
+    ).toEqual({ error: 'no-feed' });
+
+    m.table('readerPrefs').set('u1', {
+      _id: 'u1',
+      userId: 'u1',
+      groups: [],
+      siteOn: [],
+      siteOff: [],
+      mySites: Array.from({ length: 100 }, (_, i) => `u_${i}`),
+      onboarded: true,
+    });
+    expect(
+      await readerSiteAdd(m.db, 'u1', 'https://blog.example/feed', {
+        fetcher: okFetcher,
+        now: () => NOW,
+      }),
+    ).toEqual({ error: 'limit' });
+    expect(m.writes).toEqual([]);
   });
 
   it('turns on the built-in site when the feed is one we carry', async () => {
     const r = await readerSiteAdd(m.db, 'u1', firstSite.feedUrl, {
       fetcher: okFetcher,
       now: () => NOW,
+      confirm: true,
     });
     if ('error' in r) throw new Error(r.error);
     expect(r.site).toMatchObject({ id: firstSite.id, builtIn: true });
@@ -220,6 +289,7 @@ describe('readerSiteAdd', () => {
     const r = await readerSiteAdd(m.db, 'u1', 'https://blog.example/feed', {
       fetcher: okFetcher,
       now: () => NOW,
+      confirm: true,
     });
     expect(r).toEqual({ error: 'limit' });
   });
@@ -243,6 +313,7 @@ describe('readerSiteAdd', () => {
     await readerSiteAdd(m.db, 'u1', 'https://blog.example/feed', {
       fetcher: okFetcher,
       now: () => NOW,
+      confirm: true,
     });
     const prefs = (await readerPrefsGet(m.db, 'u1', NOW)).prefs;
     expect(prefs.groups).toEqual([firstGroup.id]);
@@ -258,6 +329,7 @@ describe('readerSiteAdd', () => {
     const r = await readerSiteAdd(m.db, 'u1', 'https://blog.example/feed', {
       fetcher,
       now: () => NOW,
+      confirm: true,
     });
     if ('error' in r) throw new Error(r.error);
     expect(r.note).toBeTruthy();

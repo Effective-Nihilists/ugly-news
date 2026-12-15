@@ -20,6 +20,7 @@ import { readerDb, readerPush, setReaderDb, setReaderPush } from './reader/db';
 import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { prepareDeps, readerPrepare } from './reader/prepare';
+import { fetcherFromEnv } from './reader/safeFetch';
 import { adapterDeps, readerStories, readerStory } from './reader/stories';
 import { wasmCodec } from './reader/codec-wasm';
 import { createReaderWorkers } from './reader/workers';
@@ -29,6 +30,9 @@ import en from '../shared/lang/en';
 import es from '../shared/lang/es';
 import { pages } from '../shared/pages';
 import { stringsDef } from '../shared/strings';
+
+// Plain safeFetch, unless an e2e run allows its loopback fixture server.
+const siteAddFetcher = fetcherFromEnv(process.env);
 
 const app = createApp(
   { requests, messages },
@@ -40,8 +44,11 @@ const app = createApp(
       readerMark(readerDb(), userId, ops, Date.now()),
     readerSave: (userId, { storyId, saved }) =>
       readerSave(readerDb(), userId, storyId, saved, Date.now()),
-    readerSiteAdd: (userId, { address }) =>
-      readerSiteAdd(readerDb(), userId, address),
+    readerSiteAdd: (userId, { address, confirm }) =>
+      readerSiteAdd(readerDb(), userId, address, {
+        confirm: confirm ?? false,
+        fetcher: siteAddFetcher,
+      }),
     readerStories: (userId, input) =>
       readerStories(adapterDeps(readerDb()), userId, input),
     readerStory: (userId, { storyId }) =>

@@ -5,10 +5,16 @@ import { expect, type Page } from '@playwright/test';
 import type { TestAccount } from 'ugly-app/playwright';
 import { SEED_GROUPS } from './reader-fixture';
 
-export function seed(account: TestAccount): void {
+export function seed(account: TestAccount, failingSiteId?: string): void {
   execFileSync(
     'pnpm',
-    ['exec', 'tsx', 'tests/e2e/support/seed-reader.ts', account.userId],
+    [
+      'exec',
+      'tsx',
+      'tests/e2e/support/seed-reader.ts',
+      account.userId,
+      ...(failingSiteId ? [failingSiteId] : []),
+    ],
     { stdio: 'inherit' },
   );
 }
@@ -21,7 +27,11 @@ export async function subscribe(
     headers: { Authorization: `Bearer ${account.token}` },
     data: {
       input: {
-        ops: SEED_GROUPS.map((groupId) => ({ op: 'subscribe', groupId })),
+        ops: [
+          ...SEED_GROUPS.map((groupId) => ({ op: 'subscribe', groupId })),
+          // Past the first sign-in, so home opens the reader, not the groups page.
+          { op: 'onboarded' },
+        ],
       },
     },
   });

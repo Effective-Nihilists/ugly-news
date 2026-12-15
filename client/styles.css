@@ -73,3 +73,30 @@ body {
   line-height: 1.15;
   margin: 26px 0 12px;
 }
+
+/* The framework Input on reader pages (its own classes need Tailwind). */
+.reader-input {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.reader-input label {
+  font-size: 15px;
+  color: var(--reader-muted);
+}
+.reader-input input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--reader-text);
+  border-radius: 10px;
+  background: var(--reader-page);
+  color: var(--reader-text);
+  font: inherit;
+  font-size: 16px;
+}
+.reader-input input:focus-visible {
+  outline: 3px solid var(--reader-bg);
+  outline-offset: 2px;
+}

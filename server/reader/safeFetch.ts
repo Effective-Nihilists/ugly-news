@@ -159,7 +159,27 @@ export function isPublicHttpUrl(url: string): boolean {
   return true;
 }
 
+/** http(s) on this machine's loopback: localhost, 127/8 or ::1. */
+function isLoopbackHttpUrl(url: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+  if (u.username || u.password) return false;
+  const host = u.hostname.toLowerCase();
+  if (host === 'localhost' || host === '[::1]') return true;
+  return parseIPv4(host)?.[0] === 127;
+}
+
 // ── fetch ──────────────────────────────────────────────────────────────────
+
+export interface SafeFetchPolicy {
+  /** Test-only: also allow loopback hosts. See `fetcherFromEnv`. */
+  allowLoopback?: boolean;
+}
 
 /** The same URL with a cache-key-busting query param (one per hour). */
 function cacheBusted(url: string, now: number): string {
@@ -216,7 +236,11 @@ async function readCapped(
 export async function safeFetch(
   url: string,
   opts: SafeFetchOptions,
+  policy: SafeFetchPolicy = {},
 ): Promise<SafeFetchResult> {
+  const allowed = (u: string): boolean =>
+    isPublicHttpUrl(u) ||
+    (policy.allowLoopback === true && isLoopbackHttpUrl(u));
   const signal = AbortSignal.timeout(opts.timeoutMs);
   const headers = new Headers({
     'user-agent': DEFAULT_USER_AGENT,
@@ -227,7 +251,7 @@ export async function safeFetch(
   let current = url;
   let bustedLoop = false;
   for (let hop = 0; ; hop++) {
-    if (!isPublicHttpUrl(current)) throw new UnsafeUrlError(current);
+    if (!allowed(current)) throw new UnsafeUrlError(current);
     const res = await fetch(current, { headers, redirect: 'manual', signal });
 
     const location = res.headers.get('location');
@@ -256,4 +280,19 @@ export async function safeFetch(
     const bytes = await readCapped(res, current, opts.maxBytes);
     return { status: res.status, url: current, headers: res.headers, bytes };
   }
+}
+
+/**
+ * The fetcher for adding a site. Plain `safeFetch` unless the e2e run sets
+ * READER_ALLOW_LOOPBACK=1 (playwright.config.ts) so "add a site" can reach a
+ * fixture server on this machine. Only the Node dev server reads the flag;
+ * it is ignored when NODE_ENV is production, and other private hosts stay
+ * refused either way.
+ */
+export function fetcherFromEnv(
+  env: Record<string, string | undefined>,
+): typeof safeFetch {
+  if (env.READER_ALLOW_LOOPBACK !== '1' || env.NODE_ENV === 'production')
+    return safeFetch;
+  return (url, opts) => safeFetch(url, opts, { allowLoopback: true });
 }

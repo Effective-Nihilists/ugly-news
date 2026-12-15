@@ -4,7 +4,10 @@
  * state (marks, saves, prefs). Never touches D1 or any remote database: it
  * refuses any path that is not a local file with "e2e" in its name.
  *
- * Run: pnpm exec tsx tests/e2e/support/seed-reader.ts <userId>
+ * Run: pnpm exec tsx tests/e2e/support/seed-reader.ts <userId> [failingSiteId]
+ *
+ * With a failingSiteId, that built-in site's feed is also written as failing
+ * for ten days (last post twelve days ago), for the note in settings.
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -12,6 +15,7 @@ import { basename, dirname } from 'node:path';
 import { createAdapter, createTypedDB, type SqliteExec } from 'ugly-app/server';
 import { dbDefaults } from 'ugly-app/shared';
 import { collections } from '../../../shared/collections';
+import { catalog } from '../../../shared/reader/catalog';
 import type { ReaderStory } from '../../../shared/reader/types';
 import { E2E_DB_PATH, SEED_STORIES, type SeedStory } from './reader-fixture';
 
@@ -30,6 +34,7 @@ if (!basename(path).includes('e2e') || path.includes('://')) {
   process.exit(1);
 }
 const userId = process.argv[2];
+const failingSiteId = process.argv[3];
 if (!userId) {
   console.error('[seed-reader] usage: seed-reader.ts <userId>');
   process.exit(1);
@@ -108,6 +113,31 @@ function toDoc(s: SeedStory, i: number): ReaderStory {
 
 for (const [i, s] of SEED_STORIES.entries()) {
   await db.setDoc(collections.readerStory, toDoc(s, i));
+}
+if (failingSiteId) {
+  const site = catalog.siteById.get(failingSiteId);
+  if (!site) {
+    console.error(`[seed-reader] no built-in site ${failingSiteId}`);
+    process.exit(1);
+  }
+  const DAY = 24 * 3_600_000;
+  await db.getDoc(collections.readerFeed, '');
+  await db.setDoc(collections.readerFeed, {
+    _id: site.id,
+    feedUrl: site.feedUrl,
+    etag: null,
+    lastModified: null,
+    // Far off, so an importer run leaves it alone.
+    nextCheckAt: now + 365 * DAY,
+    lastOkAt: now - 12 * DAY,
+    failingSince: now - 10 * DAY,
+    lastError: 'e2e: failing on purpose',
+    lastItemAt: now - 12 * DAY,
+    dayKey: new Date(now).toISOString().slice(0, 10),
+    dayCount: 0,
+    postsPerDay: 1,
+    ...dbDefaults(),
+  });
 }
 console.log(`[seed-reader] ${SEED_STORIES.length} stories in ${path}`);
 process.exit(0);

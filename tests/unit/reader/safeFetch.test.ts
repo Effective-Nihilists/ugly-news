@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  fetcherFromEnv,
   isPublicHttpUrl,
   safeFetch,
   TooLargeError,
@@ -249,5 +250,50 @@ describe('safeFetch', () => {
     await expect(
       safeFetch('https://a.example/slow', { timeoutMs: 20, maxBytes: 10 }),
     ).rejects.toThrow();
+  });
+});
+
+describe('fetcherFromEnv (the e2e loopback allowance)', () => {
+  it('still rejects localhost and loopback when the flag is absent', async () => {
+    const calls = stubFetch(() => new Response('x'));
+    const fetcher = fetcherFromEnv({});
+    expect(fetcher).toBe(safeFetch);
+    for (const url of [
+      'http://localhost:4391/',
+      'http://127.0.0.1:4391/blog',
+      'http://[::1]/',
+    ]) {
+      await expect(fetcher(url, OPTS), url).rejects.toThrow(UnsafeUrlError);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it('ignores any value but 1, and ignores the flag in production', async () => {
+    stubFetch(() => new Response('x'));
+    for (const env of [
+      { READER_ALLOW_LOOPBACK: 'true' },
+      { READER_ALLOW_LOOPBACK: '1', NODE_ENV: 'production' },
+    ]) {
+      await expect(
+        fetcherFromEnv(env)('http://127.0.0.1/', OPTS),
+      ).rejects.toThrow(UnsafeUrlError);
+    }
+  });
+
+  it('with the flag allows loopback only, never other private hosts', async () => {
+    const calls = stubFetch((url) =>
+      url.endsWith('/hop') ? redirect('http://10.0.0.1/') : new Response('ok'),
+    );
+    const fetcher = fetcherFromEnv({ READER_ALLOW_LOOPBACK: '1' });
+    const res = await fetcher('http://127.0.0.1:4391/feed', OPTS);
+    expect(new TextDecoder().decode(res.bytes)).toBe('ok');
+    await expect(fetcher('http://localhost/x', OPTS)).resolves.toBeTruthy();
+    await expect(fetcher('http://10.1.2.3/', OPTS)).rejects.toThrow(
+      UnsafeUrlError,
+    );
+    await expect(fetcher('http://127.0.0.1/hop', OPTS)).rejects.toThrow(
+      UnsafeUrlError,
+    );
+    expect(calls.map((c) => c[0])).not.toContain('http://10.0.0.1/');
   });
 });

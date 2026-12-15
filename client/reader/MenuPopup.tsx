@@ -136,6 +136,11 @@ export function MenuPopup({
             Choose groups and sites
           </QuietLink>
         )}
+        {model.signedIn && (
+          <QuietLink data-id="open-settings" onPress={model.openSettings}>
+            Settings
+          </QuietLink>
+        )}
       </div>
     </div>
   );

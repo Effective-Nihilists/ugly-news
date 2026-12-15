@@ -21,6 +21,8 @@ export type RequestFn = (name: string, input: unknown) => Promise<unknown>;
 export type StoriesInput = In<'readerStories'>;
 export type StoriesPage = Out<'readerStories'>;
 export type PrepareState = Out<'readerPrepare'>['states'][number];
+export type PrefsInfo = Out<'readerPrefsGet'>;
+export type SiteAddAnswer = Out<'readerSiteAdd'>;
 
 export interface ReaderApi {
   stories(input: StoriesInput): Promise<StoriesPage>;
@@ -30,6 +32,8 @@ export interface ReaderApi {
   prepare(storyIds: string[]): Promise<PrepareState[]>;
   prefsGet(): Promise<Out<'readerPrefsGet'>>;
   prefsSet(ops: In<'readerPrefsSet'>['ops']): Promise<Out<'readerPrefsSet'>>;
+  /** confirm false: only check the address and preview it; true: add it. */
+  siteAdd(address: string, confirm: boolean): Promise<SiteAddAnswer>;
 }
 
 function check<O>(name: string, def: RequestDef<unknown, O>, raw: unknown): O {
@@ -87,6 +91,12 @@ export function createReaderApi(request: RequestFn): ReaderApi {
         'readerPrefsSet',
         r.readerPrefsSet,
         await request('readerPrefsSet', { ops }),
+      ),
+    siteAdd: async (address, confirm) =>
+      check(
+        'readerSiteAdd',
+        r.readerSiteAdd,
+        await request('readerSiteAdd', { address, confirm }),
       ),
   };
 }

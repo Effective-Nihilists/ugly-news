@@ -24,6 +24,9 @@ export const pages = definePages({
   'user/:userId': definePage<{ userId: string }>(),
   'search': definePage<{ q?: string }>({ auth: false }),
   'extension': definePage<{}>({ auth: false }),
+  // Browsable signed out; subscribing and the other changes ask to sign in.
+  'groups': definePage<{}>({ auth: false }),
+  'settings': definePage<{}>({ auth: false }),
 });
 
 export type AppPages = typeof pages;

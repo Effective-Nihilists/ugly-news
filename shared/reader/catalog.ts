@@ -10,6 +10,12 @@ export interface CatalogSite {
   comic: boolean;
 }
 
+/** A heading on the groups page, with its groups in catalog order. */
+export interface CatalogSection {
+  name: string;
+  groupIds: string[];
+}
+
 export interface CatalogGroup {
   id: string;
   name: string;
@@ -44,6 +50,7 @@ const COMICS_GROUP_ID = 'comics';
 
 function build(): {
   groups: CatalogGroup[];
+  sections: CatalogSection[];
   sites: CatalogSite[];
   siteById: Map<string, CatalogSite>;
   groupById: Map<string, CatalogGroup>;
@@ -51,6 +58,7 @@ function build(): {
   const file = CatalogFileSchema.parse(raw);
   const sites: CatalogSite[] = [];
   const groups: CatalogGroup[] = [];
+  const sections: CatalogSection[] = [];
   const siteById = new Map<string, CatalogSite>();
   const groupById = new Map<string, CatalogGroup>();
   const idByFeed = new Map<string, string>();
@@ -65,6 +73,11 @@ function build(): {
       throw new Error(`catalog: duplicate group id ${group.id}`);
     groups.push(group);
     groupById.set(group.id, group);
+    // A group without a section joins the one before it.
+    const last = sections[sections.length - 1];
+    if (!last || (g.section !== undefined && g.section !== last.name))
+      sections.push({ name: g.section ?? 'Groups', groupIds: [group.id] });
+    else last.groupIds.push(group.id);
 
     for (const s of g.sites) {
       // A site is identified by its feed url; the same feed in several groups is one site.
@@ -97,7 +110,7 @@ function build(): {
   }
   for (const site of sites)
     site.comic = site.groupIds.includes(COMICS_GROUP_ID);
-  return { groups, sites, siteById, groupById };
+  return { groups, sections, sites, siteById, groupById };
 }
 
 export const catalog = build();

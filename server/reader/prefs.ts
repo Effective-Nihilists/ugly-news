@@ -108,7 +108,7 @@ export async function readerPrefsGet(
 ): Promise<{
   prefs: Prefs;
   userSites: UserSiteView[];
-  failing: { siteId: string; since: number }[];
+  failing: { siteId: string; since: number; lastPostAt: number | null }[];
 }> {
   const doc = await loadPrefs(db, userId);
   if (!doc) return { prefs: emptyPrefs(), userSites: [], failing: [] };
@@ -119,14 +119,22 @@ export async function readerPrefsGet(
   const ids = [...activeSiteIds(prefs, catalog.groupById)].filter(
     (id) => catalog.siteById.has(id) || known.has(id),
   );
-  const failing: { siteId: string; since: number }[] = [];
+  const failing: {
+    siteId: string;
+    since: number;
+    lastPostAt: number | null;
+  }[] = [];
   for (const part of chunked(ids)) {
     const feeds = await withD1Retry(() =>
       db.getByIds(collections.readerFeed, part),
     );
     feeds.forEach((f, i) => {
       if (f?.failingSince != null && now - f.failingSince > FAILING_AFTER_MS)
-        failing.push({ siteId: part[i]!, since: f.failingSince });
+        failing.push({
+          siteId: part[i]!,
+          since: f.failingSince,
+          lastPostAt: f.lastItemAt ?? null,
+        });
     });
   }
   return { prefs, userSites, failing };
@@ -172,15 +180,32 @@ export async function readerSiteAdd(
   db: ReaderDb,
   userId: string,
   address: string,
-  deps: { fetcher?: Fetcher; now?: () => number } = {},
+  deps: {
+    fetcher?: Fetcher;
+    now?: () => number;
+    /** False (the default) only checks: it finds the feed and previews it, storing nothing. */
+    confirm?: boolean;
+  } = {},
 ): Promise<SiteAddResult> {
   const fetcher = deps.fetcher ?? safeFetch;
   const now = (deps.now ?? Date.now)();
+  const confirm = deps.confirm ?? false;
   const found = await discoverFeed(address, fetcher, now);
   if ('error' in found) return found;
 
   // A feed we already carry: turn that site on instead of making a copy.
   const builtIn = builtInByFeedUrl.get(found.feedUrl);
+  if (builtIn && !confirm)
+    return {
+      site: {
+        id: builtIn.id,
+        feedUrl: builtIn.feedUrl,
+        siteUrl: builtIn.siteUrl,
+        name: builtIn.name,
+        builtIn: true,
+      },
+      preview: found.preview,
+    };
   if (builtIn) {
     // Load right before the save: discovery took seconds.
     const doc = await loadPrefs(db, userId);
@@ -210,6 +235,17 @@ export async function readerSiteAdd(
   const existing = await withD1Retry(() =>
     db.getDoc(collections.readerUserSite, id),
   );
+  if (!confirm)
+    return {
+      site: {
+        id,
+        feedUrl: found.feedUrl,
+        siteUrl: existing?.siteUrl ?? found.siteUrl,
+        name: existing?.name ?? found.name,
+        builtIn: false,
+      },
+      preview: found.preview,
+    };
   const site: UserSiteDoc = {
     ...(existing ?? {}),
     _id: id,

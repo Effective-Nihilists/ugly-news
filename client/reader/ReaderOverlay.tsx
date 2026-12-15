@@ -93,7 +93,13 @@ export function ReaderOverlay({
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          padding: '12px 20px',
+          // A phone (settings' saved stories) puts the rest on a second row.
+          flexWrap: 'wrap',
+          whiteSpace: 'nowrap',
+          // Zero insets on a computer; on a phone (settings' saved stories)
+          // the bar clears the notch.
+          padding:
+            'calc(12px + var(--safe-area-inset-top)) calc(20px + var(--safe-area-inset-right)) 12px calc(20px + var(--safe-area-inset-left))',
           background: color('bg'),
           color: color('ink'),
           fontWeight: 700,
@@ -171,7 +177,8 @@ export function ReaderOverlay({
             style={{
               maxWidth: 640,
               margin: '0 auto',
-              padding: '36px 24px 60px',
+              padding:
+                '36px calc(24px + var(--safe-area-inset-right)) calc(60px + var(--safe-area-inset-bottom)) calc(24px + var(--safe-area-inset-left))',
               boxSizing: 'border-box',
             }}
           >

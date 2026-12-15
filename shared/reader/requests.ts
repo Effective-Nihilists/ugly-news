@@ -84,7 +84,14 @@ export const readerRequests = {
     output: z.object({
       prefs: PrefsDataSchema,
       userSites: z.array(UserSiteSchema),
-      failing: z.array(z.object({ siteId: z.string(), since: z.number() })),
+      failing: z.array(
+        z.object({
+          siteId: z.string(),
+          since: z.number(),
+          /** The newest post seen, for the note in settings. */
+          lastPostAt: z.number().nullable(),
+        }),
+      ),
     }),
   }),
 
@@ -95,7 +102,11 @@ export const readerRequests = {
   }),
 
   readerSiteAdd: authReq({
-    input: z.object({ address: z.string().min(1).max(2000) }),
+    input: z.object({
+      address: z.string().min(1).max(2000),
+      /** Omitted or false: only check, showing the preview. True: add it. */
+      confirm: z.boolean().optional(),
+    }),
     output: z.union([
       z.object({
         site: UserSiteSchema.extend({ builtIn: z.boolean() }),

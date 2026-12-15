@@ -28,6 +28,7 @@ export interface FilterModel {
   clearGroups: () => void;
   signIn: () => void;
   openGroups: () => void;
+  openSettings: () => void;
 }
 
 const VIEWS: { filter: StoryFilter; name: string }[] = [

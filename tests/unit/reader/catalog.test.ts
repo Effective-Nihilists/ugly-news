@@ -77,4 +77,19 @@ describe('catalog', () => {
     for (const s of catalog.sites)
       expect(s.comic, s.id).toBe(s.groupIds.includes('comics'));
   });
+
+  it('puts every group in one section, in catalog order', () => {
+    expect(catalog.sections.map((s) => s.name)).toEqual([
+      'News',
+      'Places',
+      'Tech and science',
+      'Culture',
+      'Style and things',
+      'Life',
+      'Sports',
+    ]);
+    expect(catalog.sections.flatMap((s) => s.groupIds)).toEqual(
+      catalog.groups.map((g) => g.id),
+    );
+  });
 });
