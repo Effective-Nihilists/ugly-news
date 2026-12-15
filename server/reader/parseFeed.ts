@@ -255,6 +255,24 @@ function imageOf(item: Rec, html: string, base: string): string | null {
 
 // ── entry points ───────────────────────────────────────────────────────────
 
+/** An Atom text construct whose markup is inline XHTML rather than escaped. */
+const XHTML_TEXT =
+  /<((?:[\w-]+:)?(?:title|subtitle|summary|content|rights))(\s[^>]*?\btype\s*=\s*["']xhtml["'][^>]*?)(?<!\/)>([\s\S]*?)<\/\1\s*>/g;
+
+/**
+ * Atom `type="xhtml"` puts the markup inline, which the XML parser would turn
+ * into child elements and the readers here would see as empty. Wrap it in
+ * CDATA first so it arrives as the HTML string it is.
+ */
+function xhtmlAsText(text: string): string {
+  if (!/type\s*=\s*["']xhtml["']/.test(text)) return text;
+  return text.replace(
+    XHTML_TEXT,
+    (_m, tag: string, attrs: string, inner: string) =>
+      `<${tag}${attrs}><![CDATA[${inner.trim().replaceAll(']]>', ']]]]><![CDATA[>')}]]></${tag}>`,
+  );
+}
+
 function itemsOf(doc: Rec, feedUrl: string): Rec[] {
   const rss = doc.rss;
   if (rss !== undefined) {
@@ -287,7 +305,7 @@ export function parseFeed(
   }
   let doc: unknown;
   try {
-    doc = xml.parse(text);
+    doc = xml.parse(xhtmlAsText(text));
   } catch (error) {
     throw new NotAFeedError(
       feedUrl,

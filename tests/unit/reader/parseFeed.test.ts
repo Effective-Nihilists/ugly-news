@@ -274,6 +274,29 @@ describe('parseFeed', () => {
   });
 });
 
+describe('Atom type="xhtml"', () => {
+  it('reads xhtml titles and content as markup, not as empty', () => {
+    const items = parse('atom-xhtml.xml', 'https://example.com/feed.atom');
+    expect(items.map((i) => i.title)).toEqual([
+      'Less is more & better',
+      'Only a summary',
+      'Escaped title',
+    ]);
+    expect(items[0]!.html).toContain('<p>The first paragraph with');
+    expect(items[0]!.html).toContain('<a href="/about">a link</a>');
+    expect(items[0]!.imageUrl).toBe('https://example.com/pics/lead.jpg');
+    expect(items[1]!.html).toContain('<strong>summary</strong>');
+    expect(items[2]!.html).toBe('<p>Escaped HTML body.</p>');
+  });
+  it('an empty self-closed xhtml element does not swallow the next entry', () => {
+    const feed = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry><title>One</title><id>1</id><link href="https://example.com/1"/><content type="xhtml"/></entry><entry><title>Two</title><id>2</id><link href="https://example.com/2"/><content type="xhtml"><div>Body two</div></content></entry></feed>`;
+    const items = parseFeed(feed, 'https://example.com/feed', NOW);
+    expect(items.map((i) => i.title)).toEqual(['One', 'Two']);
+    expect(items[0]!.html).toBe('');
+    expect(items[1]!.html).toBe('<div>Body two</div>');
+  });
+});
+
 describe('decodeFeedBytes', () => {
   it('prefers the Content-Type charset, then the XML declaration, then UTF-8', () => {
     const latin1 = new Uint8Array([0x63, 0x61, 0x66, 0xe9]); // "café" in Latin-1

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example XHTML feed</title>
+  <id>urn:example:xhtml</id>
+  <updated>2026-12-14T10:00:00Z</updated>
+  <entry>
+    <title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">Less <em>is</em> more &amp; better</div></title>
+    <link rel="alternate" href="https://example.com/posts/less-is-more"/>
+    <id>urn:example:post:1</id>
+    <updated>2026-12-14T09:00:00Z</updated>
+    <content type="xhtml">
+      <div xmlns="http://www.w3.org/1999/xhtml">
+        <p>The first paragraph with <a href="/about">a link</a>.</p>
+        <p><img src="/pics/lead.jpg" alt="Lead" width="800" height="600"/></p>
+      </div>
+    </content>
+  </entry>
+  <entry>
+    <title type='xhtml'><div xmlns="http://www.w3.org/1999/xhtml">Only a summary</div></title>
+    <link href="https://example.com/posts/summary"/>
+    <id>urn:example:post:2</id>
+    <updated>2026-12-13T09:00:00Z</updated>
+    <summary type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>A short <strong>summary</strong>.</p></div></summary>
+  </entry>
+  <entry>
+    <title type="html">&lt;b&gt;Escaped&lt;/b&gt; title</title>
+    <link href="https://example.com/posts/html"/>
+    <id>urn:example:post:3</id>
+    <updated>2026-12-12T09:00:00Z</updated>
+    <content type="html">&lt;p&gt;Escaped HTML body.&lt;/p&gt;</content>
+  </entry>
+</feed>
