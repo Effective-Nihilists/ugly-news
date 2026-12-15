@@ -26,7 +26,10 @@ describe('storiesTotal', () => {
   });
 
   it('once every page is in, the list itself is the total', () => {
-    const s = appendPage(emptyStories('unread|#0'), page(['a', 'b'], 90, false));
+    const s = appendPage(
+      emptyStories('unread|#0'),
+      page(['a', 'b'], 90, false),
+    );
     expect(storiesTotal(s)).toBe(2);
   });
 

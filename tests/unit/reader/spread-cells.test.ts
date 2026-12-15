@@ -9,7 +9,9 @@ import {
 import { card, comic, visual } from './cards';
 
 function spread(cards: StoryCard[]): Spread {
-  const t = (['one', 'two', 'three', 'four', 'five'] as const)[cards.length - 1]!;
+  const t = (['one', 'two', 'three', 'four', 'five'] as const)[
+    cards.length - 1
+  ]!;
   return { template: t, cards };
 }
 
