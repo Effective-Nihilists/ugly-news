@@ -179,8 +179,9 @@ function measure(
   });
 }
 
+// The menu and keep buttons are one set over the pager, for the page in view.
 const control = (page: Page, index: number, name: string) =>
-  page.locator(`[data-pager-page="${index}"] [data-id^="${name}-"]`);
+  page.locator(`[data-reader-controls="${index}"] [data-id^="${name}-"]`);
 
 test.beforeEach(async ({ page }) => {
   seed(account);
@@ -215,6 +216,50 @@ test('swipes up through pages, closes, reopens and sees only unread stories', as
   await expect(count(phone.page)).toHaveText(String(left));
   await swipeTo(phone.page, 'up', 1);
   expect((await pageIds(phone.page, 1))[0]).toBe(third[0]);
+  expect(phone.errors).toEqual([]);
+  await phone.context.close();
+});
+
+// Owner, 2026-12-15: the menu and keep buttons stay put while the stories
+// scroll up under them.
+test('the menu and keep buttons stay put during a swipe', async ({
+  browser,
+}) => {
+  const phone = await openPhone(browser);
+  const { page } = phone;
+  await page.goto('/');
+  await expect(count(page)).toHaveText('12');
+  await swipeTo(page, 'up', 1);
+  const keep = control(page, 1, 'keep-page-unread');
+  const menu = control(page, 1, 'open-menu');
+  const before = [await keep.boundingBox(), await menu.boundingBox()];
+  const firstStory = page
+    .locator('[data-pager-page="1"] [data-id^="open-story-"]')
+    .first();
+  const storyBefore = await firstStory.boundingBox();
+  // Finger down and halfway up the screen, still held.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: 195, y: 700 }],
+  });
+  for (let y = 690; y >= 400; y -= 10) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: 195, y }],
+    });
+    await page.waitForTimeout(16);
+  }
+  await page.waitForTimeout(150);
+  const storyMid = await firstStory.boundingBox();
+  // The page moved under the finger; the buttons did not.
+  expect(storyBefore!.y - storyMid!.y).toBeGreaterThan(100);
+  expect([await keep.boundingBox(), await menu.boundingBox()]).toEqual(before);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+  await cdp.detach();
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });

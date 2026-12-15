@@ -332,54 +332,22 @@ function StoryCell({
  * page (one column, smaller type, room for the safe area). `pageIndex` is the
  * spread's, 0-based.
  */
-export function SpreadPage({
-  spread,
-  cells,
-  pageIndex,
-  onOpen,
+/**
+ * The menu button and "Keep this page unread". On a computer they sit on each
+ * page; on a phone ReaderPager shows one set, fixed over the pager, for the
+ * page in view.
+ */
+export function PageControls({
+  pageId,
   onOpenMenu,
   keep,
-  phone = false,
+  phone,
 }: {
-  phone?: boolean;
-  spread: Spread;
-  /** Where its stories sit (`placedCells`). */
-  cells: Cell[];
-  pageIndex: number;
-  onOpen: (id: string) => void;
+  pageId: string;
   onOpenMenu: () => void;
-  /** "Keep this page unread", shown in the Unread view only. */
   keep: { kept: boolean; toggle: () => void } | null;
+  phone: boolean;
 }): React.ReactElement {
-  // Neighbour pages are mounted too: ids carry the page's first story id.
-  const pageId = spread.cards[0]?.id ?? String(pageIndex);
-  const grid = (
-    <div
-      style={{
-        height: phone ? undefined : '100%',
-        flex: phone ? 1 : undefined,
-        minHeight: 0,
-        display: 'grid',
-        gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
-        gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
-        gap: phone ? '16px 12px' : '26px 30px',
-      }}
-    >
-      {cells.map((c) => (
-        <StoryCell
-          key={c.card.id}
-          card={c.card}
-          kind={c.kind}
-          column={c.column}
-          row={c.row}
-          phone={phone}
-          onOpen={() => {
-            onOpen(c.card.id);
-          }}
-        />
-      ))}
-    </div>
-  );
   const menuButton = (
     <Pressable
       as="button"
@@ -433,9 +401,7 @@ export function SpreadPage({
       aria-pressed={keep.kept}
       onPress={keep.toggle}
       style={{
-        ...(phone
-          ? { marginLeft: 'auto' }
-          : { position: 'absolute', right: 40, bottom: 14 }),
+        ...(phone ? {} : { position: 'absolute', right: 40, bottom: 14 }),
         minHeight: phone ? 40 : 44,
         padding: phone ? '0 16px' : '0 18px',
         borderRadius: 22,
@@ -450,11 +416,89 @@ export function SpreadPage({
       {keep.kept ? 'Kept unread' : 'Keep this page unread'}
     </Pressable>
   );
+  return phone ? (
+    <div
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        padding:
+          'calc(8px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) 0 calc(16px + var(--safe-area-inset-left))',
+        // Taps between the buttons reach the story underneath.
+        pointerEvents: 'none',
+      }}
+    >
+      <div style={{ pointerEvents: 'auto' }}>{menuButton}</div>
+      {keepButton && (
+        <div style={{ pointerEvents: 'auto', marginLeft: 'auto' }}>
+          {keepButton}
+        </div>
+      )}
+    </div>
+  ) : (
+    <>
+      {menuButton}
+      {keepButton}
+    </>
+  );
+}
+
+export function SpreadPage({
+  spread,
+  cells,
+  pageIndex,
+  onOpen,
+  onOpenMenu,
+  keep,
+  phone = false,
+}: {
+  phone?: boolean;
+  spread: Spread;
+  /** Where its stories sit (`placedCells`). */
+  cells: Cell[];
+  pageIndex: number;
+  onOpen: (id: string) => void;
+  onOpenMenu: () => void;
+  /** "Keep this page unread", shown in the Unread view only. */
+  keep: { kept: boolean; toggle: () => void } | null;
+}): React.ReactElement {
+  // Neighbour pages are mounted too: ids carry the page's first story id.
+  const pageId = spread.cards[0]?.id ?? String(pageIndex);
+  const grid = (
+    <div
+      style={{
+        height: phone ? undefined : '100%',
+        flex: phone ? 1 : undefined,
+        minHeight: 0,
+        display: 'grid',
+        gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+        gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
+        gap: phone ? '16px 12px' : '26px 30px',
+      }}
+    >
+      {cells.map((c) => (
+        <StoryCell
+          key={c.card.id}
+          card={c.card}
+          kind={c.kind}
+          column={c.column}
+          row={c.row}
+          phone={phone}
+          onOpen={() => {
+            onOpen(c.card.id);
+          }}
+        />
+      ))}
+    </div>
+  );
   if (phone)
-    // On a phone the menu and "Keep this page unread" are a bar at the top
-    // of the page, in its flow, so they always move with it. (Owner,
-    // 2026-12-15: placed over the page, they stayed behind on a swipe on
-    // the iPhone.)
+    // On a phone the menu and "Keep this page unread" stay put over the
+    // pager (`PageControls` in ReaderPager) and the stories pass under them;
+    // the page keeps room at the top for them. (Owner, 2026-12-15.)
     return (
       <div
         data-reader-spread={pageIndex}
@@ -466,21 +510,9 @@ export function SpreadPage({
           background: color('page'),
           color: color('text'),
           padding:
-            'calc(8px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(20px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))',
+            'calc(64px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(20px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))',
         }}
       >
-        <div
-          style={{
-            flex: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            marginBottom: 12,
-          }}
-        >
-          {menuButton}
-          {keepButton}
-        </div>
         {grid}
       </div>
     );
@@ -498,8 +530,12 @@ export function SpreadPage({
       }}
     >
       {grid}
-      {menuButton}
-      {keepButton}
+      <PageControls
+        pageId={pageId}
+        onOpenMenu={onOpenMenu}
+        keep={keep}
+        phone={false}
+      />
     </div>
   );
 }

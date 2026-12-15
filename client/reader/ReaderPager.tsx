@@ -24,7 +24,7 @@ import {
 } from '../../shared/reader/layout';
 import { useRouter } from '../router';
 import { useReaderApi, useUserId } from './api';
-import { DesktopLanding, SpreadPage } from './DesktopPages';
+import { DesktopLanding, PageControls, SpreadPage } from './DesktopPages';
 import { Landing } from './Landing';
 import { desktopMarks, phoneMarks } from './marking';
 import { createStore } from './MenuPopup';
@@ -310,6 +310,21 @@ export function ReaderPager({
     [markUnread],
   );
 
+  // "Keep this page unread", in the Unread view only.
+  const keepFor = (
+    spread: Spread,
+  ): { kept: boolean; toggle: () => void } | null => {
+    if (filter !== 'unread') return null;
+    const keyId = spread.cards[0]?.id;
+    return {
+      kept: keyId !== undefined && kept.has(keyId),
+      toggle: () => {
+        toggleKeep(spread);
+      },
+    };
+  };
+  const shown = index >= 1 ? spreads[index - 1] : undefined;
+
   const renderItem = (i: number): React.ReactElement => {
     if (i === 0) {
       const start = () => {
@@ -337,7 +352,6 @@ export function ReaderPager({
       );
     const spread = spreads[i - 1];
     if (!spread) return <div />;
-    const keyId = spread.cards[0]?.id;
     return (
       <SpreadPage
         spread={spread}
@@ -346,16 +360,7 @@ export function ReaderPager({
         phone={phone}
         onOpen={openStory}
         onOpenMenu={openMenu}
-        keep={
-          filter === 'unread'
-            ? {
-                kept: keyId !== undefined && kept.has(keyId),
-                toggle: () => {
-                  toggleKeep(spread);
-                },
-              }
-            : null
-        }
+        keep={keepFor(spread)}
       />
     );
   };
@@ -398,6 +403,21 @@ export function ReaderPager({
         orientation="vertical"
         wheelPaging
       />
+      {phone && shown && (
+        // One set of controls, fixed over the pages: the stories scroll
+        // under them (owner, 2026-12-15).
+        <div
+          data-reader-controls={index}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+        >
+          <PageControls
+            pageId={shown.cards[0]?.id ?? String(index - 1)}
+            onOpenMenu={openMenu}
+            keep={keepFor(shown)}
+            phone
+          />
+        </div>
+      )}
       {phone && index >= 1 && (
         <div
           aria-hidden="true"

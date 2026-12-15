@@ -56,8 +56,13 @@ export async function measure(
         ).map((id) => `[data-id=${id}]`),
       ])
     : null;
+  // A pager page is a container, not a control: on a phone the menu and keep
+  // buttons float over it by design (the stories scroll under them).
+  const isPage = (sel: string) => sel === 'div[role=group]';
   const overlaps = report.overlaps.filter(
     (o) =>
+      !isPage(o.a.selector) &&
+      !isPage(o.b.selector) &&
       onScreen(o.a.rect) &&
       onScreen(o.b.rect) &&
       (!inPopup || (inPopup.has(o.a.selector) && inPopup.has(o.b.selector))),
