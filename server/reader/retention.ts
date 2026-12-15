@@ -7,7 +7,6 @@ import { dbDefaults } from 'ugly-app/shared';
 import type { SqliteExec, StorageBucket } from 'ugly-app/server';
 import { z } from 'zod';
 import { collections } from '../../shared/collections';
-import { catalog } from '../../shared/reader/catalog';
 import {
   MARK_TTL_MS,
   mergeMarks,
@@ -122,8 +121,10 @@ async function pruneStories(
 
 /** Day folders older than this many days are emptied (one day of slack). */
 export const PICTURE_FOLDER_TTL_DAYS = 31;
-const DATED_KEY = /^reader\/img\/(\d{4}-\d{2}-\d{2})\/([^/]+)\.webp$/;
-const UNDATED_KEY = /^reader\/img\/([^/]+)\.webp$/;
+const DATED_KEY = /^reader\/img\/(\d{4}-\d{2}-\d{2})\/(.+)$/;
+const FILE_ID = /^([^/]+)\.webp$/;
+/** Keys deleted between deadline checks. */
+const DELETE_CHUNK = 200;
 
 let warnedNoList = false;
 
@@ -141,23 +142,6 @@ async function savedAmong(
     [JSON.stringify(ids)],
   );
   return new Set(found.map((r) => r.storyId));
-}
-
-/** Ids among `ids` whose story row is still younger than the story TTL. */
-async function freshAmong(
-  exec: SqliteExec,
-  ids: string[],
-  now: number,
-): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
-  const found = await rows(
-    exec,
-    IdRow,
-    `SELECT _id AS id FROM "readerStory"
-     WHERE _id ${IN_JSON} AND json_extract(data,'$.publishedAt') >= ?`,
-    [JSON.stringify(ids), now - STORY_TTL_MS],
-  );
-  return new Set(found.map((r) => r.id));
 }
 
 async function deleteKeys(
@@ -190,10 +174,11 @@ interface Budget {
 
 /**
  * Walks one listing prefix a page at a time. `pick` returns the keys of a page
- * that may be deleted (and whether the walk can stop); false when cut short.
+ * that may be deleted (and whether the walk can stop). The deadline is checked
+ * before every list call and between delete chunks; false when cut short.
  */
 async function sweepPrefix(
-  o: { exec: SqliteExec; storage: PictureStorage & Required<ListStorage> },
+  o: { storage: PictureStorage & Required<ListStorage> },
   prefix: string,
   budget: Budget,
   pick: (keys: string[]) => Promise<{ doomed: string[]; stop: boolean }>,
@@ -201,30 +186,23 @@ async function sweepPrefix(
   let cursor: string | undefined;
   for (;;) {
     if (budget.used >= budget.maxBatches) return false;
+    if (budget.clock() >= budget.deadline) return false;
     const page = await o.storage.list(READER_PICTURE_BUCKET, prefix, cursor);
     // An empty listing is one cheap call, not a batch of work.
     if (page.keys.length > 0) budget.used++;
     const { doomed, stop } = await pick(page.keys);
-    await deleteKeys(o.storage, doomed);
+    for (let i = 0; i < doomed.length; i += DELETE_CHUNK) {
+      if (i > 0 && budget.clock() >= budget.deadline) return false;
+      await deleteKeys(o.storage, doomed.slice(i, i + DELETE_CHUNK));
+    }
     if (stop || page.cursor === null) return true;
-    if (budget.clock() >= budget.deadline) return false;
     cursor = page.cursor;
   }
 }
 
-/** First letters of the site ids (a digit-led id lists by its whole id). */
-function undatedPrefixes(): string[] {
-  const out = new Set<string>();
-  for (const id of catalog.siteById.keys())
-    out.add(
-      `${READER_PICTURE_PREFIX}${/^[a-z]/i.test(id) ? id.slice(0, 1) : `${id}_`}`,
-    );
-  return [...out].sort();
-}
-
 /**
- * Deletes pictures in day folders older than 31 days plus old undated keys,
- * except pictures of saved stories. False when cut short by the budget.
+ * Deletes every key in day folders older than 31 days, except pictures of
+ * saved stories. False when cut short by the budget.
  */
 async function prunePictures(
   o: {
@@ -253,12 +231,12 @@ async function prunePictures(
     .slice(0, 10);
 
   // Dated folders sort oldest first, so the walk stops at the first fresh one.
-  const dated = await sweepPrefix(
-    { exec: o.exec, storage: lister },
+  return sweepPrefix(
+    { storage: lister },
     READER_PICTURE_PREFIX,
     budget,
     async (keys) => {
-      const old: { key: string; id: string }[] = [];
+      const old: { key: string; id: string | null }[] = [];
       let stop = false;
       for (const key of keys) {
         const m = DATED_KEY.exec(key);
@@ -267,47 +245,21 @@ async function prunePictures(
           stop = true;
           break;
         }
-        old.push({ key, id: m[2] ?? '' });
+        // Saved stories keep `<id>.webp`; anything else in an old folder goes.
+        old.push({ key, id: FILE_ID.exec(m[2] ?? '')?.[1] ?? null });
       }
       const saved = await savedAmong(
         o.exec,
-        old.map((k) => k.id),
+        old.flatMap((k) => (k.id === null ? [] : [k.id])),
       );
       return {
-        doomed: old.filter((k) => !saved.has(k.id)).map((k) => k.key),
+        doomed: old
+          .filter((k) => k.id === null || !saved.has(k.id))
+          .map((k) => k.key),
         stop,
       };
     },
   );
-  if (!dated) return false;
-
-  for (const prefix of undatedPrefixes()) {
-    const ok = await sweepPrefix(
-      { exec: o.exec, storage: lister },
-      prefix,
-      budget,
-      async (keys) => {
-        const undated = keys.flatMap((key) => {
-          const m = UNDATED_KEY.exec(key);
-          return m ? [{ key, id: m[1] ?? '' }] : [];
-        });
-        const ids = undated.map((k) => k.id);
-        const [saved, fresh] = await Promise.all([
-          savedAmong(o.exec, ids),
-          freshAmong(o.exec, ids, o.now),
-        ]);
-        return {
-          doomed: undated
-            .filter((k) => !saved.has(k.id) && !fresh.has(k.id))
-            .map((k) => k.key),
-          stop: false,
-        };
-      },
-    );
-    if (!ok) return false;
-    if (budget.clock() >= budget.deadline) return false;
-  }
-  return true;
 }
 
 /** Fold one user's batches into one, keeping only ops for stories that exist. */
@@ -412,25 +364,24 @@ export async function pruneReader(o: PruneOptions): Promise<{ done: boolean }> {
     if (more && clock() >= deadline) return { done: false };
   }
 
-  const budget: Budget = { used, maxBatches, deadline, clock };
-  const picturesDone = await prunePictures(
-    { exec: o.exec, storage: o.storage, now: o.now },
-    budget,
-  );
-  if (!picturesDone) return { done: false };
-  used = budget.used;
-
   const skipUsers = new Set<string>();
   for (;;) {
     const users = await usersToCompact({ exec: o.exec, batchSize }, skipUsers);
-    if (users.length === 0) return { done: true };
+    if (users.length === 0) break;
     if (used >= maxBatches) return { done: false };
     used++;
     for (const userId of users) {
       skipUsers.add(userId);
       await compactUser({ exec: o.exec, db: o.db, now: o.now }, userId);
     }
-    if (users.length < batchSize) return { done: true };
+    if (users.length < batchSize) break;
     if (clock() >= deadline) return { done: false };
   }
+  // Last, so a long picture phase can never starve the compaction.
+  const budget: Budget = { used, maxBatches, deadline, clock };
+  const picturesDone = await prunePictures(
+    { exec: o.exec, storage: o.storage, now: o.now },
+    budget,
+  );
+  return { done: picturesDone };
 }

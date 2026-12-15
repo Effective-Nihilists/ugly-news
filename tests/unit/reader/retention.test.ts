@@ -168,13 +168,6 @@ describe('pruneReader', () => {
     expect(deletes).toEqual([]);
   });
 
-  it('deletes the row but not a picture key outside the reader prefix', async () => {
-    await story('x', OLD, 'avatars/someone.webp');
-    expect(await run()).toEqual({ done: true });
-    expect(await storyIds()).toEqual([]);
-    expect(deletes).toEqual([]);
-  });
-
   it('stops between batches once the deadline has passed', async () => {
     for (let i = 0; i < 5; i++) await story(`s${i}`, OLD);
     const r = await run({ batchSize: 2, deadlineMs: 0, clock: () => 1 });
@@ -220,24 +213,70 @@ describe('pruneReader', () => {
     expect(files.size).toBe(0);
   });
 
-  it('sweeps old undated keys only when the row is gone or old', async () => {
-    await story('xkcd_old', OLD);
-    await story('xkcd_new', FRESH);
-    await save('xkcd_savedold');
-    for (const id of ['xkcd_old', 'xkcd_new', 'xkcd_gone', 'xkcd_savedold'])
-      files.add(`reader/img/${id}.webp`);
-    expect(await run()).toEqual({ done: true });
-    expect([...files].sort()).toEqual([
-      'reader/img/xkcd_new.webp',
-      'reader/img/xkcd_savedold.webp',
-    ]);
-  });
-
   it('only lists and deletes under the reader prefix', async () => {
     files.add('avatars/x.webp').add(dayKey(60, 'a'));
     await run();
     expect(files.has('avatars/x.webp')).toBe(true);
     expect(listed.every((p) => p.startsWith('reader/img/'))).toBe(true);
+  });
+
+  it('deletes every key in an old folder except saved pictures', async () => {
+    await save('kept');
+    const odd = [
+      `reader/img/${dayKey(40, 'x').split('/')[2]}/note.png`,
+      `reader/img/${dayKey(40, 'x').split('/')[2]}/sub/deep.webp`,
+    ];
+    for (const k of [...odd, dayKey(40, 'kept'), dayKey(40, 'x')]) files.add(k);
+    expect(await run()).toEqual({ done: true });
+    expect([...files]).toEqual([dayKey(40, 'kept')]);
+  });
+
+  it('ignores undated keys and non-date folders', async () => {
+    for (const k of [
+      'reader/img/xkcd_1.webp',
+      'reader/img/notes/a.webp',
+      'reader/img/2020-1-1/a.webp',
+    ])
+      files.add(k);
+    expect(await run()).toEqual({ done: true });
+    expect(files.size).toBe(3);
+  });
+
+  it('checks the deadline before the first list call', async () => {
+    files.add(dayKey(45, 'a'));
+    expect(await run({ deadlineMs: 0, clock: () => 1 })).toEqual({
+      done: false,
+    });
+    expect(listed).toEqual([]);
+    expect(files.size).toBe(1);
+  });
+
+  it('stops between delete chunks of one big page when the deadline passes', async () => {
+    for (let i = 0; i < 450; i++) files.add(dayKey(45, `g${i}`));
+    let calls = 0;
+    // Passes the pre-list check, then expires after the first chunk.
+    const r = await run({ deadlineMs: 1, clock: () => calls++ });
+    expect(r).toEqual({ done: false });
+    expect(files.size).toBe(250);
+    expect(await run()).toEqual({ done: true });
+    expect(files.size).toBe(0);
+  });
+
+  it('compacts mark batches even when the picture phase is cut short', async () => {
+    await story('live', FRESH);
+    await batch('u1', 'b1', [{ s: 'live', r: true, at: NOW - DAY }]);
+    await batch('u1', 'b2', [{ s: 'live', r: false, at: NOW - DAY + 1 }]);
+    for (let i = 0; i < 5; i++) files.add(dayKey(45, `g${i}`));
+    let calls = 0;
+    pageSize = 1;
+    const r = await run({ deadlineMs: 1, clock: () => calls++ });
+    const rows = await db.getDocs(
+      collections.readerMarkBatch,
+      { userId: 'u1' },
+      { limit: 10 },
+    );
+    expect(rows).toHaveLength(1);
+    expect(r.done).toBe(false);
   });
 
   it('keeps going when one picture cannot be deleted', async () => {
