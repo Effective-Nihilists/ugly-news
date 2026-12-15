@@ -158,12 +158,10 @@ async function dailyStep(
     db,
     now,
     storage: {
-      // The picture bucket is a logical name; the adapter's single R2 binding
-      // serves it through its public bucket.
-      delete: async (_bucket, key) => {
+      delete: async (bucket, key) => {
         if (!adapter.storage.delete)
           throw new Error('storage has no delete(); pictures kept');
-        await adapter.storage.delete('public', key);
+        await adapter.storage.delete(bucket, key);
       },
     },
   });

@@ -4,7 +4,7 @@
 // batches so one invocation stays inside its time budget; the caller enqueues a
 // continuation while `done` is false.
 import { dbDefaults } from 'ugly-app/shared';
-import type { SqliteExec } from 'ugly-app/server';
+import type { SqliteExec, StorageBucket } from 'ugly-app/server';
 import { z } from 'zod';
 import { collections } from '../../shared/collections';
 import {
@@ -16,7 +16,7 @@ import { ReaderMarkBatchSchema } from '../../shared/reader/schemas';
 import type { ReaderMarkBatch } from '../../shared/reader/types';
 import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
-import { READER_PICTURE_BUCKET } from './pictureBucket';
+import { READER_PICTURE_BUCKET, READER_PICTURE_PREFIX } from './pictureBucket';
 
 /** Stories stay this long after they were published. */
 export const STORY_TTL_MS = 30 * 24 * 3_600_000;
@@ -24,8 +24,13 @@ export const STORY_TTL_MS = 30 * 24 * 3_600_000;
 export const MAX_PRUNE_ROUNDS = 60;
 
 export interface PictureStorage {
-  delete(bucket: string, key: string): Promise<void>;
+  delete(bucket: StorageBucket, key: string): Promise<void>;
 }
+
+/** A run stops starting new batches this long after it began (job limit 60 s). */
+export const PRUNE_BUDGET_MS = 40_000;
+/** Picture deletes in flight at once. */
+const PICTURE_CONCURRENCY = 4;
 
 export interface PruneOptions {
   exec: SqliteExec;
@@ -35,6 +40,10 @@ export interface PruneOptions {
   now: number;
   batchSize?: number;
   maxBatches?: number;
+  /** Clock time after which no new batch starts (default: start + 40 s). */
+  deadlineMs?: number;
+  /** The wall clock the deadline is read against (default Date.now). */
+  clock?: () => number;
 }
 
 const StoryRow = z.object({ id: z.string(), imageKey: z.string().nullable() });
@@ -91,21 +100,32 @@ async function pruneStories(
     [o.now - STORY_TTL_MS, JSON.stringify([...skipIds]), o.batchSize],
   );
   const gone: string[] = [];
-  for (const s of found) {
-    if (s.imageKey !== null) {
-      try {
-        await o.storage.delete(READER_PICTURE_BUCKET, s.imageKey);
-      } catch (error) {
-        // Keep the row so tomorrow's run retries the picture.
-        console.error(
-          `[reader/retention] picture ${s.imageKey} not deleted: ${error instanceof Error ? error.message : String(error)}`,
-        );
-        skipIds.add(s.id);
-        continue;
+  const pending = [...found];
+  const worker = async (): Promise<void> => {
+    for (let s = pending.shift(); s !== undefined; s = pending.shift()) {
+      if (s.imageKey !== null) {
+        if (!s.imageKey.startsWith(READER_PICTURE_PREFIX)) {
+          // Not ours: never delete an arbitrary public object. The row still goes.
+          console.warn(
+            `[reader/retention] story ${s.id}: picture key ${s.imageKey} is outside ${READER_PICTURE_PREFIX}; not deleted`,
+          );
+        } else {
+          try {
+            await o.storage.delete(READER_PICTURE_BUCKET, s.imageKey);
+          } catch (error) {
+            // Keep the row so tomorrow's run retries the picture.
+            console.error(
+              `[reader/retention] picture ${s.imageKey} not deleted: ${error instanceof Error ? error.message : String(error)}`,
+            );
+            skipIds.add(s.id);
+            continue;
+          }
+        }
       }
+      gone.push(s.id);
     }
-    gone.push(s.id);
-  }
+  };
+  await Promise.all(Array.from({ length: PICTURE_CONCURRENCY }, worker));
   await deleteIds(o.exec, 'readerStory', gone);
   return found.length >= o.batchSize;
 }
@@ -195,6 +215,8 @@ async function usersToCompact(
  * users. `done: false` means work remains and the caller should continue.
  */
 export async function pruneReader(o: PruneOptions): Promise<{ done: boolean }> {
+  const clock = o.clock ?? Date.now;
+  const deadline = o.deadlineMs ?? clock() + PRUNE_BUDGET_MS;
   const batchSize = o.batchSize ?? 200;
   const maxBatches = o.maxBatches ?? 60;
   // The framework creates a table on first access; raw SQL needs it to exist.
@@ -211,6 +233,7 @@ export async function pruneReader(o: PruneOptions): Promise<{ done: boolean }> {
       { exec: o.exec, storage: o.storage, now: o.now, batchSize },
       skipStories,
     );
+    if (more && clock() >= deadline) return { done: false };
   }
 
   const skipUsers = new Set<string>();
@@ -224,5 +247,6 @@ export async function pruneReader(o: PruneOptions): Promise<{ done: boolean }> {
       await compactUser({ exec: o.exec, db: o.db, now: o.now }, userId);
     }
     if (users.length < batchSize) return { done: true };
+    if (clock() >= deadline) return { done: false };
   }
 }

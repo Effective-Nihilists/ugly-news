@@ -108,15 +108,29 @@ beforeEach(() => {
 
 describe('pruneReader', () => {
   it('deletes stories and pictures older than 30 days', async () => {
-    await story('old1', OLD, 'pics/old1.webp');
+    await story('old1', OLD, 'reader/img/old1.webp');
     await story('old2', OLD);
-    await story('new1', FRESH, 'pics/new1.webp');
+    await story('new1', FRESH, 'reader/img/new1.webp');
     const r = await run();
     expect(r).toEqual({ done: true });
     expect(await storyIds()).toEqual(['new1']);
     expect(deletes).toEqual([
-      { bucket: READER_PICTURE_BUCKET, key: 'pics/old1.webp' },
+      { bucket: READER_PICTURE_BUCKET, key: 'reader/img/old1.webp' },
     ]);
+  });
+
+  it('deletes the row but not a picture key outside the reader prefix', async () => {
+    await story('x', OLD, 'avatars/someone.webp');
+    expect(await run()).toEqual({ done: true });
+    expect(await storyIds()).toEqual([]);
+    expect(deletes).toEqual([]);
+  });
+
+  it('stops between batches once the deadline has passed', async () => {
+    for (let i = 0; i < 5; i++) await story(`s${i}`, OLD);
+    const r = await run({ batchSize: 2, deadlineMs: 0, clock: () => 1 });
+    expect(r).toEqual({ done: false });
+    expect(await storyIds()).toHaveLength(3);
   });
 
   it('runs on an empty database', async () => {
@@ -124,8 +138,8 @@ describe('pruneReader', () => {
   });
 
   it('keeps saved stories and their pictures', async () => {
-    await story('kept', OLD, 'pics/kept.webp');
-    await story('gone', OLD, 'pics/gone.webp');
+    await story('kept', OLD, 'reader/img/kept.webp');
+    await story('gone', OLD, 'reader/img/gone.webp');
     await db.setDoc(collections.readerSaved, {
       _id: 'u1_kept',
       userId: 'u1',
@@ -135,19 +149,19 @@ describe('pruneReader', () => {
     });
     await run();
     expect(await storyIds()).toEqual(['kept']);
-    expect(deletes.map((d) => d.key)).toEqual(['pics/gone.webp']);
+    expect(deletes.map((d) => d.key)).toEqual(['reader/img/gone.webp']);
   });
 
   it('keeps the row when its picture cannot be deleted, and retries next run', async () => {
-    await story('a', OLD, 'pics/a.webp');
-    await story('b', OLD, 'pics/b.webp');
-    failKeys.add('pics/a.webp');
+    await story('a', OLD, 'reader/img/a.webp');
+    await story('b', OLD, 'reader/img/b.webp');
+    failKeys.add('reader/img/a.webp');
     expect(await run({ batchSize: 1 })).toEqual({ done: true });
     expect(await storyIds()).toEqual(['a']);
     failKeys.clear();
     await run();
     expect(await storyIds()).toEqual([]);
-    expect(deletes.map((d) => d.key)).toContain('pics/a.webp');
+    expect(deletes.map((d) => d.key)).toContain('reader/img/a.webp');
   });
 
   it('stops after maxBatches and reports done: false', async () => {
