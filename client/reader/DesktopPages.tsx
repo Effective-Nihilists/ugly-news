@@ -11,7 +11,7 @@ import {
   QuietLink,
   type FilterModel,
 } from './Landing';
-import { spreadCells, type CellKind } from './spreadCells';
+import type { Cell, CellKind } from './spreadCells';
 import { ageText, pictureMode } from './StoryCardView';
 import { color } from './theme';
 
@@ -297,12 +297,15 @@ function StoryCell({
 /** One full-height computer page. `pageIndex` is the spread's, 0-based. */
 export function SpreadPage({
   spread,
+  cells,
   pageIndex,
   onOpen,
   onOpenMenu,
   keep,
 }: {
   spread: Spread;
+  /** Where its stories sit (`placedCells`). */
+  cells: Cell[];
   pageIndex: number;
   onOpen: (id: string) => void;
   onOpenMenu: () => void;
@@ -333,7 +336,7 @@ export function SpreadPage({
           gap: '26px 30px',
         }}
       >
-        {spreadCells(spread, pageIndex).map((c) => (
+        {cells.map((c) => (
           <StoryCell
             key={c.card.id}
             card={c.card}

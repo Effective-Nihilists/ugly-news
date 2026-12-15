@@ -20,6 +20,8 @@ import { useUserId, type PrepareState } from './api';
 import { DesktopLanding, SpreadPage } from './DesktopPages';
 import { desktopMarks, phoneMarks } from './marking';
 import { createStore } from './MenuPopup';
+import { usePagerTrace } from './pagerTrace';
+import { placedCells, type FrozenLayouts } from './spreadCells';
 import {
   EndPage,
   LOAD_AHEAD,
@@ -65,9 +67,12 @@ export function DesktopPager(): React.ReactElement {
   /** Pages kept unread, by their first story's id. */
   const [kept, setKept] = useState<Set<string>>(() => new Set());
 
+  /** Each page's layout, kept from when it was first on screen. */
+  const frozen = useRef<FrozenLayouts>(new Map());
   const onNewList = useCallback((fromMenu: boolean) => {
     setIndex(fromMenu ? 1 : 0);
     setKept(new Set());
+    frozen.current = new Map();
   }, []);
   const session = useReaderSession({ onNewList, menuOptions: MENU_OPTIONS });
   const { signedIn, filter, stories, model, openMenu, menuIsOpen, goHome } =
@@ -127,18 +132,20 @@ export function DesktopPager(): React.ReactElement {
     loadMore,
   ]);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const trace = usePagerTrace(rootRef, index, spreads.length + 2);
   const onIndexChange = useCallback(
     (to: number, from: number) => {
+      trace(from, to);
       const { spreads: s, kept: k } = latest.current;
       const ids = desktopMarks(from - 1, to - 1, s, k);
       if (ids.length > 0) markRead(ids);
       setIndex(to);
     },
-    [markRead],
+    [markRead, trace],
   );
 
   // ─── Focus and keys ───────────────────────────────────────────────────────
-  const rootRef = useRef<HTMLDivElement>(null);
   const focusPager = useCallback(() => {
     const el = rootRef.current?.querySelector<HTMLElement>(
       '[aria-roledescription="carousel"]',
@@ -316,6 +323,7 @@ export function DesktopPager(): React.ReactElement {
     return (
       <SpreadPage
         spread={spread}
+        cells={placedCells(spread, i - 1, frozen.current, i === index)}
         pageIndex={i - 1}
         onOpen={openStory}
         onOpenMenu={openMenu}
