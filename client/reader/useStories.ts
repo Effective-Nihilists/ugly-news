@@ -2,10 +2,9 @@
 // the session list stable: nothing leaves the list while reading, even once
 // marked read. A filter or group change starts a new list.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MarkOp } from '../../shared/reader/marks';
 import type { StoryCard } from '../../shared/reader/types';
-import { useReaderApi, useSignedIn, type PrepareState } from './api';
-import { createOutbox, safeStorage, type Outbox } from './outbox';
+import { useReaderApi, useUserId, type PrepareState } from './api';
+import { createUserOutbox, safeStorage, type Outbox } from './outbox';
 import {
   appendPage,
   emptyStories,
@@ -18,21 +17,10 @@ import {
 
 export type StoryFilter = 'unread' | 'read' | 'saved';
 
-// One outbox per tab: every op lands in the same storage key, and two outboxes
-// on it would send the same ops twice. The send target follows the latest api.
-let sharedOutbox: Outbox | null = null;
-let sharedSend: (ops: MarkOp[]) => Promise<void> = () =>
-  Promise.reject(new Error('reader api not ready'));
-
-function outboxFor(send: (ops: MarkOp[]) => Promise<void>): Outbox {
-  sharedSend = send;
-  sharedOutbox ??= createOutbox({
-    send: (ops) => sharedSend(ops),
-    storage: safeStorage(),
-    key: 'reader-outbox',
-  });
-  return sharedOutbox;
-}
+// One outbox per tab, for the signed-in user only: ops are stored per user and
+// a sign-out or user change disposes the old outbox, so marks never go out
+// under another account. Marks made signed out are never queued.
+const userOutbox = createUserOutbox({ storage: safeStorage() });
 
 export interface UseStories {
   list: StoryCard[];
@@ -53,7 +41,8 @@ export function useStories(
   groupIds: string[],
 ): UseStories {
   const api = useReaderApi();
-  const signedIn = useSignedIn();
+  const userId = useUserId();
+  const signedIn = userId !== null;
   const key = `${filter}|${[...groupIds].sort().join(',')}`;
 
   const [state, setState] = useState<StoriesState>(() => emptyStories(key));
@@ -67,8 +56,8 @@ export function useStories(
 
   const outboxRef = useRef<Outbox | null>(null);
   useEffect(() => {
-    outboxRef.current = signedIn ? outboxFor((ops) => api.mark(ops)) : null;
-  }, [api, signedIn]);
+    outboxRef.current = userOutbox.forUser(userId, (ops) => api.mark(ops));
+  }, [api, userId]);
 
   const load = useCallback(
     (from: StoriesState) => {

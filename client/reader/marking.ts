@@ -25,18 +25,21 @@ export function phoneMarks(
 /**
  * Computer: `from` and `to` are page indexes (−1 is the landing page). Moving
  * forward marks every story on each page left behind, so a jump of several
- * pages marks all of them. Pages in `keptUnread` (by index) are skipped.
+ * pages marks all of them. A page is kept unread when its first story's id is
+ * in `keptUnread`: ids, not positions, because pages re-pack when more stories
+ * load or a comic's size arrives.
  */
 export function desktopMarks(
   from: number,
   to: number,
   spreads: Spread[],
-  keptUnread: Set<number>,
+  keptUnread: Set<string>,
 ): string[] {
   const ids: string[] = [];
   for (let p = Math.max(from, 0); p < to && p < spreads.length; p++) {
-    if (keptUnread.has(p)) continue;
-    for (const c of spreads[p]!.cards) if (!c.read) ids.push(c.id);
+    const cards = spreads[p]!.cards;
+    if (cards[0] && keptUnread.has(cards[0].id)) continue;
+    for (const c of cards) if (!c.read) ids.push(c.id);
   }
   return ids;
 }

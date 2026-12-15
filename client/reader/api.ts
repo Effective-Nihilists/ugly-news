@@ -107,7 +107,7 @@ export function useReaderApi(): ReaderApi {
   }, [socket]);
 }
 
-/** True when a user is signed in; marks and saves need an account. */
-export function useSignedIn(): boolean {
-  return Boolean(useAppOptional()?.userId);
+/** The signed-in user's id, or null when signed out. Marks and saves need one. */
+export function useUserId(): string | null {
+  return useAppOptional()?.userId || null;
 }
