@@ -165,7 +165,11 @@ describe('readerPrepare', () => {
       }),
     );
     const { deps, enqueue } = prepareDeps();
-    await readerPrepare(deps, USER, ['the-verge_1', 'the-verge_2', 'the-verge_3']);
+    await readerPrepare(deps, USER, [
+      'the-verge_1',
+      'the-verge_2',
+      'the-verge_3',
+    ]);
     expect(enqueue.mock.calls).toEqual([[['the-verge_1', 'the-verge_2']]]);
   });
 

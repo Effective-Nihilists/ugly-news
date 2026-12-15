@@ -12,11 +12,7 @@ import { describeError, ingestFeed, type Fetcher } from './ingest';
 import { enqueueTask } from './queue';
 import type { ImageCodec } from './codec';
 import { takeImagesConversion } from './imagesCap';
-import {
-  prepareStories,
-  prepareStory,
-  type PrepareStoryDeps,
-} from './prepare';
+import { prepareStories, prepareStory, type PrepareStoryDeps } from './prepare';
 import { MAX_PRUNE_ROUNDS, pruneReader } from './retention';
 import { safeFetch } from './safeFetch';
 
