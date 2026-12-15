@@ -5,6 +5,7 @@
 // WASM codec as the fallback)
 // and, for summary-only feeds, fetches and cleans the article.
 import type { ImagesAdapter, StorageAdapter } from 'ugly-app/server';
+import { getAdapter } from 'ugly-app/server/adapter/workers';
 import type { DocFields } from 'ugly-app/shared';
 import { collections } from '../../shared/collections';
 import { catalog } from '../../shared/reader/catalog';
@@ -19,9 +20,11 @@ import { convertPicture, type ImageCodec } from './codec';
 import { isTransientD1Error, withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { imageSize } from './imageSize';
+import { takeImagesConversion } from './imagesCap';
 import { describeError, type Fetcher } from './ingest';
 import { pictureKey, READER_PICTURE_BUCKET } from './pictureBucket';
 import { enqueueTask } from './queue';
+import { safeFetch } from './safeFetch';
 import { adapterDeps, cardImage, cardImageState } from './stories';
 
 /** Ids per readerPrepare call. */
@@ -50,7 +53,15 @@ export interface PrepareDeps {
   imageUrl: (key: string) => string;
   /** Queue one readerPrepareStories job for these stories. */
   enqueue: (storyIds: string[]) => Promise<void>;
+  /**
+   * Pictures done in the call: download, resize through the Images binding,
+   * store. Absent, or no binding (Node dev), and pictures go to the job.
+   */
+  picture?: PictureNowDeps;
 }
+
+/** What a picture needs in the call: everything but the fallback codec. */
+export type PictureNowDeps = Omit<PrepareStoryDeps, 'codec'>;
 
 /** The request-time deps: the story list's picture mapping and the queue. */
 export function prepareDeps(db: ReaderDb): PrepareDeps {
@@ -60,6 +71,12 @@ export function prepareDeps(db: ReaderDb): PrepareDeps {
     now,
     imageUrl,
     enqueue: (storyIds) => enqueueTask('readerPrepareStories', { storyIds }),
+    picture: {
+      images: getAdapter().images,
+      storage: getAdapter().storage,
+      allowImages: () => takeImagesConversion(db, Date.now()),
+      fetcher: safeFetch,
+    },
   };
 }
 
@@ -80,9 +97,13 @@ function needsWork(
 }
 
 /**
- * Queues the work these stories still need and reports where each stands.
- * Unknown ids are left out. Article work is queued for signed-in callers only;
- * the picture is shared by everyone, so any caller queues it.
+ * Prepares the stories the reader is about to reach. The picture is done in
+ * the call (download, resize through the Images binding, store), so the
+ * answer carries it ready. The article, and a picture the binding cannot take
+ * (over the daily cap, a binding error, Node dev), go to one
+ * readerPrepareStories job. Unknown ids are left out. Article work is for
+ * signed-in callers only; the picture is shared by everyone, so any caller
+ * prepares it.
  */
 export async function readerPrepare(
   deps: PrepareDeps,
@@ -94,8 +115,9 @@ export async function readerPrepare(
     ? await withD1Retry(() => deps.db.getByIds(collections.readerStory, ids))
     : [];
 
-  const states: PrepareState[] = [];
-  const queued: string[] = [];
+  const stories: ReaderStory[] = [];
+  const pictureNow: ReaderStory[] = [];
+  const queued = new Set<string>();
   for (const [i, found] of docs.entries()) {
     const id = ids[i];
     if (!found || id === undefined) continue;
@@ -104,6 +126,7 @@ export async function readerPrepare(
     const article =
       userId !== null && needsWork(s.articleState, s.prepareAt, deps.now);
     if (picture || article) {
+      // Marking pending first keeps a second caller from doing the same work.
       const fields: DocFields<ReaderStory> = { prepareAt: deps.now };
       if (picture) fields.imageState = 'pending';
       if (article) fields.articleState = 'pending';
@@ -112,27 +135,77 @@ export async function readerPrepare(
       );
       if (updated) {
         s = updated;
-        queued.push(id);
+        if (article) queued.add(id);
+        if (picture) {
+          if (deps.picture?.images) pictureNow.push(s);
+          else queued.add(id);
+        }
       }
     }
-    states.push({
-      id,
-      imageState: cardImageState(s.imageState),
-      image: cardImage(s, deps.imageUrl),
-      articleState: s.articleState,
+    stories.push(s);
+  }
+
+  const done = new Map<string, ReaderStory>();
+  const pictureDeps = deps.picture;
+  if (pictureDeps) {
+    await inLanes(pictureNow, async (s) => {
+      try {
+        const fields = await preparePicture(s._id, s, pictureDeps, null);
+        if (!fields) {
+          queued.add(s._id);
+          return;
+        }
+        const updated = await withD1Retry(() =>
+          deps.db.setDocFieldsOrIgnore(collections.readerStory, s._id, fields),
+        );
+        if (updated) done.set(s._id, updated);
+      } catch (e) {
+        // Storing the result failed: the job does the picture again.
+        console.warn(
+          `[reader/prepare] ${s._id}: picture not stored in the call, queued: ${describeError(e)}`,
+        );
+        queued.add(s._id);
+      }
     });
   }
-  // One job for the whole call, so its stories are prepared side by side
-  // instead of one queue message after another.
-  if (queued.length > 0) {
-    await deps.enqueue(queued).catch((e: unknown) => {
+
+  if (queued.size > 0) {
+    const jobIds = [...queued];
+    await deps.enqueue(jobIds).catch((e: unknown) => {
       // The stories stay pending; the next call after 2 minutes retries.
       console.error(
-        `[reader/prepare] could not queue ${queued.join(', ')}: ${describeError(e)}`,
+        `[reader/prepare] could not queue ${jobIds.join(', ')}: ${describeError(e)}`,
       );
     });
   }
+
+  const states = stories.map((found) => {
+    const s = done.get(found._id) ?? found;
+    return {
+      id: s._id,
+      imageState: cardImageState(s.imageState),
+      image: cardImage(s, deps.imageUrl),
+      articleState: s.articleState,
+    };
+  });
   return { states };
+}
+
+/** Runs `work` over `items`, PREPARE_JOB_CONCURRENCY at a time. */
+async function inLanes<T>(
+  items: T[],
+  work: (item: T) => Promise<void>,
+): Promise<void> {
+  let next = 0;
+  const lane = async (): Promise<void> => {
+    while (next < items.length) await work(items[next++]!);
+  };
+  await Promise.all(
+    Array.from(
+      { length: Math.min(PREPARE_JOB_CONCURRENCY, items.length) },
+      lane,
+    ),
+  );
 }
 
 // ─── Job ─────────────────────────────────────────────────────────────────────
@@ -167,7 +240,7 @@ async function store(
   storyId: string,
   publishedAt: number,
   webp: { bytes: Uint8Array; width: number; height: number },
-  deps: PrepareStoryDeps,
+  deps: PictureNowDeps,
 ): Promise<PictureFields> {
   const key = pictureKey(storyId, publishedAt);
   await deps.storage.put(READER_PICTURE_BUCKET, key, webp.bytes, 'image/webp');
@@ -182,7 +255,7 @@ async function store(
 /** The daily cap's answer; a failure to read it uses the codec. */
 async function mayUseBinding(
   storyId: string,
-  deps: PrepareStoryDeps,
+  deps: PictureNowDeps,
 ): Promise<boolean> {
   try {
     return await deps.allowImages();
@@ -207,13 +280,19 @@ function withCodecLock<T>(run: () => Promise<T>): Promise<T> {
   return result;
 }
 
+/**
+ * Downloads and resizes one story's picture. `codec` null means the call is
+ * a request: a picture the binding cannot take returns null, for the job.
+ */
 async function preparePicture(
   storyId: string,
   s: ReaderStory,
-  deps: PrepareStoryDeps,
-): Promise<PictureFields> {
+  deps: PictureNowDeps,
+  codec: PrepareStoryDeps['codec'] | null,
+): Promise<PictureFields | null> {
   if (!s.imageSrc)
     return { imageState: 'none', imageKey: null, imageW: null, imageH: null };
+  if (!codec && !deps.images) return null;
   try {
     const res = await deps.fetcher(s.imageSrc, {
       timeoutMs: PICTURE_TIMEOUT_MS,
@@ -259,8 +338,9 @@ async function preparePicture(
       if (webp) return await store(storyId, s.publishedAt, webp, deps);
     }
 
+    if (!codec) return null;
     const result = await withCodecLock(async () =>
-      convertPicture(await deps.codec(), bytes, {
+      convertPicture(await codec(), bytes, {
         maxWidth: PICTURE_MAX_WIDTH,
         quality,
       }),
@@ -314,7 +394,7 @@ export async function prepareStory(
   if (!picture && !article) return;
 
   const [pictureFields, articleFields] = await Promise.all([
-    picture ? preparePicture(storyId, s, deps) : null,
+    picture ? preparePicture(storyId, s, deps, deps.codec) : null,
     article ? prepareArticle(s, deps) : null,
   ]);
   const fields: DocFields<ReaderStory> = {

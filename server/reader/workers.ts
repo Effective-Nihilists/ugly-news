@@ -218,7 +218,7 @@ export function createReaderWorkers(
     // The hour's feed checks run as a chain: one batch queued at a time, the
     // next queued when it ends, so they hold at most one queue consumer. The
     // queue takes one message per batch with no wait and up to 5 consumers
-    // (.uglyapp), so a readerPrepareStory job starts at once on a free one.
+    // (.uglyapp), so a prepare job starts at once on a free one.
     readerHourly: async () => {
       const due = await dueSiteIds(getDb(), now());
       for (const chain of chunks(due, FEED_CHAIN_MAX)) {

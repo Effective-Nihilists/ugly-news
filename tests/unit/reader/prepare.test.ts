@@ -264,6 +264,85 @@ describe('readerPrepare', () => {
   });
 });
 
+describe('readerPrepare: pictures in the call', () => {
+  /** Request deps that can do pictures now, through a fake Images binding. */
+  function withPictures(
+    images: ImagesAdapter | undefined = fakeImages(),
+    allow = true,
+  ) {
+    const p = prepareDeps();
+    const t = storyDeps(response(fixture('small.jpg')), images);
+    const { codec: _codec, ...picture } = t.deps;
+    p.deps.picture = { ...picture, allowImages: () => Promise.resolve(allow) };
+    return { ...p, put: t.put, fetcher: t.fetcher };
+  }
+
+  it('resizes the picture during the call and returns it ready', async () => {
+    await put(story('the-verge', 1));
+    const t = withPictures();
+    const r = await readerPrepare(t.deps, null, ['the-verge_1']);
+    expect(t.enqueue).not.toHaveBeenCalled();
+    expect(t.put).toHaveBeenCalledTimes(1);
+    const s = await get('the-verge_1');
+    expect(s.imageState).toBe('ready');
+    expect(r.states[0]).toEqual({
+      id: 'the-verge_1',
+      imageState: 'ready',
+      image: { src: `https://cdn.test/${s.imageKey}`, w: 1200, h: 900 },
+      articleState: 'todo',
+    });
+  });
+
+  it('a signed-in call does the picture now and queues only the article', async () => {
+    await put(story('the-verge', 1));
+    const t = withPictures();
+    const r = await readerPrepare(t.deps, USER, ['the-verge_1']);
+    expect(t.enqueue.mock.calls).toEqual([[['the-verge_1']]]);
+    expect(r.states[0]?.imageState).toBe('ready');
+    expect(r.states[0]?.articleState).toBe('pending');
+  });
+
+  it('over the daily Images cap the picture goes to the job', async () => {
+    await put(story('the-verge', 1));
+    const t = withPictures(fakeImages(), false);
+    const r = await readerPrepare(t.deps, null, ['the-verge_1']);
+    expect(t.enqueue.mock.calls).toEqual([[['the-verge_1']]]);
+    expect(r.states[0]?.imageState).toBe('pending');
+    expect((await get('the-verge_1')).imageState).toBe('pending');
+  });
+
+  it('without the binding (Node dev) the picture goes to the job unfetched', async () => {
+    await put(story('the-verge', 1));
+    const t = withPictures();
+    t.deps.picture!.images = undefined;
+    await readerPrepare(t.deps, null, ['the-verge_1']);
+    expect(t.fetcher).not.toHaveBeenCalled();
+    expect(t.enqueue.mock.calls).toEqual([[['the-verge_1']]]);
+  });
+
+  it('a binding failure hands the picture to the job', async () => {
+    await put(story('the-verge', 1));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const t = withPictures(
+      fakeImages(() => Promise.reject(new Error('9422'))),
+    );
+    const r = await readerPrepare(t.deps, null, ['the-verge_1']);
+    expect(t.enqueue.mock.calls).toEqual([[['the-verge_1']]]);
+    expect(r.states[0]?.imageState).toBe('pending');
+  });
+
+  it('a dead picture is marked failed in the call, with no job', async () => {
+    await put(story('the-verge', 1));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const t = withPictures();
+    t.deps.picture!.fetcher = () =>
+      Promise.resolve(response(new Uint8Array(), 403));
+    const r = await readerPrepare(t.deps, null, ['the-verge_1']);
+    expect(t.enqueue).not.toHaveBeenCalled();
+    expect(r.states[0]?.imageState).toBe('failed');
+  });
+});
+
 // ─── prepareStory ────────────────────────────────────────────────────────────
 
 function image(width: number, height: number): ImageData {
