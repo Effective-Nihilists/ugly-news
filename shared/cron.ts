@@ -12,8 +12,8 @@ export const DAILY = '0 10 * * *';
 export const cronTasks = defineWorkers({
   // ── Scheduled ──────────────────────────────────────────────────────────
   // Hourly: start a chain of readerFeedBatch jobs over every site whose next
-  // check is due. One batch is queued at a time, so preparation jobs never
-  // wait behind the whole hour's feed checks on the single-consumer queue.
+  // check is due. One batch is queued at a time, so the hour's feed checks
+  // hold at most one queue consumer and preparation jobs start at once.
   readerHourly: defineWorker({
     schedule: HOURLY,
     description:

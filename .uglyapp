@@ -31,7 +31,9 @@
   "neon": false,
   "crossOriginIsolation": false,
   "queue": {
-    "maxConcurrency": 1
+    "maxConcurrency": 5,
+    "batchSize": 1,
+    "maxWaitTimeMs": 0
   },
   "staticAssets": {
     "hostBundle": true,

@@ -215,10 +215,10 @@ export function createReaderWorkers(
       return { images: adapter.images, storage: adapter.storage };
     });
   return {
-    // The queue has one consumer (maxConcurrency 1) and no priorities, so the
-    // hour's feed checks run as a chain: one batch queued at a time, the next
-    // queued when it ends. A readerPrepareStory job then waits for at most the
-    // batch running when it was queued, not for every batch of the hour.
+    // The hour's feed checks run as a chain: one batch queued at a time, the
+    // next queued when it ends, so they hold at most one queue consumer. The
+    // queue takes one message per batch with no wait and up to 5 consumers
+    // (.uglyapp), so a readerPrepareStory job starts at once on a free one.
     readerHourly: async () => {
       const due = await dueSiteIds(getDb(), now());
       for (const chain of chunks(due, FEED_CHAIN_MAX)) {
