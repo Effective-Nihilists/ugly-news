@@ -184,7 +184,7 @@ per user.
 ## Starting catalog
 
 728 sites in 63 groups, listed with their feed addresses in
-[2026-12-14-reader-catalog.json](2026-12-14-reader-catalog.json). Each one answered
+[shared/reader/catalog.json](../../../shared/reader/catalog.json). Each one answered
 with a post from the last 30 days on 2026-12-14, tested from a Mac, or had undated
 posts. Every feed must pass the check command again from Cloudflare before it ships;
 replace or drop failures. Feeds that failed that day but matter (The Guardian's other
