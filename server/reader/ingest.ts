@@ -9,7 +9,7 @@ import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { decodeFeedBytes, parseFeed, type ParsedItem } from './parseFeed';
 import { safeFetch, type SafeFetchResult } from './safeFetch';
-import { sanitizeHtml, wordCount } from './sanitize';
+import { capHtml, sanitizeHtml, wordCount } from './sanitize';
 import {
   DAILY_STORY_LIMIT,
   guidHashOf,
@@ -70,12 +70,6 @@ function freshFeed(site: { feedUrl: string }, now: number): ReaderFeed {
   };
 }
 
-function capHtml(html: string): string {
-  return html.length <= MAX_FEED_HTML_CHARS
-    ? html
-    : html.slice(0, MAX_FEED_HTML_CHARS);
-}
-
 function toStory(
   siteId: string,
   item: ParsedItem,
@@ -83,7 +77,7 @@ function toStory(
   now: number,
 ): ReaderStory {
   const guidHash = guidHashOf(item.guid);
-  const feedHtml = capHtml(sanitizeHtml(item.html, url));
+  const feedHtml = capHtml(sanitizeHtml(item.html, url), MAX_FEED_HTML_CHARS);
   const feedFullText = wordCount(feedHtml) >= FULL_TEXT_WORDS;
   return {
     _id: `${siteId}_${guidHash}`,

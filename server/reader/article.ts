@@ -10,6 +10,12 @@ import { loadFragment, sanitizeHtml, wordCount } from './sanitize';
 export const ARTICLE_MIN_WORDS = 150;
 const ARTICLE_TIMEOUT_MS = 10_000;
 const ARTICLE_MAX_BYTES = 3 * 1024 * 1024;
+/**
+ * Cleaned articles longer than this are not stored; the story shows its
+ * preview. With the 200,000-character feed text cap, a story row then stays
+ * under about 1.6 MB even at 3 UTF-8 bytes a character, inside D1's 2 MB.
+ */
+export const ARTICLE_MAX_HTML_CHARS = 300_000;
 
 /** Likely article containers, most specific first. */
 const CONTAINERS = [
@@ -126,7 +132,7 @@ function decode(bytes: Uint8Array, contentType: string): string {
 
 /**
  * The cleaned article at `url`, or null when the page is blocked, is not HTML,
- * or has fewer than 150 words once cleaned.
+ * has fewer than 150 words once cleaned, or is too long to store.
  */
 export async function fetchArticle(
   url: string,
@@ -154,5 +160,11 @@ export async function fetchArticle(
   if (!raw) return null;
   const html = sanitizeHtml(raw, res.url);
   if (wordCount(html) < ARTICLE_MIN_WORDS) return null;
+  if (html.length > ARTICLE_MAX_HTML_CHARS) {
+    console.warn(
+      `[reader/article] ${url}: ${html.length} characters once cleaned, over ${ARTICLE_MAX_HTML_CHARS}; showing the preview`,
+    );
+    return null;
+  }
   return { html };
 }

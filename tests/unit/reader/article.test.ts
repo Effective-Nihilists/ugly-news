@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { fetchArticle } from '../../../server/reader/article';
+import {
+  ARTICLE_MAX_HTML_CHARS,
+  fetchArticle,
+} from '../../../server/reader/article';
 import { wordCount } from '../../../server/reader/sanitize';
 import type { SafeFetchResult } from '../../../server/reader/safeFetch';
 
@@ -110,5 +113,20 @@ describe('fetchArticle', () => {
     const r = await fetchArticle(URL_, fetcherOf(html));
     expect(r?.html).toContain('word159');
     expect(r?.html).not.toContain('too short');
+  });
+
+  it('an article too long to store is left to the preview', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const para = `<p>${words(200)}</p>`;
+    const body = para.repeat(
+      Math.ceil(ARTICLE_MAX_HTML_CHARS / para.length) + 1,
+    );
+    const r = await fetchArticle(
+      URL_,
+      fetcherOf(`<html><body><article>${body}</article></body></html>`),
+    );
+    expect(r).toBeNull();
+    expect(String(warn.mock.calls[0]?.[0])).toContain('showing the preview');
+    warn.mockRestore();
   });
 });

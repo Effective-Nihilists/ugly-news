@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseFeed } from '../../../server/reader/parseFeed';
 import {
+  capHtml,
   plainText,
   sanitizeHtml,
   wordCount,
@@ -186,5 +187,42 @@ describe('plainText and wordCount', () => {
     expect(wordCount('<p>One two</p><p>three, four.</p>')).toBe(4);
     expect(wordCount('')).toBe(0);
     expect(wordCount('<img src="https://i.example/a.jpg">')).toBe(0);
+  });
+});
+
+describe('capHtml', () => {
+  const html = sanitizeHtml(
+    Array.from(
+      { length: 400 },
+      (_, i) =>
+        `<p>Para ${i} with <a href="https://site.example/a?x=${i}&amp;y=2">a link &amp; more</a> and <img src="https://site.example/p${i}.jpg" alt="pic ${i}"> text.</p>`,
+    ).join(''),
+    BASE,
+  );
+
+  it('returns short HTML unchanged', () => {
+    expect(capHtml('<p>hi</p>', 100)).toBe('<p>hi</p>');
+  });
+
+  it('never cuts inside a tag, attribute or entity, at any length', () => {
+    for (let max = 50; max < 5_000; max += 97) {
+      const out = capHtml(html, max);
+      expect(out.length).toBeLessThanOrEqual(max);
+      // Well formed: parsing and sanitising again changes nothing.
+      expect(sanitizeHtml(out, BASE)).toBe(out);
+      expect(out).not.toMatch(/<[^>]*$/);
+      expect(out).not.toMatch(/&[a-z]*$/);
+    }
+  });
+
+  it('keeps the leading content and closes the element it cuts into', () => {
+    const one = sanitizeHtml(
+      `<div><p>${'word '.repeat(2_000)}</p></div>`,
+      BASE,
+    );
+    const out = capHtml(one, 1_000);
+    expect(out.startsWith('<div><p>word word')).toBe(true);
+    expect(out.endsWith('word</p></div>')).toBe(true);
+    expect(out.length).toBeLessThanOrEqual(1_000);
   });
 });

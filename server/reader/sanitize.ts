@@ -328,3 +328,59 @@ export function wordCount(html: string): number {
   if (!text) return 0;
   return text.split(' ').filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
 }
+
+/** A parsed node (domhandler's AnyNode, reached through cheerio's types). */
+type FragmentNode = Parameters<CheerioAPI['contains']>[1];
+
+/**
+ * Keep the leading nodes of `nodes` that fit in `budget` characters of HTML.
+ * The first node that does not fit is shrunk (an element keeps its tags and
+ * the children that fit, a text node is cut at a word) and every node after it
+ * is removed, so the result never ends inside a tag, an attribute or an entity.
+ */
+function keepWithin(
+  $: CheerioAPI,
+  nodes: FragmentNode[],
+  budget: number,
+): void {
+  let left = budget;
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i]!;
+    const size = $.html(node).length;
+    if (size <= left) {
+      left -= size;
+      continue;
+    }
+    for (const later of nodes.slice(i + 1)) $(later).remove();
+    if ('data' in node && typeof node.data === 'string') {
+      // Escaping can lengthen text; capHtml re-checks the total.
+      node.data = node.data.slice(0, left).replace(/\s*\S*$/, '');
+      if (!node.data) $(node).remove();
+    } else if ('children' in node) {
+      const shell = size - ($(node).html() ?? '').length;
+      if (left > shell)
+        keepWithin($, $(node).contents().toArray(), left - shell);
+      else $(node).remove();
+    } else {
+      $(node).remove();
+    }
+    return;
+  }
+}
+
+/**
+ * Sanitised HTML cut to at most `maxChars` characters at a node boundary: never
+ * mid-tag, mid-attribute or mid-entity, with every kept element closed.
+ */
+export function capHtml(html: string, maxChars: number): string {
+  if (html.length <= maxChars) return html;
+  let budget = maxChars;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const $ = loadFragment(html);
+    keepWithin($, $.root().contents().toArray(), budget);
+    const out = $.html().trim();
+    if (out.length <= maxChars) return out;
+    budget = Math.floor(budget * 0.9);
+  }
+  return '';
+}

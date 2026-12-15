@@ -15,7 +15,7 @@ import type {
 import type { ReaderArticleState } from '../../shared/reader/schemas';
 import { fetchArticle } from './article';
 import { convertPicture, type ImageCodec } from './codec';
-import { withD1Retry } from './d1-retry';
+import { isTransientD1Error, withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { imageSize } from './imageSize';
 import { describeError, type Fetcher } from './ingest';
@@ -277,7 +277,25 @@ export async function prepareStory(
     ...(pictureFields ?? {}),
     ...(articleFields ?? {}),
   };
-  await withD1Retry(() =>
-    db.setDocFieldsOrIgnore(collections.readerStory, storyId, fields),
-  );
+  try {
+    await withD1Retry(() =>
+      db.setDocFieldsOrIgnore(collections.readerStory, storyId, fields),
+    );
+  } catch (error) {
+    // A transient error that outlasted the retries is thrown, so the queue
+    // runs the job again. Anything else (a row over D1's size limit) will fail
+    // the same way every time: keep the picture and show the preview, so the
+    // story never stays pending or comes back to the queue.
+    if (isTransientD1Error(error) || !articleFields?.articleHtml) throw error;
+    console.warn(
+      `[reader/prepare] ${storyId}: could not store the article, showing the preview: ${describeError(error)}`,
+    );
+    await withD1Retry(() =>
+      db.setDocFieldsOrIgnore(collections.readerStory, storyId, {
+        ...(pictureFields ?? {}),
+        articleState: 'preview',
+        articleHtml: null,
+      }),
+    );
+  }
 }

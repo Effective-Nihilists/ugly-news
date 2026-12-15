@@ -499,4 +499,70 @@ describe('prepareStory: articles', () => {
     expect(s.articleState).toBe('preview');
     expect(s.articleHtml).toBeNull();
   });
+
+  it('an article too big for the row keeps the picture and shows the preview', async () => {
+    await put(
+      story('the-verge', 1, {
+        imageState: 'pending',
+        articleState: 'pending',
+      }),
+    );
+    // D1 refuses any write that carries the article (a row over 2 MB).
+    const tooBig = new Proxy(db, {
+      get(target, prop, receiver) {
+        const value: unknown = Reflect.get(target, prop, receiver);
+        if (prop !== 'setDocFieldsOrIgnore' || typeof value !== 'function')
+          return value;
+        return (...args: unknown[]) => {
+          const fields = args[2] as { articleHtml?: string | null };
+          if (fields.articleHtml)
+            return Promise.reject(
+              new Error('D1_ERROR: string or blob too big: SQLITE_TOOBIG'),
+            );
+          return Reflect.apply(value, target, args) as unknown;
+        };
+      },
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const t = storyDeps(response(jpegHeader(40, 30)));
+    t.fetcher.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === PIC
+          ? response(jpegHeader(40, 30))
+          : response(
+              new TextEncoder().encode(page),
+              200,
+              'text/html; charset=utf-8',
+            ),
+      ),
+    );
+    await prepareStory(tooBig, 'the-verge_1', t.deps);
+    const s = await get('the-verge_1');
+    expect(s.articleState).toBe('preview');
+    expect(s.articleHtml).toBeNull();
+    expect(s.imageState).toBe('ready');
+    expect(s.imageKey).not.toBeNull();
+    expect(String(warn.mock.calls.at(-1)?.[0])).toContain(
+      'showing the preview',
+    );
+  });
+
+  it('a transient D1 failure is thrown so the queue retries the job', async () => {
+    await put(
+      story('the-verge', 1, { imageState: 'none', articleState: 'pending' }),
+    );
+    const flaky = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === 'setDocFieldsOrIgnore')
+          return () => Promise.reject(new Error('D1_ERROR: internal error'));
+        return Reflect.get(target, prop, receiver) as unknown;
+      },
+    });
+    const t = storyDeps(
+      response(new TextEncoder().encode(page), 200, 'text/html; charset=utf-8'),
+    );
+    await expect(prepareStory(flaky, 'the-verge_1', t.deps)).rejects.toThrow(
+      'internal error',
+    );
+  });
 });
