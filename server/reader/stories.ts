@@ -10,7 +10,7 @@ import type { SqliteExec } from 'ugly-app/server';
 import { z } from 'zod';
 import { collections } from '../../shared/collections';
 import { catalog } from '../../shared/reader/catalog';
-import { MARK_TTL_MS } from '../../shared/reader/marks';
+import { MARK_TTL_MS, UNREAD_COUNT_CAP } from '../../shared/reader/marks';
 import { storyLayout } from '../../shared/reader/layout';
 import { ReaderStorySchema } from '../../shared/reader/schemas';
 import { activeSiteIds } from '../../shared/reader/subscriptions';
@@ -97,7 +97,14 @@ interface Where {
   params: unknown[];
 }
 
-/** Site filter, deduped, unread within the last 30 days (by firstSeenAt). */
+/**
+ * Site filter, deduped, unread within the last 30 days. Both dates are bounded:
+ * `firstSeenAt` is the real rule, and the `publishedAt` bound (same cut-off,
+ * written as the index expression) turns the per-site seek on
+ * idx_readerStory_siteId_publishedAt into a range, so neither the list nor the
+ * count reads a site's older stories. A story first seen in the window but
+ * published before it is left out.
+ */
 function unreadWhere(
   siteIds: string[],
   readIds: string[],
@@ -106,10 +113,11 @@ function unreadWhere(
   const sites = JSON.stringify(siteIds);
   return {
     sql: `${f('s', 'siteId')} ${IN_JSON}
+      AND ${f('s', 'publishedAt')} >= ?
       AND ${f('s', 'firstSeenAt')} >= ?
       AND s._id NOT ${IN_JSON}
       AND ${NOT_A_LATER_COPY}`,
-    params: [sites, since, JSON.stringify(readIds), sites],
+    params: [sites, since, since, JSON.stringify(readIds), sites],
   };
 }
 
@@ -168,11 +176,13 @@ async function listRows(
   return out;
 }
 
+/** Counts at most UNREAD_COUNT_CAP rows, so a big backlog costs no more. */
 async function countRows(sql: SqliteExec, where: Where): Promise<number> {
   const rows = await withD1Retry(() =>
     sql.all(
-      `SELECT COUNT(*) AS n FROM "readerStory" s WHERE ${where.sql}`,
-      where.params,
+      `SELECT COUNT(*) AS n FROM (
+         SELECT 1 FROM "readerStory" s WHERE ${where.sql} LIMIT ?)`,
+      [...where.params, UNREAD_COUNT_CAP],
     ),
   );
   const p = CountRowSchema.safeParse(rows[0]);
@@ -408,15 +418,17 @@ export async function readerStory(
   const article =
     userId !== null && s.articleState === 'full' && s.articleHtml !== null;
   // "This site only shares a preview": the feed lacks the full post AND no
-  // full article is shown AND no fetch is still on its way ('todo'/'pending':
-  // the client shows the feed text and swaps the article in when it lands).
-  // So 'preview' (blocked or could not be cleaned) says previewOnly, and so does
-  // 'full' for a signed-out caller, who is treated as if no article existed.
+  // full article is shown AND, for a signed-in caller, no fetch is still on its
+  // way ('todo'/'pending': the client shows the feed text and swaps the article
+  // in when it lands). A signed-out caller never gets fetched text and never
+  // queues a fetch, so for them any story without full feed text is a preview,
+  // whatever its articleState. 'preview' (blocked or could not be cleaned) is
+  // a preview for everyone.
   const previewOnly =
     !s.feedFullText &&
     !article &&
-    s.articleState !== 'todo' &&
-    s.articleState !== 'pending';
+    (userId === null ||
+      (s.articleState !== 'todo' && s.articleState !== 'pending'));
   return {
     ...card,
     html: article && s.articleHtml !== null ? s.articleHtml : s.feedHtml,

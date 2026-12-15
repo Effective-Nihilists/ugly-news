@@ -6,6 +6,7 @@ import { collections } from '../../../shared/collections';
 import type { ReaderStory } from '../../../shared/reader/types';
 import type { ReaderDb } from '../../../server/reader/db';
 import { readerMark, readerSave } from '../../../server/reader/marks';
+import { UNREAD_COUNT_CAP } from '../../../shared/reader/marks';
 import {
   readerStories,
   readerStory,
@@ -235,6 +236,12 @@ describe('readerStories', () => {
         publishedAt: NOW - 31 * DAY,
         firstSeenAt: NOW - 31 * DAY,
       }),
+      // Seen today but published before the window: also out (the
+      // publishedAt bound is what lets the index range apply).
+      story('the-verge', 3, {
+        publishedAt: NOW - 40 * DAY,
+        firstSeenAt: NOW - HOUR,
+      }),
     );
     const r = await readerStories(deps, USER, {
       filter: 'unread',
@@ -407,6 +414,42 @@ describe('readerStories', () => {
   });
 });
 
+describe('unread count cap', () => {
+  it(`counts at most UNREAD_COUNT_CAP (${UNREAD_COUNT_CAP}) unread stories`, async () => {
+    await subscribe(['tech']);
+    const n = UNREAD_COUNT_CAP + 5;
+    for (let i = 0; i < n; i++)
+      await put(
+        story(i % 2 ? 'the-verge' : 'techcrunch', i, {
+          publishedAt: NOW - i * 60_000,
+          firstSeenAt: NOW - i * 60_000,
+        }),
+      );
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(r.unreadCount).toBe(UNREAD_COUNT_CAP);
+    expect(r.stories).toHaveLength(40);
+    // Under the cap the count is exact.
+    await readerMark(
+      db,
+      USER,
+      Array.from({ length: 10 }, (_, i) => ({
+        s: `${i % 2 ? 'the-verge' : 'techcrunch'}_${i}`,
+        r: true,
+        at: NOW,
+      })),
+      NOW,
+    );
+    const after = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(after.unreadCount).toBe(n - 10);
+  });
+});
+
 describe('readerStory', () => {
   it('returns null for an unknown id', async () => {
     expect(await readerStory(deps, USER, 'nope')).toBeNull();
@@ -430,6 +473,28 @@ describe('readerStory', () => {
     expect(signedIn!.source).toBe('article');
     expect(signedIn!.html).toBe('<p>the full article</p>');
     expect(signedIn!.previewOnly).toBe(false);
+  });
+
+  it('signed out, a story without full feed text is a preview even while its article is todo or pending', async () => {
+    await put(
+      story('the-verge', 1, { articleState: 'todo' }),
+      story('the-verge', 2, { articleState: 'pending' }),
+      story('the-verge', 3, {
+        feedFullText: true,
+        feedHtml: words(200),
+        articleState: 'feed',
+      }),
+    );
+    for (const id of ['the-verge_1', 'the-verge_2']) {
+      const out = await readerStory(deps, null, id);
+      expect(out!.source).toBe('feed');
+      expect(out!.previewOnly).toBe(true);
+      // Signed in, the same story is waiting for its article, not a preview.
+      expect((await readerStory(deps, USER, id))!.previewOnly).toBe(false);
+    }
+    expect((await readerStory(deps, null, 'the-verge_3'))!.previewOnly).toBe(
+      false,
+    );
   });
 
   it('a story with feed text only and a failed article fetch says previewOnly', async () => {

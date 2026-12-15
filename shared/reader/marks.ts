@@ -12,6 +12,8 @@ export interface MarkState {
 
 /** Read marks stay available this long; older ops are ignored and dropped. */
 export const MARK_TTL_MS = 30 * 24 * 3_600_000;
+/** The unread count stops here; the client shows "999+" at the cap. */
+export const UNREAD_COUNT_CAP = 1000;
 /** A client clock this far ahead is treated as now. */
 export const MARK_MAX_SKEW_MS = 5 * 60_000;
 
