@@ -349,7 +349,10 @@ export function SpreadPage({
             width: 36,
             height: 36,
             borderRadius: 18,
-            background: 'rgba(255,255,255,0.78)',
+            // The page colour, a little see-through over a picture, so the
+            // disc sits quietly in either theme.
+            background: `color-mix(in srgb, ${color('page')} 82%, transparent)`,
+            color: color('text'),
             display: 'grid',
             placeItems: 'center',
           }}
@@ -358,7 +361,7 @@ export function SpreadPage({
             width="18"
             height="14"
             viewBox="0 0 18 14"
-            stroke="#15121c"
+            stroke="currentColor"
             strokeWidth="2"
             strokeLinecap="round"
             aria-hidden="true"

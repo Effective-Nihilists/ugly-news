@@ -14,7 +14,7 @@ import React, {
   useState,
 } from 'react';
 import { Pager, type PopupHandle } from 'ugly-app/client';
-import { packSpreads, type Spread } from '../../shared/reader/layout';
+import { settledSpreads, type Spread } from '../../shared/reader/layout';
 import { useRouter } from '../router';
 import { useUserId, type PrepareState } from './api';
 import { DesktopLanding, SpreadPage } from './DesktopPages';
@@ -75,7 +75,13 @@ export function DesktopPager(): React.ReactElement {
   const { list, markRead, markUnread, toggleSave, loadMore, mergePrepared } =
     stories;
 
-  const spreads = useMemo(() => packSpreads(list), [list]);
+  // Only pages that more stories cannot change: the last, partly filled page
+  // waits for the next batch (or the end of the list), so nothing on screen
+  // reflows or slips past unread when a batch arrives.
+  const spreads = useMemo(
+    () => settledSpreads(list, stories.done),
+    [list, stories.done],
+  );
   const latest = useRef({ list, spreads, kept, index, openId });
   latest.current = { list, spreads, kept, index, openId };
 
@@ -106,6 +112,7 @@ export function DesktopPager(): React.ReactElement {
   useEffect(() => {
     if (stories.done || stories.loading || stories.error) return;
     if (list.length === 0) return;
+    // A page early, so the held-back page is filled before the reader needs it.
     const nearPage = index >= spreads.length - 1;
     const nearStory = openAt >= 0 && openAt >= list.length - LOAD_AHEAD;
     if (nearPage || nearStory) loadMore();

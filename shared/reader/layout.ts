@@ -34,6 +34,11 @@ const TALL_COMIC_RATIO = 0.8;
 const PAGE_ROOM = 4;
 const TEMPLATES = ['one', 'two', 'three', 'four'] as const;
 
+/** Room a story takes on a page, in news-story slots. */
+function slots(c: StoryCard): number {
+  return c.layout === 'news' ? 1 : 2;
+}
+
 function isTallComic(c: StoryCard): boolean {
   if (c.layout !== 'comic') return false;
   const w = c.image?.w ?? 0;
@@ -65,11 +70,31 @@ export function packSpreads(cards: StoryCard[]): Spread[] {
       pages.push([c]);
       continue;
     }
-    const size = c.layout === 'news' ? 1 : 2;
+    const size = slots(c);
     if (used + size > PAGE_ROOM) close();
     page.push(c);
     used += size;
   }
   close();
   return pages.map((p) => ({ template: TEMPLATES[p.length - 1]!, cards: p }));
+}
+
+/**
+ * The pages that can be shown while more stories may still arrive. The last
+ * page `packSpreads` makes is closed only by the end of the list, so the next
+ * batch would join it: shown, it would reflow under the reader, and once
+ * passed its new stories would never be seen or marked. So until the list is
+ * `done`, that last page is held back unless it is already closed for good:
+ * full (four slots) or a tall comic alone. Pages before it never change as
+ * stories are added, since packing is greedy from the start.
+ */
+export function settledSpreads(cards: StoryCard[], done: boolean): Spread[] {
+  const spreads = packSpreads(cards);
+  const last = spreads[spreads.length - 1];
+  if (done || !last) return spreads;
+  const only = last.cards.length === 1 ? last.cards[0] : undefined;
+  const closed =
+    (only !== undefined && isTallComic(only)) ||
+    last.cards.reduce((n, c) => n + slots(c), 0) >= PAGE_ROOM;
+  return closed ? spreads : spreads.slice(0, -1);
 }

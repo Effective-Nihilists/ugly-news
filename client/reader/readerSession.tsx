@@ -165,9 +165,13 @@ export function EndPage({
       : 'New stories arrive every hour.';
   } else {
     title = empty ? 'Nothing here yet' : 'That is all';
-    text =
-      filter === 'saved'
-        ? 'Tap the bookmark on a story to save it.'
+    if (filter === 'saved')
+      text = wide
+        ? 'Open a story and click Save to keep it here.'
+        : 'Tap the bookmark on a story to save it.';
+    else
+      text = wide
+        ? 'Pages you scroll past show up under Read.'
         : 'Stories you swipe past show up here.';
   }
   return (

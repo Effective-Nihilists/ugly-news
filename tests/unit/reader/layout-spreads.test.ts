@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { packSpreads } from '../../../shared/reader/layout';
+import { packSpreads, settledSpreads } from '../../../shared/reader/layout';
 import { card, comic, visual } from './cards';
 
 const ids = (cs: { id: string }[]) => cs.map((c) => c.id);
@@ -66,4 +66,39 @@ describe('packSpreads', () => {
   });
 
   it('an empty list has no pages', () => expect(packSpreads([])).toEqual([]));
+});
+
+describe('settledSpreads', () => {
+  const pages = (cs: Parameters<typeof settledSpreads>[0], done: boolean) =>
+    settledSpreads(cs, done).map((s) => ids(s.cards));
+
+  it('a finished list shows every page, the partial last one too', () => {
+    const cs = ['a', 'b', 'c', 'd', 'e'].map((id) => card(id));
+    expect(pages(cs, true)).toEqual([['a', 'b', 'c', 'd'], ['e']]);
+  });
+
+  it('while more are coming, a partly filled last page is held back', () => {
+    const cs = ['a', 'b', 'c', 'd', 'e'].map((id) => card(id));
+    expect(pages(cs, false)).toEqual([['a', 'b', 'c', 'd']]);
+    expect(pages([card('a'), visual('v')], false)).toEqual([]);
+    expect(pages([], false)).toEqual([]);
+  });
+
+  it('a full last page, or a tall comic alone, is already closed', () => {
+    expect(pages([card('a'), card('b'), visual('v')], false)).toEqual([
+      ['a', 'b', 'v'],
+    ]);
+    expect(pages([card('a'), comic('tall', 800, 900)], false)).toEqual([
+      ['a'],
+      ['tall'],
+    ]);
+  });
+
+  it('pages shown before more stories arrive never change after', () => {
+    const first = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => card(id));
+    const more = [...first, visual('v'), card('g'), card('h')];
+    const before = pages(first, false);
+    expect(pages(more, false).slice(0, before.length)).toEqual(before);
+    expect(pages(more, true).slice(0, before.length)).toEqual(before);
+  });
 });
