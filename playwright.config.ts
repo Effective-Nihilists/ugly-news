@@ -59,6 +59,8 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       PORT: String(getLocalPort()),
+      // The reader specs seed this local file directly (tests/e2e/support).
+      UGLY_SQLITE_PATH: process.env['UGLY_SQLITE_PATH'] ?? 'local/e2e.db',
     },
   },
 });

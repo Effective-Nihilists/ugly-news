@@ -29,11 +29,11 @@ export interface UseStories {
   loading: boolean;
   error: boolean;
   done: boolean;
-  loadMore(): void;
-  markRead(ids: string[]): void;
-  markUnread(id: string): void;
-  toggleSave(id: string): void;
-  mergePrepared(states: PrepareState[]): void;
+  loadMore: () => void;
+  markRead: (ids: string[]) => void;
+  markUnread: (id: string) => void;
+  toggleSave: (id: string) => void;
+  mergePrepared: (states: PrepareState[]) => void;
 }
 
 export function useStories(
@@ -66,13 +66,21 @@ export function useStories(
       setLoading(true);
       setError(false);
       const forKey = from.key;
-      api
-        .stories({
-          filter,
-          groupIds: groupsRef.current,
-          limit: STORIES_PAGE_SIZE,
-          ...(from.cursor ? { cursor: from.cursor } : {}),
-        })
+      // A new list waits for marks still queued from an earlier session (the
+      // app closed right after a swipe), so stories just read stay out of it.
+      const queued =
+        from.list.length === 0 && outboxRef.current
+          ? outboxRef.current.flush()
+          : Promise.resolve();
+      queued
+        .then(() =>
+          api.stories({
+            filter,
+            groupIds: groupsRef.current,
+            limit: STORIES_PAGE_SIZE,
+            ...(from.cursor ? { cursor: from.cursor } : {}),
+          }),
+        )
         .then(
           (page) => {
             setState((s) => (s.key === forKey ? appendPage(s, page) : s));

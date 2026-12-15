@@ -1,0 +1,106 @@
+/**
+ * Test-only: write the reader e2e stories straight into the LOCAL SQLite file
+ * the dev server reads (`UGLY_SQLITE_PATH`), and clear one test user's reader
+ * state (marks, saves, prefs). Never touches D1 or any remote database: it
+ * refuses any path that is not a local file with "e2e" in its name.
+ *
+ * Run: pnpm exec tsx tests/e2e/support/seed-reader.ts <userId>
+ */
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
+import { createAdapter, createTypedDB, type SqliteExec } from 'ugly-app/server';
+import { dbDefaults } from 'ugly-app/shared';
+import { collections } from '../../../shared/collections';
+import type { ReaderStory } from '../../../shared/reader/types';
+import { E2E_DB_PATH, SEED_STORIES, type SeedStory } from './reader-fixture';
+
+interface SyncDb {
+  prepare(sql: string): {
+    all(...params: unknown[]): unknown[];
+    run(...params: unknown[]): unknown;
+  };
+}
+
+const path = E2E_DB_PATH;
+if (!basename(path).includes('e2e') || path.includes('://')) {
+  console.error(
+    `[seed-reader] refusing to write ${path}: not a local e2e file`,
+  );
+  process.exit(1);
+}
+const userId = process.argv[2];
+if (!userId) {
+  console.error('[seed-reader] usage: seed-reader.ts <userId>');
+  process.exit(1);
+}
+
+const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
+  DatabaseSync: new (p: string) => SyncDb;
+};
+mkdirSync(dirname(path), { recursive: true });
+const file = new DatabaseSync(path);
+file.prepare('PRAGMA busy_timeout = 5000').run();
+const sqlite: SqliteExec = {
+  all: <T>(sql: string, params: readonly unknown[] = []) =>
+    Promise.resolve(file.prepare(sql).all(...params) as T[]),
+  run: (sql: string, params: readonly unknown[] = []) => {
+    file.prepare(sql).run(...params);
+    return Promise.resolve();
+  },
+};
+createAdapter().sqlite = sqlite;
+const db = createTypedDB(collections);
+
+// Touch each collection so the framework creates its table first.
+await db.getDoc(collections.readerStory, '');
+await db.getDoc(collections.readerMarkBatch, '');
+await db.getDoc(collections.readerSaved, '');
+await db.getDoc(collections.readerPrefs, '');
+
+// This file is e2e-only: every story in it is a seed story.
+await sqlite.run('DELETE FROM "readerStory"');
+await sqlite.run(
+  `DELETE FROM "readerMarkBatch" WHERE json_extract(data,'$.userId') = ?`,
+  [userId],
+);
+await sqlite.run(
+  `DELETE FROM "readerSaved" WHERE json_extract(data,'$.userId') = ?`,
+  [userId],
+);
+await sqlite.run('DELETE FROM "readerPrefs" WHERE _id = ?', [userId]);
+
+const now = Date.now();
+
+function toDoc(s: SeedStory, i: number): ReaderStory {
+  const html = s.paragraphs.map((p) => `<p>${p}</p>`).join('');
+  return {
+    _id: s.id,
+    siteId: s.siteId,
+    guidHash: s.id,
+    urlHash: s.id,
+    url: `https://example.com/${s.id}`,
+    title: s.title,
+    author: null,
+    publishedAt: now - (i + 1) * 60_000,
+    firstSeenAt: now - (i + 1) * 60_000,
+    feedHtml: html,
+    feedFullText: s.article !== 'preview',
+    imageSrc: s.image ? s.image.src : null,
+    imageKey: null,
+    imageW: s.image ? s.image.w : null,
+    imageH: s.image ? s.image.h : null,
+    imageState: s.image ? s.image.state : 'none',
+    articleHtml: null,
+    articleState: s.article,
+    // A pending picture stays pending: it was "just" queued.
+    prepareAt: now,
+    ...dbDefaults(),
+  };
+}
+
+for (const [i, s] of SEED_STORIES.entries()) {
+  await db.setDoc(collections.readerStory, toDoc(s, i));
+}
+console.log(`[seed-reader] ${SEED_STORIES.length} stories in ${path}`);
+process.exit(0);

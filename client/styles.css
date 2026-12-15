@@ -13,3 +13,63 @@ html {
 body {
   overscroll-behavior-y: none;
 }
+
+/* ── Reader ─────────────────────────────────────────────────────────────── */
+
+.reader-noscrollbar {
+  scrollbar-width: none;
+}
+.reader-noscrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Story text as published, in the reading font. */
+.reader-body p {
+  margin: 0 0 18px;
+}
+.reader-body a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.reader-body img,
+.reader-body video,
+.reader-body iframe {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 0 18px;
+}
+.reader-body figure {
+  margin: 0 0 18px;
+}
+.reader-body figcaption {
+  font-family: var(--reader-sans);
+  font-size: 14px;
+  color: var(--reader-muted);
+  margin-top: 6px;
+}
+.reader-body blockquote {
+  margin: 0 0 18px;
+  padding-left: 16px;
+  border-left: 3px solid var(--reader-line);
+}
+.reader-body pre {
+  overflow-x: auto;
+  font-size: 14px;
+  background: var(--reader-tint);
+  padding: 12px;
+  border-radius: 8px;
+}
+.reader-body table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.reader-body h1,
+.reader-body h2,
+.reader-body h3 {
+  font-family: var(--reader-sans);
+  line-height: 1.15;
+  margin: 26px 0 12px;
+}
