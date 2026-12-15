@@ -30,3 +30,8 @@ export function mergeMarks(
   }
   return out;
 }
+
+/** The landing page's count: "999+" once the server's count hits the cap. */
+export function formatUnreadCount(n: number): string {
+  return n >= UNREAD_COUNT_CAP ? '999+' : String(n);
+}
