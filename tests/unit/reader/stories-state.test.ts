@@ -112,6 +112,15 @@ describe('prepare ahead', () => {
         { id: 'c', imageState: 'ready', image: null, articleState: 'todo' },
         { id: 'd', imageState: 'failed', image: null, articleState: 'feed' },
       ]),
-    ).toEqual(['a', 'b', 'c']);
+    ).toEqual(['a', 'b']);
+  });
+
+  it('a signed-out summary-only story (article todo, picture done) stops polling at once', () => {
+    expect(
+      stillPending([
+        { id: 's', imageState: 'ready', image: null, articleState: 'todo' },
+        { id: 't', imageState: 'none', image: null, articleState: 'todo' },
+      ]),
+    ).toEqual([]);
   });
 });
