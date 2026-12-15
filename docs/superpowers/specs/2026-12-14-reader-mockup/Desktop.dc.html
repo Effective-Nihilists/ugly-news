@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ugly News on a computer</title>
+<script src="./support.js"></script>
+<script src="/_blob/29f9a477e4a624cf31c10ac5f10e1f0b"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Schibsted+Grotesk:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:start}
+button:focus-visible,a:focus-visible,div:focus-visible{outline:3px solid #5b8cff;outline-offset:-3px}
+.sc::-webkit-scrollbar{display:none}.sc{scrollbar-width:none}
+.c2,.c4{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:2}.c4{-webkit-line-clamp:4}
+</style>
+</helmet>
+<div style="width: 1360px; height: 844px; position: relative; overflow: hidden; background: {{p.page}}; color: {{p.text}}; font-family: 'Schibsted Grotesk', system-ui, sans-serif; font-size: 16px; line-height: 1.4">
+<div ref="{{pagerRef}}" tabindex="0" aria-label="Pages of stories" onScroll="{{onScroll}}" onKeyDown="{{onKey}}" class="sc" style="height: 100%; overflow-y: auto; scroll-snap-type: y mandatory">
+
+<section style="height: 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; background: {{p.bg}}; color: {{p.ink}}; padding: 44px 64px; display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 64px">
+  <div style="display: flex; flex-direction: column; justify-content: space-between"><p style="margin: 0; font-size: 26px; font-weight: 800; line-height: 1">Ugly News</p>
+  <h1 style="margin: 0; font-size: 36px; font-weight: 700; line-height: 1.1"><span style="display: block; font-size: 440px; font-weight: 900; letter-spacing: -28px; line-height: 0.76; margin: 0 0 36px -22px; font-variant-numeric: tabular-nums">{{big}}</span>{{bigLabel}}</h1></div>
+  <div style="display: flex; flex-direction: column; justify-content: flex-end; gap: 16px">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="min-height: 50px; text-align: center; border-radius: 23px; font-weight: 700; font-size: 15px; background: {{v.bg}}; color: {{v.fg}}">{{v.name}} {{v.n}}</button></sc-for>
+</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="10"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="min-height: 44px; padding: 0 14px; border-radius: 22px; font-size: 15px; font-weight: 500; background: {{c.bg}}; color: {{c.fg}}">{{c.name}} <span style="opacity: 0.8">{{c.n}}</span></button></sc-for>
+</div>
+    <button onClick="{{start}}" style="margin-top: 12px; min-height: 62px; border-radius: 31px; background: {{p.on}}; color: {{p.onInk}}; font-size: 20px; font-weight: 800; text-align: center">Scroll to start reading</button>
+  </div>
+</section>
+
+<sc-for list="{{pages}}" as="g" hint-placeholder-count="1">
+<section style="height: 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; background: {{p.page}}; padding: 28px 40px 28px 76px">
+<sc-if value="{{g.near}}">
+<div style="height: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 26px 30px">
+  <sc-for list="{{g.cells}}" as="s" hint-placeholder-count="4">
+    <button onClick="{{s.open}}" style="grid-column: {{s.gc}}; grid-row: {{s.gr}}; min-height: 0; min-width: 0; display: flex; flex-direction: {{s.dir}}; gap: {{s.gap}}; align-items: stretch; overflow: hidden">
+      <img src="{{s.img}}" alt="" style="display: block; min-width: 0; min-height: 0; width: {{s.iw}}; flex: {{s.ifl}}; object-fit: {{s.fit}}; object-position: {{s.op}}; border-radius: {{s.rad}}">
+      <span style="flex: {{s.tf}}; min-width: 0; display: block; order: {{s.ord}}">
+        <span style="display: block; font-size: 15px; margin-bottom: 4px"><b>{{s.site}}</b> <span style="color: {{p.muted}}">{{s.age}}</span></span>
+        <span style="display: block; font-size: {{s.fs}}; font-weight: 800; line-height: 1.1; letter-spacing: -0.4px">{{s.t}}</span>
+        <span class="{{s.clamp}}" style="margin-top: 8px; font-size: 16px; color: {{p.muted}}">{{s.ex}}</span>
+      </span>
+    </button>
+  </sc-for>
+</div>
+</sc-if>
+</section>
+</sc-for>
+
+<section style="height: 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; background: {{p.bg}}; color: {{p.ink}}; padding: 110px 76px 60px; display: flex; flex-direction: column; align-items: flex-start; gap: 18px">
+  <h2 style="margin: 0; font-size: 150px; font-weight: 900; letter-spacing: -7px; line-height: 0.9">{{endTitle}}</h2><p style="margin: 0; font-size: 22px; color: {{p.soft}}">{{endText}}</p>
+  <div style="flex: 1"></div>
+  <button onClick="{{reset}}" style="min-height: 62px; padding: 0 34px; border-radius: 31px; background: {{p.on}}; color: {{p.onInk}}; font-size: 20px; font-weight: 800">Back to the start, all unread</button>
+</section>
+</div>
+
+<sc-if value="{{chrome}}">
+<button onClick="{{openMenu}}" aria-label="Open menu" style="position: absolute; left: 16px; top: 20px; width: 44px; height: 44px; display: grid; place-items: center; color: {{p.text}}"><span style="width: 36px; height: 36px; border-radius: 18px; background: rgba(255,255,255,0.78); display: grid; place-items: center"><svg width="18" height="14" viewBox="0 0 18 14" stroke="#15121c" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1 1.5h16M1 7h16M1 12.5h16"/></svg></span></button>
+<div aria-hidden="true" style="position: absolute; left: 36px; top: 90px; bottom: 90px; width: 4px; border-radius: 2px; background: {{p.line}}"><div style="width: 4px; border-radius: 2px; background: {{p.bar}}; height: {{prog}}; transition: height 0.3s"></div></div>
+<sc-if value="{{pageRead}}"><button onClick="{{keepPage}}" style="position: absolute; right: 40px; bottom: 14px; min-height: 44px; padding: 0 18px; border-radius: 22px; background: {{p.bg}}; color: {{p.ink}}; font-size: 15px; font-weight: 700">Keep this page unread</button></sc-if>
+</sc-if>
+
+<sc-if value="{{menu}}">
+<div style="position: absolute; inset: 0; z-index: 5">
+  <button onClick="{{shut}}" aria-label="Close menu" style="position: absolute; inset: 0; width: 100%; background: rgba(10,6,16,0.5)"></button>
+  <div role="dialog" aria-label="Menu" style="position: absolute; left: 16px; top: 16px; width: 480px; box-sizing: border-box; background: {{p.bg}}; color: {{p.ink}}; border-radius: 28px; padding: 24px">
+    <h2 style="margin: 0 0 20px; font-size: 20px; font-weight: 700; line-height: 1.1"><span style="display: block; font-size: 130px; font-weight: 900; letter-spacing: -8px; line-height: 0.8; margin: 4px 0 14px -5px; font-variant-numeric: tabular-nums">{{big}}</span>{{bigLabel}}</h2>
+    <button onClick="{{shut}}" aria-label="Close" style="position: absolute; right: 16px; top: 16px; width: 44px; height: 44px; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 18 18" stroke="{{p.ink}}" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 2l14 14M16 2 2 16"/></svg></button>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="min-height: 46px; text-align: center; border-radius: 23px; font-weight: 700; font-size: 15px; background: {{v.bg}}; color: {{v.fg}}">{{v.name}} {{v.n}}</button></sc-for>
+</div><div style="height: 14px"></div><div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="10"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="min-height: 44px; padding: 0 14px; border-radius: 22px; font-size: 15px; font-weight: 500; background: {{c.bg}}; color: {{c.fg}}">{{c.name}} <span style="opacity: 0.8">{{c.n}}</span></button></sc-for>
+</div>
+    <a href="Groups.dc.html" style="display: inline-grid; place-items: center; min-height: 44px; margin-top: 14px; text-underline-offset: 3px">Choose groups and sites</a>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{reading}}">
+<div style="position: absolute; inset: 0; z-index: 6">
+  <button onClick="{{close}}" aria-label="Close story" style="position: absolute; inset: 0; width: 100%; background: rgba(10,6,16,0.55)"></button>
+  <div role="dialog" aria-label="Story" style="position: absolute; top: 0; bottom: 0; left: 270px; width: 820px; background: {{p.page}}; display: flex; flex-direction: column">
+    <div style="flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 20px; background: {{p.bg}}; color: {{p.ink}}; font-weight: 700">
+      <button onClick="{{prev}}" style="min-height: 44px; padding: 0 18px; border-radius: 22px; background: {{p.chip}}">Previous</button><button onClick="{{next}}" style="min-height: 44px; padding: 0 22px; border-radius: 22px; background: {{p.on}}; color: {{p.onInk}}">Next</button>
+      <a href="{{s.u}}" target="_blank" rel="noopener" style="margin-left: auto; min-height: 44px; display: grid; place-items: center; padding: 0 12px; text-underline-offset: 3px">See original</a><button onClick="{{s.save}}" style="min-height: 44px; padding: 0 12px">{{s.saveWord}}</button><button onClick="{{close}}" style="min-height: 44px; padding: 0 12px">Close</button>
+    </div>
+    <div ref="{{readRef}}" style="flex: 1; min-height: 0; overflow-y: auto"><article style="max-width: 640px; margin: 0 auto; padding: 36px 24px 60px">
+      <p style="margin: 0 0 8px; font-size: 15px"><b>{{s.site}}</b> <span style="color: {{p.muted}}">{{s.age}} ago</span></p>
+      <h1 style="margin: 0 0 22px; font-size: 44px; font-weight: 800; line-height: 1.04; letter-spacing: -1px">{{s.t}}</h1>
+      <img src="{{s.img}}" alt="" style="display: block; width: {{s.rw}}; aspect-ratio: {{s.ar}}; margin: 0 auto 24px">
+      <sc-for list="{{s.paras}}" as="x" hint-placeholder-count="2"><p style="margin: 0 0 18px; font-family: Literata, Georgia, serif; font-size: 19px; line-height: 1.6">{{x.p}}</p></sc-for>
+      <sc-if value="{{s.pre}}"><p style="margin: 0; padding: 16px; border-radius: 14px; background: {{p.tint}}">This site only shares a preview. Use See original for the rest.</p></sc-if>
+    </article></div>
+  </div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["Cobalt and butter","Cherry and pink","Pine and lilac","Bubblegum and oxblood","Sky and tomato","Night plum","First yellow"],"default":"Cobalt and butter"},"oneStory":{"editor":"boolean","default":false},"start":{"editor":null,"default":0},"$preview":{"width":1360,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.init(p); this.last = this.state.idx; this.pagerRef = (el) => { this.el = el; }; this.readRef = (el) => { this.reader = el; }; this.wheel = (e) => this.onWheel(e); this.w = { at: 0, moved: 0, abs: 0 }; }
+componentDidMount() { if (!this.el) return; if (this.state.idx) this.el.scrollTop = this.state.idx * this.el.clientHeight; this.el.addEventListener('wheel', this.wheel, { passive: false }); this.held = this.el; }
+componentWillUnmount() { if (this.held) this.held.removeEventListener('wheel', this.wheel); }
+
+init(p) {
+  const D = window.UNDATA || { S: [], C: [], P: {} };
+  this.S = D.S; this.P = D.P; this.by = {}; D.S.forEach((s) => { this.by[s.id] = s; });
+  const st = { view: 'Unread', sel: {}, read: {}, saved: {}, idx: Number(p.start || 0), menu: false, open: null };
+  st.ids = this.idsFor(st); this.state = st;
+}
+pal() { const P = this.P; return P[this.props.palette] || P['Cobalt and butter'] || {}; }
+inView(st, s, v) { return v === 'Saved' ? !!st.saved[s.id] : v === 'Read' ? !!st.read[s.id] : !st.read[s.id]; }
+inSel(st, s) { return !Object.keys(st.sel).some((k) => st.sel[k]) || !!st.sel[s.g]; }
+idsFor(st) { return this.S.filter((s) => this.inView(st, s, st.view) && this.inSel(st, s)).map((s) => s.id); }
+mark(ids, v) { this.setState((z) => { const read = { ...z.read }; ids.forEach((i) => { read[i] = v; }); return { read }; }); }
+save(id) { this.setState((z) => ({ saved: { ...z.saved, [id]: !z.saved[id] } })); }
+landing() {
+  const st = this.state, p = this.pal(), any = Object.keys(st.sel).some((k) => st.sel[k]);
+  const gs = []; this.S.forEach((s) => { if (!gs.includes(s.g)) gs.push(s.g); });
+  const c = (on) => ({ on, bg: on ? p.on : p.chip, fg: on ? p.onInk : p.ink });
+  const n = this.S.filter((s) => this.inView(st, s, st.view) && this.inSel(st, s)).length;
+  return { p, big: n, bigLabel: st.view === 'Unread' ? (n === 1 ? 'story to read' : 'stories to read') : st.view === 'Read' ? 'already read' : 'saved',
+    views: ['Unread', 'Read', 'Saved'].map((name) => ({ name, n: this.S.filter((s) => this.inView(st, s, name)).length, ...c(name === st.view), pick: () => this.filter({ view: name }) })),
+    chips: [{ name: 'All groups', n: '', ...c(!any), pick: () => this.filter({ sel: {} }) }].concat(gs.map((g) => ({ name: g, n: this.S.filter((s) => s.g === g && this.inView(st, s, st.view)).length || '', ...c(!!st.sel[g]), pick: () => this.filter({ sel: { ...this.state.sel, [g]: !this.state.sel[g] } }) }))) };
+}
+
+filter(patch) {
+  const inMenu = this.state.menu;
+  this.setState((z) => { const n = { ...z, ...patch }; n.ids = this.idsFor(n); n.idx = inMenu ? 1 : 0; return n; }, () => { this.last = this.target = this.state.idx; if (this.el) this.el.scrollTo({ top: this.last * this.el.clientHeight, behavior: 'instant' }); });
+}
+onWheel(e) {
+  if (e.ctrlKey) return; e.preventDefault();
+  const now = Date.now(), w = this.w, a = Math.abs(e.deltaY), quiet = now - w.at > 140, push = a > w.abs * 1.6 + 15 && now - w.moved > 450;
+  w.at = now; w.abs = a;
+  if (a < 4 || now - w.moved < 260 || !(quiet || push || now - w.moved > 1200)) return;
+  w.moved = now; this.turn(e.deltaY > 0 ? 1 : -1);
+}
+turn(n) { const t = this.target === undefined ? this.state.idx : this.target; this.go(t + n); }
+go(i) { const max = this.groups().length + 1; this.target = Math.max(0, Math.min(max, i)); if (this.el) this.el.scrollTo({ top: this.target * this.el.clientHeight, behavior: 'smooth' }); }
+onKey(e) { const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': 1 }[e.key]; if (d && e.target === e.currentTarget) { e.preventDefault(); this.turn(d); } }
+onScroll() {
+  const el = this.el; if (!el) return; const x = el.scrollTop / el.clientHeight, i = Math.round(x);
+  if (i !== this.state.idx) this.setState({ idx: i });
+  if (Math.abs(x - i) < 0.02 && i !== this.last) {
+    const from = this.last; this.last = i; this.target = i;
+    if (i > from && this.state.view === 'Unread') { const ids = [].concat(...this.groups().slice(Math.max(0, from - 1), i - 1)); if (ids.length) this.mark(ids, true); }
+  }
+}
+groups() {
+  const ids = this.state.ids, out = [], k = (i) => this.by[i].k;
+  for (let i = 0; i < ids.length;) {
+    let n = this.props.oneStory ? 1 : 4; const c = ids.slice(i, i + n);
+    if (n > 1) { const second = c.findIndex((x, j) => k(x) === 'comic' && c.slice(0, j).some((y) => k(y) === 'comic')); if (c.every((x) => k(x) === 'comic')) n = 3; else if (second > 0) n = second; }
+    out.push(ids.slice(i, i + n)); i += n;
+  }
+  return out;
+}
+cells(ids, pi) {
+  const k = (i) => this.by[i].k, n = ids.length, out = [];
+  const put = (id, gc, gr, kind) => {
+    const s = this.by[id], C = { big: ['column', '14px', '100%', '1 1 0', '34px', 'c2', '0 0 auto'], side: ['row', '18px', '42%', 'none', '22px', 'c4', '1 1 0'], col: ['column', '10px', '100%', '1 1 0', '21px', 'c2', '0 0 auto'], wide: ['row', '34px', '58%', 'none', '46px', 'c4', '1 1 0'], comic: ['column', '10px', '100%', '1 1 0', '24px', 'c2', '0 0 auto'] }[kind];
+    out.push({ ...s, gc, gr, dir: C[0], gap: C[1], iw: C[2], ifl: C[3], fs: C[4], clamp: C[5], tf: C[6], ord: kind === 'comic' ? '-1' : '0', fit: s.k === 'comic' ? 'contain' : 'cover', op: s.k === 'comic' ? 'left top' : 'center', rad: s.k === 'comic' ? '0' : '10px', ex: s.x[0] || s.alt, open: () => { this.mark([id], true); this.setState({ open: id }); } });
+  };
+  if (n === 1) { put(ids[0], '1 / 13', '1 / 7', k(ids[0]) === 'comic' ? 'comic' : 'wide'); return out; }
+  if (ids.every((i) => k(i) === 'comic') || n === 2) { const w = 12 / n; ids.forEach((id, j) => put(id, (j * w + 1) + ' / ' + ((j + 1) * w + 1), '1 / 7', k(id) === 'comic' ? 'comic' : 'big')); return out; }
+  const comic = ids.find((i) => k(i) === 'comic'), others = ids.filter((i) => i !== comic), hero = others.find((i) => k(i) === 'photo') || others[0], rest = others.filter((i) => i !== hero);
+  const h = 6 / rest.length, row = (j) => (j * h + 1) + ' / ' + ((j + 1) * h + 1);
+  if (comic) { put(comic, '1 / 5', '1 / 7', 'comic'); put(hero, '5 / 10', '1 / 7', 'big'); rest.forEach((id, j) => put(id, '10 / 13', row(j), 'col')); return out; }
+  if (pi % 3 === 2 && n === 4) { put(hero, '1 / 13', '1 / 5', 'wide'); rest.forEach((id, j) => put(id, (j * 4 + 1) + ' / ' + (j * 4 + 5), '5 / 7', 'side')); return out; }
+  const L = pi % 2 === 0; put(hero, L ? '1 / 8' : '6 / 13', '1 / 7', 'big'); rest.forEach((id, j) => put(id, L ? '8 / 13' : '1 / 6', row(j), 'side')); return out;
+}
+step(n) { const ids = this.state.ids, id = ids[ids.indexOf(this.state.open) + n]; if (!id) { this.setState({ open: null }); return; } this.mark([id], true); this.setState({ open: id }, () => { if (this.reader) this.reader.scrollTop = 0; }); const p = this.groups().findIndex((g) => g.includes(id)) + 1; if (p !== this.state.idx) this.go(p); }
+renderVals() {
+  const st = this.state, L = this.landing(), G = this.groups(), p = { ...L.p, bar: L.p.bg }, cur = G[st.idx - 1], left = this.S.filter((s) => !st.read[s.id]).length, o = st.open ? this.by[st.open] : null;
+  return { ...L, p, pagerRef: this.pagerRef, readRef: this.readRef, onScroll: () => this.onScroll(), onKey: (e) => this.onKey(e), start: () => this.go(1), reset: () => this.filter({ view: 'Unread', sel: {}, read: {}, saved: {} }),
+    pages: G.map((ids, i) => { const near = Math.abs(i + 1 - st.idx) <= 1; return { near, cells: near ? this.cells(ids, i) : [] }; }),
+    chrome: st.idx > 0 && !st.menu && !o, prog: G.length ? Math.min(100, st.idx / G.length * 100) + '%' : '0%', pageRead: !!cur && st.view === 'Unread' && cur.every((i) => st.read[i]), keepPage: () => this.mark(cur, false),
+    menu: st.menu, openMenu: () => this.setState({ menu: true }), shut: () => this.setState({ menu: false }),
+    reading: !!o, close: () => this.setState({ open: null }), prev: () => this.step(-1), next: () => this.step(1),
+    s: o ? { ...o, rw: o.k === 'comic' ? '420px' : '100%', paras: (o.x.length ? o.x : o.alt ? [o.alt] : []).map((q) => ({ p: q })), saveWord: st.saved[o.id] ? 'Saved' : 'Save', save: () => this.save(o.id) } : { paras: [] },
+    endTitle: st.view === 'Unread' && left ? 'Done here' : st.view === 'Unread' ? 'All caught up' : G.length ? 'That is all' : 'Nothing here yet', endText: st.view === 'Unread' ? (left ? left + ' still unread in your groups.' : 'New stories arrive every hour.') : 'Pages you scroll past show up under Read.' };
+}
+}
+</script>
+</body>
+</html>

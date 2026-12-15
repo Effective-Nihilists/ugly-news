@@ -204,7 +204,8 @@ are all well under 25.
 
 No AI, embeddings or clustering. Everything here is fetching, cleaning and storing.
 
-1. **Check feeds.** The hourly job queues the sites that someone follows. Sites that post
+1. **Check feeds.** The hourly job queues every built-in site, so signed-out visitors can
+   browse them, plus user-added sites that someone still follows. Sites that post
    rarely are checked every few hours. Send ETag and Last-Modified: 451 of 726 feeds
    answered "not modified" when tested, which skips parsing.
 2. **Save stories.** Store title, link, author, date and the feed's own text, sanitised.
@@ -263,4 +264,5 @@ endpoint shapes, and whether to upgrade `ugly-app` first (0.1.1084 is installed;
 The look was approved by the owner on 2026-12-14: the Cobalt and butter colors, Mixed
 layout, and up to four stories per page on computers. Night plum is the suggested dark mode
 **(call)**. The clickable mockup is at
-https://claude.ai/artifact/2qTmPQPVA1ASVhW5KS1bhj.
+https://claude.ai/artifact/2qTmPQPVA1ASVhW5KS1bhj. Its source is in
+[2026-12-14-reader-mockup/](2026-12-14-reader-mockup/).
