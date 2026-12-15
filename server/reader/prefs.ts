@@ -144,6 +144,9 @@ export async function readerPrefsSet(
     if (op.op === 'subscribe' || op.op === 'unsubscribe') {
       if (!catalog.groupById.has(op.groupId))
         throw new Error(`Unknown group: ${op.groupId}`);
+    } else if (op.op === 'removeMySite') {
+      if (!prefs.mySites.includes(op.siteId))
+        throw new Error(`Not one of your sites: ${op.siteId}`);
     } else if (op.op === 'siteOn' || op.op === 'siteOff') {
       if (
         !catalog.siteById.has(op.siteId) &&
@@ -176,14 +179,13 @@ export async function readerSiteAdd(
   const found = await discoverFeed(address, fetcher, now);
   if ('error' in found) return found;
 
-  const doc = await loadPrefs(db, userId);
-  const prefs: Prefs = doc ? prefsData(doc) : emptyPrefs();
-
   // A feed we already carry: turn that site on instead of making a copy.
   const builtIn = builtInByFeedUrl.get(found.feedUrl);
   if (builtIn) {
+    // Load right before the save: discovery took seconds.
+    const doc = await loadPrefs(db, userId);
     const next = applyPrefsOp(
-      prefs,
+      doc ? prefsData(doc) : emptyPrefs(),
       { op: 'siteOn', siteId: builtIn.id },
       catalog.groupById,
     );
@@ -201,8 +203,9 @@ export async function readerSiteAdd(
   }
 
   const id = userSiteId(found.feedUrl);
-  const next = addMySite(prefs, id);
-  if (!next) return { error: 'limit' };
+  const early = await loadPrefs(db, userId);
+  if (!addMySite(early ? prefsData(early) : emptyPrefs(), id))
+    return { error: 'limit' };
 
   const existing = await withD1Retry(() =>
     db.getDoc(collections.readerUserSite, id),
@@ -217,6 +220,11 @@ export async function readerSiteAdd(
   };
   if (!existing)
     await withD1Retry(() => db.setDoc(collections.readerUserSite, site));
+
+  // Re-read the prefs right before saving so a change made meanwhile survives.
+  const doc = await loadPrefs(db, userId);
+  const next = addMySite(doc ? prefsData(doc) : emptyPrefs(), id);
+  if (!next) return { error: 'limit' };
   await savePrefs(db, userId, next, doc);
 
   // Fetch it once so it has stories at once. A broken feed does not fail the

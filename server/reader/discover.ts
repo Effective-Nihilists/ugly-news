@@ -16,6 +16,8 @@ export type DiscoverResult =
 const FETCH = { timeoutMs: 10_000, maxBytes: 4 * 1024 * 1024 };
 const COMMON_PATHS = ['/feed', '/rss', '/feed.xml', '/atom.xml', '/index.xml'];
 const PREVIEW_COUNT = 3;
+const MAX_NAME_CHARS = 200;
+const MAX_SITE_URL_CHARS = 2000;
 const MAX_LINK_CANDIDATES = 5;
 
 /** Add https:// when the address has no scheme. Null when it is not a URL. */
@@ -45,6 +47,17 @@ function decodeText(s: string): string {
   const cdata = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(s);
   const raw = cdata ? cdata[1]! : s;
   return raw
+    .replace(/&#(x[0-9a-f]+|\d+);/gi, (m, n: string) => {
+      const code =
+        /^x/i.test(n)
+          ? parseInt(n.slice(1), 16)
+          : parseInt(n, 10);
+      try {
+        return code > 0 ? String.fromCodePoint(code) : m;
+      } catch {
+        return m;
+      }
+    })
     .replace(/&(#?\w+);/g, (m, e: string) => ENTITIES[e] ?? m)
     .replace(/\s+/g, ' ')
     .trim();
@@ -69,7 +82,9 @@ function feedHead(
     if (!candidate || (rel && rel !== 'alternate')) continue;
     if (/type\s*=\s*["'][^"']*xml/i.test(attrs)) continue;
     try {
-      siteUrl = new URL(candidate, feedUrl).toString();
+      const u = new URL(candidate, feedUrl);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') continue;
+      siteUrl = u.toString();
       break;
     } catch {
       /* try the next link */
@@ -77,8 +92,14 @@ function feedHead(
   }
   const origin = new URL(feedUrl);
   return {
-    name: (title && decodeText(title)) || origin.hostname,
-    siteUrl: siteUrl ?? origin.origin + '/',
+    name: ((title && decodeText(title)) || origin.hostname).slice(
+      0,
+      MAX_NAME_CHARS,
+    ),
+    siteUrl:
+      siteUrl && siteUrl.length <= MAX_SITE_URL_CHARS
+        ? siteUrl
+        : origin.origin + '/',
   };
 }
 

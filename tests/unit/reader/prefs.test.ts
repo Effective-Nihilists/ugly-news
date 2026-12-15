@@ -117,6 +117,24 @@ describe('readerPrefsGet / Set', () => {
   });
 });
 
+describe('removeMySite', () => {
+  it("removes the caller's site, frees the cap, and rejects others", async () => {
+    const m = memDb();
+    await readerSiteAdd(m.db, 'u1', 'https://blog.example/feed', {
+      fetcher: okFetcher,
+      now: () => NOW,
+    });
+    const id = userSiteId('https://blog.example/feed');
+    await expect(
+      readerPrefsSet(m.db, 'u2', [{ op: 'removeMySite', siteId: id }]),
+    ).rejects.toThrow(/Not one of your sites/);
+    const r = await readerPrefsSet(m.db, 'u1', [
+      { op: 'removeMySite', siteId: id },
+    ]);
+    expect(r.prefs.mySites).toEqual([]);
+  });
+});
+
 describe('readerSiteAdd', () => {
   let m: ReturnType<typeof memDb>;
   beforeEach(() => {
@@ -179,6 +197,31 @@ describe('readerSiteAdd', () => {
       now: () => NOW,
     });
     expect(r).toEqual({ error: 'limit' });
+  });
+
+  it('keeps a prefs change made after the add began', async () => {
+    // The user subscribes from another tab just as the site is being stored.
+    const realSetDoc = m.db.setDoc.bind(m.db);
+    m.db.setDoc = (async (c: { name: string }, doc: never, o: never) => {
+      if (c.name === 'readerUserSite')
+        m.table('readerPrefs').set('u1', {
+          _id: 'u1',
+          userId: 'u1',
+          groups: [firstGroup.id],
+          siteOn: [],
+          siteOff: [],
+          mySites: [],
+          onboarded: true,
+        });
+      return realSetDoc(c as never, doc, o);
+    }) as never;
+    await readerSiteAdd(m.db, 'u1', 'https://blog.example/feed', {
+      fetcher: okFetcher,
+      now: () => NOW,
+    });
+    const prefs = (await readerPrefsGet(m.db, 'u1', NOW)).prefs;
+    expect(prefs.groups).toEqual([firstGroup.id]);
+    expect(prefs.mySites).toHaveLength(1);
   });
 
   it('keeps the add when the first check fails', async () => {

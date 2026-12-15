@@ -85,4 +85,13 @@ describe('subscriptions', () => {
     expect(p.siteOff).toEqual([]);
     expect(active(p)).toEqual(['u_1']);
   });
+
+  it('removeMySite frees the slot and clears the site everywhere', () => {
+    const p = applyPrefsOp(
+      P({ mySites: ['u_1', 'u_2'], siteOn: ['u_1'], siteOff: ['u_1'] }),
+      { op: 'removeMySite', siteId: 'u_1' },
+      groups,
+    );
+    expect(p).toMatchObject({ mySites: ['u_2'], siteOn: [], siteOff: [] });
+  });
 });

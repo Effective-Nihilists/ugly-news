@@ -18,6 +18,7 @@ export interface Prefs {
 export type PrefsOp =
   | { op: 'subscribe' | 'unsubscribe'; groupId: string }
   | { op: 'siteOn' | 'siteOff'; siteId: string }
+  | { op: 'removeMySite'; siteId: string }
   | { op: 'onboarded' };
 
 export function emptyPrefs(): Prefs {
@@ -84,6 +85,13 @@ export function applyPrefsOp<P extends Prefs>(
         siteOn: covered ? p.siteOn : add(p.siteOn, op.siteId),
       };
     }
+    case 'removeMySite':
+      return {
+        ...p,
+        mySites: drop(p.mySites, op.siteId),
+        siteOn: drop(p.siteOn, op.siteId),
+        siteOff: drop(p.siteOff, op.siteId),
+      };
     case 'onboarded':
       return { ...p, onboarded: true };
   }

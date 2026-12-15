@@ -17,6 +17,10 @@ export const PrefsOpSchema = z.discriminatedUnion('op', [
     op: z.enum(['siteOn', 'siteOff']),
     siteId: z.string().min(1).max(200),
   }),
+  z.object({
+    op: z.literal('removeMySite'),
+    siteId: z.string().min(1).max(200),
+  }),
   z.object({ op: z.literal('onboarded') }),
 ]);
 

@@ -101,4 +101,44 @@ describe('discoverFeed', () => {
       error: 'unreachable',
     });
   });
+
+  it('decodes numeric entities in the feed name', async () => {
+    const xml = RSS.replace(
+      'Example Blog',
+      'Tom&#8217;s &#x2019;Blog&#x2019; &amp; Co',
+    );
+    const f = fetcherOf({
+      'https://example.com/rss.xml': res('https://example.com/rss.xml', xml),
+    });
+    const r = await discoverFeed('https://example.com/rss.xml', f, NOW);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.name).toBe('Tom\u2019s \u2019Blog\u2019 & Co');
+  });
+
+  it('falls back to the origin for a non-http siteUrl', async () => {
+    const xml = RSS.replace(
+      'https://example.com/</link>',
+      'javascript:alert(1)</link>',
+    );
+    const f = fetcherOf({
+      'https://example.com/rss.xml': res('https://example.com/rss.xml', xml),
+    });
+    const r = await discoverFeed('https://example.com/rss.xml', f, NOW);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.siteUrl).toBe('https://example.com/');
+  });
+
+  it('caps the name at 200 characters and drops a huge siteUrl', async () => {
+    const xml = RSS.replace('Example Blog', 'N'.repeat(5000)).replace(
+      'https://example.com/</link>',
+      'https://example.com/' + 'p'.repeat(3000) + '</link>',
+    );
+    const f = fetcherOf({
+      'https://example.com/rss.xml': res('https://example.com/rss.xml', xml),
+    });
+    const r = await discoverFeed('https://example.com/rss.xml', f, NOW);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.name).toHaveLength(200);
+    expect(r.siteUrl).toBe('https://example.com/');
+  });
 });
