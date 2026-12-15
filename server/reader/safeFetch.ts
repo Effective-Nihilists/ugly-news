@@ -8,7 +8,7 @@
 // fetch cannot reach a private network anyway.
 
 export const DEFAULT_USER_AGENT =
-  'Mozilla/5.0 (compatible; UglyNews/1.0; +https://ugly.press)';
+  'Mozilla/5.0 (compatible; UglyNews/1.0; +https://news.ugly.bot)';
 
 const MAX_REDIRECTS = 5;
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);

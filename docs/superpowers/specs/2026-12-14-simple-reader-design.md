@@ -1,6 +1,6 @@
 # Ugly News as a simple reader: design
 
-Status: built and verified locally on 2026-12-14; not deployed. The design was approved
+Status: built and verified locally on 2026-12-14; deployed to https://news.ugly.bot on 2026-12-15 (owner go-ahead). The design was approved
 by the owner on 2026-12-14, with the daily limit and image handling settled the same day.
 Deploying is not approved. Items marked **(call)** are the writer's decisions, not
 something the owner asked for. The reader view survey is in
@@ -182,7 +182,7 @@ per user.
   deleted **(call)**. The old retention job stops, since nothing writes to them.
 - Extension source stays in the repo, but its server endpoints go, so an installed
   copy will not work **(call; it has not worked since the shutdown)**.
-- The name Ugly News and the address ugly.press stay.
+- The name Ugly News stays. The owner moved the address to news.ugly.bot on 2026-12-15; ugly.press is not served.
 
 ## Starting catalog
 

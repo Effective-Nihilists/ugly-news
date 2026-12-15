@@ -9,10 +9,10 @@
     "neonProjectId": "square-glitter-40136037",
     "cloudflareAccountId": "9edc7fbe4a55b0b6489df8e7a120526c",
     "r2BucketName": "ugly-news",
-    "appDomain": "ugly.press",
-    "appDomainZoneId": "45af936c07cc02a1ba53f4970739d295",
-    "customDomainUrl": "https://ugly.press",
-    "sendingDomain": "ugly.press",
+    "appDomain": "news.ugly.bot",
+    "appDomainZoneId": "49fdcfd05f20b82fb8cf9d11bcb8a3de",
+    "customDomainUrl": "https://news.ugly.bot",
+    "sendingDomain": "news.ugly.bot",
     "proxyTokenIds": {
       "ai": "",
       "email": "",
@@ -22,12 +22,12 @@
     "lastDeployedAt": "2026-10-22T17:03:01.274Z"
   },
   "name": "ugly-news",
-  "description": "Real headlines, but with a point of view. Ugly Press pulls genuine news and hands each story to an AI journalist that adds context, analysis, and commentary instead of just aggregating links. Every day a two-host AI podcast recaps what happened so you can listen on your commute, at the gym, or while making coffee. Skim the feed, dive into a single story, or let the hosts walk you through the day — no endless doomscrolling, no clickbait, just the news with someone actually thinking about it and telling you why it matters.",
-  "icon": "https://ugly.press/icon.png",
-  "image": "https://ugly.press/icon.png",
-  "title": "Ugly Press",
-  "shortDescription": "Real headlines with AI commentary + a daily podcast.",
-  "domain": "ugly.press",
+  "description": "Ugly News is a simple reader for real posts from real sites. Follow groups of sites, turn single sites on or off, or add your own by address. Stories open in a clean reader view with a link to the original. On a phone you swipe through full-screen stories; on a computer you scroll through pages of up to four. Anything you scroll past is marked read, so you always pick up where you left off. No AI, no algorithm, no clickbait: just the posts, in order.",
+  "icon": "https://news.ugly.bot/icon.png",
+  "image": "https://news.ugly.bot/icon.png",
+  "title": "Ugly News",
+  "shortDescription": "A simple reader for real news from the sites you pick.",
+  "domain": "news.ugly.bot",
   "neon": false,
   "crossOriginIsolation": false,
   "queue": {
@@ -35,11 +35,10 @@
   },
   "staticAssets": {
     "hostBundle": true,
-    "baseUrl": "https://static.ugly.press"
+    "baseUrl": "https://news-static.ugly.bot"
   },
   "backgroundColor": "#f1ece0",
   "backgroundColorDark": "#f1ece0",
   "foregroundColor": "#1a1714",
-  "foregroundColorDark": "#1a1714",
-  "retired": "RETIRED 2026-10-25: servers shut down on purpose. Do not deploy. See the RETIRED note at the top of AGENTS.md."
+  "foregroundColorDark": "#1a1714"
 }

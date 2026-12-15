@@ -1,10 +1,6 @@
-> **RETIRED (2026-10-25).** This app's production servers were shut down on purpose: its
-> Cloudflare cron triggers, custom domain, workers.dev URL and queue consumers were removed. Code, data
-> (Neon/D1/R2) and Worker secrets are kept. **Do not deploy, publish, or restart it**, and skip it in
-> fleet sweeps, bumps and rollouts. `deploy` scripts are disabled in package.json, and the `retired` key in `.uglyapp` makes `ugly-app deploy` / `deploy:assets` refuse to run (ugly-app >= 0.1.1084). Restoring needs the
-> owner's explicit go-ahead; the pre-shutdown state is in
-> `~/Documents/GitHub/retired-apps-cloudflare-snapshot-2026-10-25.json`, and a normal `ugly-app deploy`
-> re-creates the crons, domain and consumers.
+> **Live at https://news.ugly.bot (since 2026-12-15).** The app was retired on 2026-10-25 (ugly.press was
+> shut down) and came back on the owner's go-ahead as the simple reader below, on a new address.
+> ugly.press is not served.
 
 # Agent pointer
 
@@ -17,11 +13,10 @@ Before doing infra / data / migration work:
 
 Everything a human or LLM agent needs to know about the framework is in those two places. Prefer them over grepping `node_modules/ugly-app/dist` source.
 
-# The simple reader (built 2026-12-14, not deployed)
+# The simple reader (built 2026-12-14, live 2026-12-15)
 
 Ugly News is being rebuilt as a Feedly/Flipboard-style reader: real posts from catalog sites,
 no AI anywhere. The design is `docs/superpowers/specs/2026-12-14-simple-reader-design.md`.
-Building it did not lift the retirement above: deploying still needs the owner's go-ahead.
 
 - `shared/reader/catalog.json` holds the groups and built-in sites; `shared/reader/catalog.ts`
   turns it into ids (a site is identified by its feed address).

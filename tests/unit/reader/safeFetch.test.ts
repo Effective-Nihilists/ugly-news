@@ -113,7 +113,7 @@ describe('safeFetch', () => {
     expect(init.redirect).toBe('manual');
     const headers = new Headers(init.headers);
     expect(headers.get('user-agent')).toBe(
-      'Mozilla/5.0 (compatible; UglyNews/1.0; +https://ugly.press)',
+      'Mozilla/5.0 (compatible; UglyNews/1.0; +https://news.ugly.bot)',
     );
     expect(headers.get('accept')).toBe('application/rss+xml');
   });
