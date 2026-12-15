@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T17:54:50.240Z",
+  "generatedAt": "2026-12-15T18:46:34.683Z",
   "source": "shared/collections.ts",
   "collections": {
     "authMagicLink": {
@@ -713,6 +713,14 @@
               "required": true
             },
             "required": true
+          },
+          "siteSince": {
+            "type": "record",
+            "valueType": {
+              "type": "number",
+              "required": true
+            },
+            "required": false
           },
           "userId": {
             "type": "string",
