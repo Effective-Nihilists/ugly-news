@@ -323,9 +323,7 @@ describe('readerPrepare: pictures in the call', () => {
   it('a binding failure hands the picture to the job', async () => {
     await put(story('the-verge', 1));
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const t = withPictures(
-      fakeImages(() => Promise.reject(new Error('9422'))),
-    );
+    const t = withPictures(fakeImages(() => Promise.reject(new Error('9422'))));
     const r = await readerPrepare(t.deps, null, ['the-verge_1']);
     expect(t.enqueue.mock.calls).toEqual([[['the-verge_1']]]);
     expect(r.states[0]?.imageState).toBe('pending');
