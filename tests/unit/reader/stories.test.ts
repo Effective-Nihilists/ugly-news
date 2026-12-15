@@ -74,7 +74,11 @@ async function put(...stories: ReaderStory[]): Promise<void> {
 
 async function subscribe(
   groups: string[],
-  extra: { mySites?: string[]; siteOff?: string[] } = {},
+  extra: {
+    mySites?: string[];
+    siteOff?: string[];
+    siteSince?: Record<string, number>;
+  } = {},
 ): Promise<void> {
   await db.setDoc(collections.readerPrefs, {
     _id: USER,
@@ -84,6 +88,7 @@ async function subscribe(
     siteOff: extra.siteOff ?? [],
     mySites: extra.mySites ?? [],
     onboarded: true,
+    ...(extra.siteSince ? { siteSince: extra.siteSince } : {}),
     ...dbDefaults(),
   });
 }
@@ -438,6 +443,26 @@ describe('readerStories', () => {
       groupIds: [],
     });
     expect(r.stories[0]!.siteName).toBe('gone.example');
+  });
+});
+
+describe('a newly followed source', () => {
+  // Owner, 2026-12-15: only its last 24 hours, not the whole unread window.
+  it('shows only stories since its start time, and counts only those', async () => {
+    await subscribe(['tech'], { siteSince: { 'the-verge': NOW - DAY } });
+    await put(
+      story('the-verge', 2),
+      story('the-verge', 30),
+      story('the-verge', 72),
+      // No start time: its whole unread window shows.
+      story('techcrunch', 72),
+    );
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(ids(r)).toEqual(['the-verge_2', 'techcrunch_72']);
+    expect(r.unreadCount).toBe(2);
   });
 });
 

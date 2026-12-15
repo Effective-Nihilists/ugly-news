@@ -10,6 +10,7 @@ import {
   addMySite,
   applyPrefsOp,
   emptyPrefs,
+  stampSiteSince,
   type Prefs,
   type PrefsOp,
 } from '../../shared/reader/subscriptions';
@@ -56,15 +57,27 @@ export async function loadPrefs(
   return withD1Retry(() => db.getDoc(collections.readerPrefs, userId));
 }
 
+/**
+ * Saves `p` over `prev`. Sites that become active here start 24 hours back
+ * (`stampSiteSince`), so a newly followed source brings only its last day.
+ */
 async function savePrefs(
   db: ReaderDb,
   userId: string,
   p: Prefs,
   prev: ReaderPrefs | null,
+  now: number,
 ): Promise<void> {
   const doc: ReaderPrefs = {
     ...(prev ?? {}),
     ...prefsData(p),
+    siteSince: stampSiteSince(
+      prev ? prefsData(prev) : null,
+      p,
+      prev?.siteSince,
+      catalog.groupById,
+      now,
+    ),
     _id: userId,
     userId,
     ...dbDefaults(),
@@ -144,6 +157,7 @@ export async function readerPrefsSet(
   db: ReaderDb,
   userId: string,
   ops: PrefsOp[],
+  now: number = Date.now(),
 ): Promise<{ prefs: Prefs }> {
   const doc = await loadPrefs(db, userId);
   let prefs: Prefs = doc ? prefsData(doc) : emptyPrefs();
@@ -166,7 +180,7 @@ export async function readerPrefsSet(
     }
   }
   for (const op of known) prefs = applyPrefsOp(prefs, op, catalog.groupById);
-  await savePrefs(db, userId, prefs, doc);
+  await savePrefs(db, userId, prefs, doc, now);
   return { prefs };
 }
 
@@ -216,7 +230,7 @@ export async function readerSiteAdd(
       { op: 'siteOn', siteId: builtIn.id },
       catalog.groupById,
     );
-    await savePrefs(db, userId, next, doc);
+    await savePrefs(db, userId, next, doc, now);
     return {
       site: {
         id: builtIn.id,
@@ -263,7 +277,7 @@ export async function readerSiteAdd(
   const doc = await loadPrefs(db, userId);
   const next = addMySite(doc ? prefsData(doc) : emptyPrefs(), id);
   if (!next) return { error: 'limit' };
-  await savePrefs(db, userId, next, doc);
+  await savePrefs(db, userId, next, doc, now);
 
   // Fetch it once so it has stories at once. A broken feed does not fail the
   // add; the user sees a note and the failing list picks it up later.

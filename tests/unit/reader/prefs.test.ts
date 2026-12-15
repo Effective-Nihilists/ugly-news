@@ -133,6 +133,49 @@ describe('readerPrefsGet / Set', () => {
   });
 });
 
+describe('newly followed sources start a day back', () => {
+  it('stamps the sites a change turns on, and keeps the rest', async () => {
+    const m = memDb();
+    await readerPrefsSet(
+      m.db,
+      'u1',
+      [{ op: 'subscribe', groupId: firstGroup.id }],
+      NOW - 5 * DAY,
+    );
+    const first = m.table('readerPrefs').get('u1')!['siteSince'] as Record<
+      string,
+      number
+    >;
+    for (const id of firstGroup.siteIds) expect(first[id]).toBe(NOW - 6 * DAY);
+
+    const other = catalog.sites.find(
+      (s) => !firstGroup.siteIds.includes(s.id),
+    )!;
+    await readerPrefsSet(m.db, 'u1', [{ op: 'siteOn', siteId: other.id }], NOW);
+    const after = m.table('readerPrefs').get('u1')!['siteSince'] as Record<
+      string,
+      number
+    >;
+    expect(after[other.id]).toBe(NOW - DAY);
+    expect(after[firstGroup.siteIds[0]!]).toBe(NOW - 6 * DAY);
+  });
+
+  it('a site added by address starts a day back', async () => {
+    const m = memDb();
+    const r = await readerSiteAdd(m.db, 'u1', 'https://blog.example/', {
+      fetcher: okFetcher,
+      now: () => NOW,
+      confirm: true,
+    });
+    if ('error' in r) throw new Error(r.error);
+    const since = m.table('readerPrefs').get('u1')!['siteSince'] as Record<
+      string,
+      number
+    >;
+    expect(since[r.site.id]).toBe(NOW - DAY);
+  });
+});
+
 describe('removeMySite', () => {
   it("removes the caller's site, frees the cap, and rejects others", async () => {
     const m = memDb();

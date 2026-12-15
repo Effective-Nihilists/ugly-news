@@ -1,8 +1,15 @@
 // Per-user subscription rules, pure so the client can reuse them. A site's
 // on/off choice belongs to the site: siteOff wins over every group.
 import type { CatalogGroup } from './catalog';
+import { MARK_TTL_MS } from './marks';
 
 export const MAX_USER_SITES = 100;
+
+/**
+ * How far back a newly followed source starts: its last day of stories, not
+ * the whole unread window (owner, 2026-12-15).
+ */
+export const NEW_SOURCE_WINDOW_MS = 24 * 3_600_000;
 
 export interface Prefs {
   groups: string[];
@@ -109,4 +116,27 @@ export function addMySite<P extends Prefs>(p: P, siteId: string): P | null {
     mySites: add(p.mySites, siteId),
     siteOff: drop(p.siteOff, siteId),
   };
+}
+
+/**
+ * The start times after a change from `before` (null: no prefs yet) to
+ * `after`: every site that is active now but was not before starts 24 hours
+ * before `now`, so following a group or site brings only its last day. Sites
+ * already active keep their time; a time older than the unread window limits
+ * nothing, so it is dropped.
+ */
+export function stampSiteSince(
+  before: Prefs | null,
+  after: Prefs,
+  since: Record<string, number> | undefined,
+  groups: Map<string, CatalogGroup>,
+  now: number,
+): Record<string, number> {
+  const was = before ? activeSiteIds(before, groups) : new Set<string>();
+  const out: Record<string, number> = {};
+  for (const [id, at] of Object.entries(since ?? {}))
+    if (at > now - MARK_TTL_MS) out[id] = at;
+  for (const id of activeSiteIds(after, groups))
+    if (!was.has(id)) out[id] = now - NEW_SOURCE_WINDOW_MS;
+  return out;
 }

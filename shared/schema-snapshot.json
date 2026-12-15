@@ -541,6 +541,14 @@
         },
         "required": true
       },
+      "siteSince": {
+        "type": "record",
+        "valueType": {
+          "type": "number",
+          "required": true
+        },
+        "required": false
+      },
       "userId": {
         "type": "string",
         "required": true

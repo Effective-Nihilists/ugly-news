@@ -105,19 +105,34 @@ interface Where {
  * count reads a site's older stories. A story first seen in the window but
  * published before it is left out.
  */
+/**
+ * Unread stories of `siteIds`: inside the unread window (`since`), not read,
+ * and for a site with a start time in `siteSince` (a newly followed source),
+ * published at or after it.
+ */
 function unreadWhere(
   siteIds: string[],
   readIds: string[],
   since: number,
+  siteSince: Record<string, number> = {},
 ): Where {
   const sites = JSON.stringify(siteIds);
   return {
     sql: `${f('s', 'siteId')} ${IN_JSON}
       AND ${f('s', 'publishedAt')} >= ?
       AND ${f('s', 'firstSeenAt')} >= ?
+      AND ${f('s', 'publishedAt')} >= COALESCE(
+        (SELECT value FROM json_each(?) WHERE key = ${f('s', 'siteId')}), 0)
       AND s._id NOT ${IN_JSON}
       AND ${NOT_A_LATER_COPY}`,
-    params: [sites, since, since, JSON.stringify(readIds), sites],
+    params: [
+      sites,
+      since,
+      since,
+      JSON.stringify(siteSince),
+      JSON.stringify(readIds),
+      sites,
+    ],
   };
 }
 
@@ -315,12 +330,15 @@ function cardOf(
 
 // ─── Endpoints ───────────────────────────────────────────────────────────────
 
-/** Sites the list covers, before the read/saved filter. */
+/**
+ * Sites the list covers, before the read/saved filter, and the user's start
+ * times for newly followed ones (`siteSince`).
+ */
 async function listSites(
   db: ReaderDb,
   userId: string | null,
   groupIds: string[],
-): Promise<string[]> {
+): Promise<{ ids: string[]; siteSince: Record<string, number> }> {
   const groupSites = (mySites: string[]): Set<string> => {
     const out = new Set<string>();
     for (const g of groupIds) {
@@ -331,13 +349,14 @@ async function listSites(
     return out;
   };
   // Signed out: the chosen built-in groups, every site in them.
-  if (userId === null) return [...groupSites([])];
+  if (userId === null) return { ids: [...groupSites([])], siteSince: {} };
   const prefs = await loadPrefs(db, userId);
-  if (!prefs) return [];
+  if (!prefs) return { ids: [], siteSince: {} };
+  const siteSince = prefs.siteSince ?? {};
   const active = activeSiteIds(prefs, catalog.groupById);
-  if (groupIds.length === 0) return [...active];
+  if (groupIds.length === 0) return { ids: [...active], siteSince };
   const chosen = groupSites(prefs.mySites);
-  return [...active].filter((id) => chosen.has(id));
+  return { ids: [...active].filter((id) => chosen.has(id)), siteSince };
 }
 
 export async function readerStories(
@@ -353,7 +372,7 @@ export async function readerStories(
   };
   if (userId === null && input.groupIds.length === 0) return empty;
 
-  const [siteIds] = await Promise.all([
+  const [{ ids: siteIds, siteSince }] = await Promise.all([
     listSites(deps.db, userId, input.groupIds),
     ensureStoryTable(deps.db),
   ]);
@@ -364,7 +383,7 @@ export async function readerStories(
       ])
     : [new Set<string>(), new Set<string>()];
   const since = deps.now - MARK_TTL_MS;
-  const unread = unreadWhere(siteIds, [...readIds], since);
+  const unread = unreadWhere(siteIds, [...readIds], since, siteSince);
   const unreadCount = siteIds.length ? await countRows(deps.sql, unread) : 0;
 
   // Signed out, nothing is read or saved.

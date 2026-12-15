@@ -81,6 +81,12 @@ export const ReaderPrefsSchema = z.object({
   siteOff: z.array(z.string()),
   mySites: z.array(z.string()),
   onboarded: z.boolean(),
+  /**
+   * Per site, the oldest story time the unread list shows: set when the site
+   * becomes active, to 24 hours before then (`stampSiteSince`), so a newly
+   * followed source brings only its last day. Missing for a site: no limit.
+   */
+  siteSince: z.record(z.string(), z.number()).optional(),
 });
 
 /** One read/unread decision. `at` is the client's time of the action. */

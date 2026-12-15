@@ -5,6 +5,8 @@ import {
   addMySite,
   applyPrefsOp,
   emptyPrefs,
+  NEW_SOURCE_WINDOW_MS,
+  stampSiteSince,
   type Prefs,
 } from '../../../shared/reader/subscriptions';
 import type { CatalogGroup } from '../../../shared/reader/catalog';
@@ -93,5 +95,48 @@ describe('subscriptions', () => {
       groups,
     );
     expect(p).toMatchObject({ mySites: ['u_2'], siteOn: [], siteOff: [] });
+  });
+});
+
+// Owner, 2026-12-15: "When I opt-in to a new feed source, only include the
+// last 24 hours of content".
+describe('stampSiteSince', () => {
+  const NOW = 1_000 * 24 * 3_600_000;
+  const DAY_AGO = NOW - NEW_SOURCE_WINDOW_MS;
+
+  it('a new user starts every site a day back', () => {
+    expect(
+      stampSiteSince(null, P({ groups: ['tech'] }), undefined, groups, NOW),
+    ).toEqual({ a: DAY_AGO, b: DAY_AGO });
+  });
+
+  it('only sites that just became active get a start time', () => {
+    const before = P({ groups: ['tech'] });
+    const after = P({ groups: ['tech', 'news'] });
+    // b was already on through tech; only c is new.
+    const kept = NOW - 2 * NEW_SOURCE_WINDOW_MS;
+    expect(stampSiteSince(before, after, { a: kept }, groups, NOW)).toEqual({
+      a: kept,
+      c: DAY_AGO,
+    });
+    expect(stampSiteSince(before, after, {}, groups, NOW)).toEqual({
+      c: DAY_AGO,
+    });
+  });
+
+  it('a site turned back on starts again from a day back', () => {
+    const off = P({ groups: ['tech'], siteOff: ['a'] });
+    const on = P({ groups: ['tech'] });
+    const old = NOW - 10 * NEW_SOURCE_WINDOW_MS;
+    expect(stampSiteSince(off, on, { a: old }, groups, NOW).a).toBe(DAY_AGO);
+  });
+
+  it('keeps earlier times, and drops ones too old to limit anything', () => {
+    const p = P({ groups: ['tech'] });
+    const recent = NOW - 3 * NEW_SOURCE_WINDOW_MS;
+    const ancient = NOW - 40 * NEW_SOURCE_WINDOW_MS;
+    expect(
+      stampSiteSince(p, p, { a: recent, b: ancient }, groups, NOW),
+    ).toEqual({ a: recent });
   });
 });
