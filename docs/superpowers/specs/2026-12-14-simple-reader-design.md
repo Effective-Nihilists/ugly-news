@@ -227,6 +227,24 @@ $0.50 per 1,000 and was rejected by the owner. A Worker has 128 MB of memory, an
 24-megapixel photo needs about 96 MB once decoded, so the first build step measures
 memory and time on large real originals.
 
+**Measured** (2026-12-14, `scripts/reader/image-spike.ts`, workerd via Miniflare on an
+Apple-silicon Mac, 43 real pictures: 37 lead pictures from 24 catalog feeds including
+xkcd, SMBC, Uncrate and Bring a Trailer, plus six Wikimedia photos of 11 to 42 MP).
+The 35 pictures under the limit converted in a median of 142 ms and at worst 306 ms; a
+50 MP WebP took 1.6 s. Output averaged about 70 KB, at most 258 KB. Decoding holds about
+4.3 bytes a source pixel in WASM for JPEG and 5 for WebP, plus a 16 MB WebP encoder and
+a 4-byte-a-pixel copy in JS. The worst picture under the limit (5.8 MP) peaked at 55 MB
+of WASM and about 81 MB with its JS buffers; an 11.3 MP photo took 64 MB of WASM and
+114 MB in all, so `MAX_PIXELS` is 9 MP (about 100 MB in all); larger pictures use the
+publisher's address. Three findings shaped the code: @jsquash/resize used 9 to 44 bytes a
+pixel (300 MB for 12 MP), so resizing is plain JS; @jsquash/png keeps about 10 bytes a
+pixel for good, so PNG decoding is plain JS on DecompressionStream; and WASM memory never
+shrinks, so a codec instance a large picture has grown is dropped rather than reused.
+Dropped instances are freed only by a full GC, which workerd did not run on its own:
+after every picture in one isolate, up to 154 MB of dropped WASM memory was still
+waiting, against 75 MB when a GC ran before each picture. Comics stay legible at full
+width.
+
 ### Estimated monthly cost
 
 List prices on 2026-12-14, ignoring included allowances because other apps share them. The
