@@ -1,5 +1,6 @@
-// Where each story of a computer page sits, on a 12-column, 6-row grid, as in
-// the owner's mockup (Desktop.dc.html). Pure, so it tests without React.
+// Where each story of a computer page sits, on a 12-column, 12-row grid, after
+// the owner's mockup (Desktop.dc.html). Twelve rows, so a stack of 1, 2, 3 or 4
+// stories beside the lead divides evenly. Pure, so it tests without React.
 import type { Spread } from '../../shared/reader/layout';
 import type { StoryCard } from '../../shared/reader/types';
 
@@ -20,7 +21,9 @@ export interface Cell {
 }
 
 const span = (from: number, to: number) => `${from} / ${to}`;
-const FULL_ROWS = span(1, 7);
+/** Rows on a page: `SpreadPage` draws the same grid. */
+export const GRID_ROWS = 12;
+const FULL_ROWS = span(1, GRID_ROWS + 1);
 
 /** A story that shows a picture (or will, once it is prepared). */
 function hasPicture(c: StoryCard): boolean {
@@ -96,11 +99,17 @@ export function spreadCells(spread: Spread, pageIndex: number): Cell[] {
   const others = cards.filter((c) => c !== comic);
   const picked = pickHero(others);
   if (!picked && !comic) {
-    // No pictures at all: equal text cells, two by two, or three columns.
+    // No pictures at all: equal text cells; two by two, three over two, or
+    // three columns.
     if (cards.length === 4) {
       cards.forEach((c, j) => {
         const col = j % 2 === 0 ? span(1, 7) : span(7, 13);
-        put(c, col, j < 2 ? span(1, 4) : span(4, 7), 'col');
+        put(c, col, j < 2 ? span(1, 7) : span(7, 13), 'col');
+      });
+    } else if (cards.length === 5) {
+      cards.forEach((c, j) => {
+        if (j < 3) put(c, span(j * 4 + 1, j * 4 + 5), span(1, 7), 'col');
+        else put(c, span((j - 3) * 6 + 1, (j - 2) * 6 + 1), span(7, 13), 'col');
       });
     } else {
       cards.forEach((c, j) => {
@@ -111,21 +120,30 @@ export function spreadCells(spread: Spread, pageIndex: number): Cell[] {
   }
   const hero = picked ?? others[0]!;
   const rest = others.filter((c) => c !== hero);
-  const h = 6 / rest.length;
+  // Beside the lead: 1 to 4 stories (five to a page), stacked evenly.
+  const h = GRID_ROWS / rest.length;
   const row = (j: number) => span(j * h + 1, (j + 1) * h + 1);
 
   if (comic) {
-    put(comic, span(1, 5), FULL_ROWS, 'comic');
-    put(hero, span(5, 10), FULL_ROWS, 'big');
-    rest.forEach((c, j) => {
-      put(c, span(10, 13), row(j), 'col');
-    });
+    // A wide comic is short: the rest stack under it, the lead beside both.
+    if (rest.length === 0) {
+      put(comic, span(1, 7), FULL_ROWS, 'comic');
+    } else {
+      put(comic, span(1, 7), span(1, 7), 'comic');
+      const under = 6 / rest.length;
+      rest.forEach((c, j) => {
+        put(c, span(1, 7), span(7 + j * under, 7 + (j + 1) * under), 'side');
+      });
+    }
+    put(hero, span(7, 13), FULL_ROWS, 'big');
     return out;
   }
-  if (pageIndex % 3 === 2 && cards.length === 4 && !isPortrait(hero)) {
-    put(hero, span(1, 13), span(1, 5), 'wide');
+  if (pageIndex % 3 === 2 && rest.length >= 3 && !isPortrait(hero)) {
+    // The lead across the top, the rest in a row under it.
+    const w = 12 / rest.length;
+    put(hero, span(1, 13), span(1, 9), 'wide');
     rest.forEach((c, j) => {
-      put(c, span(j * 4 + 1, j * 4 + 5), span(5, 7), 'side');
+      put(c, span(j * w + 1, (j + 1) * w + 1), span(9, 13), 'col');
     });
     return out;
   }

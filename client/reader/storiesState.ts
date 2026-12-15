@@ -19,10 +19,22 @@ export interface StoriesState {
   done: boolean;
   /** Null until the first page arrives. Capped at UNREAD_COUNT_CAP. */
   unreadCount: number | null;
+  /**
+   * The unread count when the first page arrived: for an unread list, how
+   * many stories the whole list holds (it pages through exactly that set).
+   */
+  startCount: number | null;
 }
 
 export function emptyStories(key: string): StoriesState {
-  return { key, list: [], cursor: null, done: false, unreadCount: null };
+  return {
+    key,
+    list: [],
+    cursor: null,
+    done: false,
+    unreadCount: null,
+    startCount: null,
+  };
 }
 
 export function appendPage(s: StoriesState, page: StoriesPage): StoriesState {
@@ -34,7 +46,25 @@ export function appendPage(s: StoriesState, page: StoriesPage): StoriesState {
     cursor: page.nextCursor,
     done: page.nextCursor === null,
     unreadCount: page.unreadCount,
+    startCount: s.startCount ?? page.unreadCount,
   };
+}
+
+/**
+ * How many stories the whole list will hold, for the progress bar
+ * (feedback 2026-12-15: it measured pages loaded so far, so it jumped as more
+ * loaded). Exact once every page is in; for an unread list, the unread count
+ * when it started; otherwise what has loaded. Never less than what is loaded.
+ */
+export function storiesTotal(s: StoriesState): number {
+  if (s.done || s.startCount === null || !s.key.startsWith('unread|'))
+    return s.list.length;
+  return Math.max(s.startCount, s.list.length);
+}
+
+/** Share of the list passed: `seen` stories of `total`, 0 to 1. */
+export function progressOf(seen: number, total: number): number {
+  return total > 0 ? Math.min(1, Math.max(0, seen / total)) : 0;
 }
 
 function countAfter(n: number | null, delta: number): number | null {

@@ -11,6 +11,7 @@ import {
   mergePrepared as mergePreparedState,
   setRead,
   setSaved,
+  storiesTotal,
   STORIES_PAGE_SIZE,
   type StoriesState,
 } from './storiesState';
@@ -26,6 +27,8 @@ export interface UseStories {
   list: StoryCard[];
   /** Null until the first page arrives. Show it with `formatUnreadCount`. */
   unreadCount: number | null;
+  /** How many stories the whole list holds (`storiesTotal`). */
+  total: number;
   loading: boolean;
   error: boolean;
   done: boolean;
@@ -173,6 +176,7 @@ export function useStories(
   return {
     list: state.list,
     unreadCount: state.unreadCount,
+    total: storiesTotal(state),
     loading,
     error,
     done: state.done,

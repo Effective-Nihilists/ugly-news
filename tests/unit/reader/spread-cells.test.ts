@@ -9,7 +9,7 @@ import {
 import { card, comic, visual } from './cards';
 
 function spread(cards: StoryCard[]): Spread {
-  const t = (['one', 'two', 'three', 'four'] as const)[cards.length - 1]!;
+  const t = (['one', 'two', 'three', 'four', 'five'] as const)[cards.length - 1]!;
   return { template: t, cards };
 }
 
@@ -26,69 +26,111 @@ const placed = (s: Spread, page = 0) =>
 describe('spreadCells', () => {
   it('one story fills the page: wide, or a comic shown whole', () => {
     expect(placed(spread([card('a')]))).toEqual([
-      ['a', 'wide', '1 / 13', '1 / 7'],
+      ['a', 'wide', '1 / 13', '1 / 13'],
     ]);
     expect(placed(spread([comic('c', 800, 1000)]))).toEqual([
-      ['c', 'comic', '1 / 13', '1 / 7'],
+      ['c', 'comic', '1 / 13', '1 / 13'],
     ]);
   });
 
   it('two stories split the page in equal columns', () => {
     expect(placed(spread([comic('c', 740, 400), visual('v')]))).toEqual([
-      ['c', 'comic', '1 / 7', '1 / 7'],
-      ['v', 'big', '7 / 13', '1 / 7'],
+      ['c', 'comic', '1 / 7', '1 / 13'],
+      ['v', 'big', '7 / 13', '1 / 13'],
     ]);
   });
 
-  it('a comic with others: the comic left, the hero, then a column', () => {
+  it('a comic with others: the comic left, the rest under it, the lead right', () => {
     expect(
       placed(spread([card('a'), comic('c', 740, 400), card('b')])),
     ).toEqual([
-      ['c', 'comic', '1 / 5', '1 / 7'],
-      ['a', 'big', '5 / 10', '1 / 7'],
-      ['b', 'col', '10 / 13', '1 / 7'],
+      ['c', 'comic', '1 / 7', '1 / 7'],
+      ['b', 'side', '1 / 7', '7 / 13'],
+      ['a', 'big', '7 / 13', '1 / 13'],
+    ]);
+    expect(
+      placed(spread([card('a'), comic('c', 740, 400), card('b'), card('d')])),
+    ).toEqual([
+      ['c', 'comic', '1 / 7', '1 / 7'],
+      ['b', 'side', '1 / 7', '7 / 10'],
+      ['d', 'side', '1 / 7', '10 / 13'],
+      ['a', 'big', '7 / 13', '1 / 13'],
     ]);
   });
 
   it('the hero is the first visual story and alternates sides', () => {
     const s = spread([card('a'), visual('v'), card('b')]);
     expect(placed(s, 0)).toEqual([
-      ['v', 'big', '1 / 8', '1 / 7'],
-      ['a', 'side', '8 / 13', '1 / 4'],
-      ['b', 'side', '8 / 13', '4 / 7'],
+      ['v', 'big', '1 / 8', '1 / 13'],
+      ['a', 'side', '8 / 13', '1 / 7'],
+      ['b', 'side', '8 / 13', '7 / 13'],
     ]);
     expect(placed(s, 1)).toEqual([
-      ['v', 'big', '6 / 13', '1 / 7'],
-      ['a', 'side', '1 / 6', '1 / 4'],
-      ['b', 'side', '1 / 6', '4 / 7'],
+      ['v', 'big', '6 / 13', '1 / 13'],
+      ['a', 'side', '1 / 6', '1 / 7'],
+      ['b', 'side', '1 / 6', '7 / 13'],
     ]);
   });
 
-  it('every third page of four leads with a wide hero over three', () => {
+  it('every third page of four or five leads with a wide hero over a row', () => {
     const s = spread([pic('a'), pic('b'), pic('c'), pic('d')]);
     expect(placed(s, 2)).toEqual([
-      ['a', 'wide', '1 / 13', '1 / 5'],
-      ['b', 'side', '1 / 5', '5 / 7'],
-      ['c', 'side', '5 / 9', '5 / 7'],
-      ['d', 'side', '9 / 13', '5 / 7'],
+      ['a', 'wide', '1 / 13', '1 / 9'],
+      ['b', 'col', '1 / 5', '9 / 13'],
+      ['c', 'col', '5 / 9', '9 / 13'],
+      ['d', 'col', '9 / 13', '9 / 13'],
+    ]);
+    const five = spread([pic('a'), card('b'), card('c'), card('d'), card('e')]);
+    expect(placed(five, 2).slice(1)).toEqual([
+      ['b', 'col', '1 / 4', '9 / 13'],
+      ['c', 'col', '4 / 7', '9 / 13'],
+      ['d', 'col', '7 / 10', '9 / 13'],
+      ['e', 'col', '10 / 13', '9 / 13'],
+    ]);
+  });
+
+  // Feedback 2026-12-15: "you can show more than 2 articles at a time".
+  it('five stories: the lead, and four stacked evenly beside it', () => {
+    const s = spread([pic('a'), card('b'), pic('c'), card('d'), card('e')]);
+    expect(placed(s, 0)).toEqual([
+      ['a', 'big', '1 / 8', '1 / 13'],
+      ['b', 'side', '8 / 13', '1 / 4'],
+      ['c', 'side', '8 / 13', '4 / 7'],
+      ['d', 'side', '8 / 13', '7 / 10'],
+      ['e', 'side', '8 / 13', '10 / 13'],
+    ]);
+  });
+
+  it('five stories with no pictures: three over two', () => {
+    const s = spread([card('a'), card('b'), card('c'), card('d'), card('e')]);
+    expect(placed(s)).toEqual([
+      ['a', 'col', '1 / 5', '1 / 7'],
+      ['b', 'col', '5 / 9', '1 / 7'],
+      ['c', 'col', '9 / 13', '1 / 7'],
+      ['d', 'col', '1 / 7', '7 / 13'],
+      ['e', 'col', '7 / 13', '7 / 13'],
     ]);
   });
 
   it('places every story once', () => {
-    const cards = [card('a'), card('b'), card('c'), card('d')];
-    for (let p = 0; p < 6; p++)
-      expect(
-        spreadCells(spread(cards), p)
-          .map((c) => c.card.id)
-          .sort(),
-      ).toEqual(['a', 'b', 'c', 'd']);
+    for (const n of [1, 2, 3, 4, 5]) {
+      const cards = ['a', 'b', 'c', 'd', 'e']
+        .slice(0, n)
+        .map((id, j) => (j === 1 ? pic(id) : card(id)));
+      for (let p = 0; p < 6; p++)
+        expect(
+          spreadCells(spread(cards), p)
+            .map((c) => c.card.id)
+            .sort(),
+        ).toEqual(cards.map((c) => c.id));
+    }
   });
 
   // Feedback 2026-12-15: three picture stories stacked in one column beside a
   // text-only hero left most of the page empty.
   it('a story with a picture leads, never a text-only story beside it', () => {
     const s = spread([pic('a'), card('t'), pic('b'), pic('c')]);
-    expect(placed(s, 1)[0]).toEqual(['a', 'big', '6 / 13', '1 / 7']);
+    expect(placed(s, 1)[0]).toEqual(['a', 'big', '6 / 13', '1 / 13']);
     const textFirst = spread([card('t'), pic('a'), pic('b'), pic('c')]);
     expect(placed(textFirst, 1)[0]?.[0]).toBe('a');
   });
@@ -106,27 +148,27 @@ describe('spreadCells', () => {
     expect(
       placed(spread([card('a'), card('b'), card('c'), card('d')])),
     ).toEqual([
-      ['a', 'col', '1 / 7', '1 / 4'],
-      ['b', 'col', '7 / 13', '1 / 4'],
-      ['c', 'col', '1 / 7', '4 / 7'],
-      ['d', 'col', '7 / 13', '4 / 7'],
+      ['a', 'col', '1 / 7', '1 / 7'],
+      ['b', 'col', '7 / 13', '1 / 7'],
+      ['c', 'col', '1 / 7', '7 / 13'],
+      ['d', 'col', '7 / 13', '7 / 13'],
     ]);
     expect(placed(spread([card('a'), card('b'), card('c')]))).toEqual([
-      ['a', 'col', '1 / 5', '1 / 7'],
-      ['b', 'col', '5 / 9', '1 / 7'],
-      ['c', 'col', '9 / 13', '1 / 7'],
+      ['a', 'col', '1 / 5', '1 / 13'],
+      ['b', 'col', '5 / 9', '1 / 13'],
+      ['c', 'col', '9 / 13', '1 / 13'],
     ]);
   });
 
   it('a portrait picture never leads the wide page', () => {
     const s = spread([pic('tall', 600, 900), card('b'), card('c'), card('d')]);
-    expect(placed(s, 2)[0]).toEqual(['tall', 'big', '1 / 8', '1 / 7']);
+    expect(placed(s, 2)[0]).toEqual(['tall', 'big', '1 / 8', '1 / 13']);
   });
 
   it('of two stories, the one with a picture gets the wider column', () => {
     expect(placed(spread([card('t'), pic('p')]))).toEqual([
-      ['t', 'col', '1 / 6', '1 / 7'],
-      ['p', 'big', '6 / 13', '1 / 7'],
+      ['t', 'col', '1 / 6', '1 / 13'],
+      ['p', 'big', '6 / 13', '1 / 13'],
     ]);
   });
 

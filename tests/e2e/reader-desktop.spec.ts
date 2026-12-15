@@ -1,5 +1,5 @@
 // The computer reader at 1440×900 with a mouse: landing page, full-height
-// pages of up to four stories turned by the wheel or the keyboard, marks,
+// pages of up to five stories turned by the wheel or the keyboard, marks,
 // "Keep this page unread" and the reader overlay. Stories come from the
 // test-only seed script; the account is a testAccount() bot of its own (so
 // this spec can run beside the phone one), never the owner's login.
@@ -8,9 +8,10 @@
 //   UGLY_SQLITE_PATH=local/e2e.db PORT=4391 pnpm run dev
 //   PORT=4391 UGLY_SQLITE_PATH=local/e2e.db pnpm exec playwright test reader-desktop
 //
-// The seed list packs into six pages (packSpreads):
-//   1 e2e_01 02 03 · 2 e2e_04 05 · 3 e2e_06 · 4 e2e_07 (tall comic)
-//   5 e2e_08 09 10 · 6 e2e_11 12 · then the end page (7).
+// The seed list packs into four pages (packSpreads):
+//   1 e2e_01 02 03 04 (wide comic) · 2 e2e_05 06 08 09 10
+//   3 e2e_07 (tall comic, after the page it came up in) · 4 e2e_11 12
+//   · then the end page (5).
 import { mkdirSync } from 'node:fs';
 import {
   expect,
@@ -199,7 +200,7 @@ const story = (page: Page, id: string) =>
 const overlay = (page: Page) =>
   page.getByRole('dialog', { name: 'Story' }).last();
 
-test('six wheel notches move six pages', async ({ browser }) => {
+test('each wheel notch moves one page', async ({ browser }) => {
   const desk = await openDesk(browser);
   const { page } = desk;
   await page.goto('/');
@@ -211,13 +212,15 @@ test('six wheel notches move six pages', async ({ browser }) => {
 
   await measureMouse(page, 'wheel landing -> 1', () => notch(page, 1));
   await expect(story(page, 'e2e_01')).toBeInViewport();
-  for (let to = 2; to <= 5; to++) await notch(page, to);
-  await measureMouse(page, 'wheel 5 -> 6', () => notch(page, 6));
+  await notch(page, 2);
+  await expect(story(page, 'e2e_10')).toBeInViewport();
+  await notch(page, 3);
+  await measureMouse(page, 'wheel 3 -> 4', () => notch(page, 4));
   await expect(story(page, 'e2e_12')).toBeInViewport();
 
   // And back up one notch.
-  await notch(page, 5, -100);
-  await expect(story(page, 'e2e_08')).toBeInViewport();
+  await notch(page, 3, -100);
+  await expect(story(page, 'e2e_07')).toBeInViewport();
   expect(desk.errors).toEqual([]);
   await desk.context.close();
 });
@@ -232,8 +235,8 @@ test('turning a page marks its stories read and a kept page stays unread', async
   await notch(page, 1);
   await notch(page, 2);
 
-  // Page 2 (e2e_04, e2e_05) is kept unread; the control toggles.
-  const keep = page.locator('[data-id="keep-page-unread-e2e_04"]');
+  // Page 2 (e2e_05 to e2e_10) is kept unread; the control toggles.
+  const keep = page.locator('[data-id="keep-page-unread-e2e_05"]');
   await measureMouse(page, 'click keep', () => keep.click());
   await expect(keep).toHaveAttribute('aria-pressed', 'true');
   await keep.click();
@@ -246,12 +249,12 @@ test('turning a page marks its stories read and a kept page stays unread', async
   // Moving back marks nothing.
   await notch(page, 3, -100);
 
-  // Page 1 (3 stories) and page 3 (1 story) are read; page 2 is not.
+  // Page 1 (4 stories) and page 3 (1 story) are read; page 2 is not.
   await reopen(desk);
-  await ready(desk.page, '8');
+  await ready(desk.page, '7');
   await notch(desk.page, 1);
-  await expect(story(desk.page, 'e2e_04')).toBeInViewport();
   await expect(story(desk.page, 'e2e_05')).toBeInViewport();
+  await expect(story(desk.page, 'e2e_10')).toBeInViewport();
   expect(desk.errors).toEqual([]);
   await desk.context.close();
 });
@@ -380,7 +383,7 @@ test('the layout follows the window width', async ({ browser }) => {
   await page.setViewportSize({ width: 1000, height: 800 });
   await settled(page, 2);
   await page.waitForTimeout(300);
-  await expect(story(page, 'e2e_04')).toBeInViewport();
+  await expect(story(page, 'e2e_05')).toBeInViewport();
   // Under 900 px: the phone reader.
   await page.setViewportSize({ width: 600, height: 800 });
   await expect(page.locator('[data-reader-pager]')).toBeVisible();
@@ -404,15 +407,12 @@ test('desktop screenshots', async ({ browser }) => {
   await ready(page);
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${dir}/desktop-0-landing.png` });
-  for (let to = 1; to <= 7; to++) {
+  // The seed fills three pages at five stories a page.
+  for (let to = 1; to <= 3; to++) {
     await notch(page, to);
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${dir}/desktop-${to}-page.png` });
   }
-  await notch(page, 6, -100);
-  await notch(page, 5, -100);
-  await notch(page, 4, -100);
-  await notch(page, 3, -100);
   await notch(page, 2, -100);
   await notch(page, 1, -100);
   await story(page, 'e2e_01').click();

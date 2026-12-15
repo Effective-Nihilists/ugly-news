@@ -29,6 +29,7 @@ import {
   useReaderSession,
 } from './readerSession';
 import { ReaderOverlay, type OverlayModel } from './ReaderOverlay';
+import { progressOf } from './storiesState';
 import { color } from './theme';
 import { usePrepareAhead } from './usePrepareAhead';
 
@@ -345,8 +346,12 @@ export function DesktopPager(): React.ReactElement {
     );
   };
 
-  const progress =
-    index >= 1 && spreads.length > 0 ? Math.min(1, index / spreads.length) : 0;
+  // Stories on the pages up to and including this one, of the whole list.
+  const seen = useMemo(
+    () => spreads.slice(0, index).reduce((n, s) => n + s.cards.length, 0),
+    [spreads, index],
+  );
+  const progress = progressOf(seen, stories.total);
 
   return (
     <div

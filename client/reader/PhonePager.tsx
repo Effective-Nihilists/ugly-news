@@ -14,6 +14,7 @@ import {
   useReaderSession,
 } from './readerSession';
 import { StoryCardView } from './StoryCardView';
+import { progressOf } from './storiesState';
 import { color } from './theme';
 import { usePrepareAhead } from './usePrepareAhead';
 
@@ -119,8 +120,8 @@ export function PhonePager(): React.ReactElement {
     );
   };
 
-  const progress =
-    index >= 1 && list.length > 0 ? Math.min(1, index / list.length) : 0;
+  // Story `index` (1-based) of the whole list, not of what has loaded.
+  const progress = progressOf(index, stories.total);
 
   return (
     <div

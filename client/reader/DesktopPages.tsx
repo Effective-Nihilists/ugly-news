@@ -11,7 +11,7 @@ import {
   QuietLink,
   type FilterModel,
 } from './Landing';
-import type { Cell, CellKind } from './spreadCells';
+import { GRID_ROWS, type Cell, type CellKind } from './spreadCells';
 import { ageText, pictureMode } from './StoryCardView';
 import { color } from './theme';
 
@@ -332,7 +332,7 @@ export function SpreadPage({
           height: '100%',
           display: 'grid',
           gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
-          gridTemplateRows: 'repeat(6, minmax(0, 1fr))',
+          gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
           gap: '26px 30px',
         }}
       >
