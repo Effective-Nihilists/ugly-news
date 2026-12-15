@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#1d3bea"/>
+  <g transform="translate(512 512) scale(0.88) translate(-512 -512)">
+  <!-- the next story, peeking out behind -->
+  <rect x="300" y="170" width="520" height="640" rx="56" fill="#3a56f5" transform="rotate(8 560 490)"/>
+  <!-- the story card -->
+  <g transform="rotate(-4 470 530)">
+    <rect x="214" y="214" width="520" height="640" rx="56" fill="#ffffff"/>
+    <rect x="262" y="262" width="424" height="270" rx="28" fill="#ffe873"/>
+    <rect x="262" y="580" width="424" height="60" rx="30" fill="#0f1533"/>
+    <rect x="262" y="676" width="300" height="60" rx="30" fill="#0f1533"/>
+  </g>
+  </g>
+</svg>

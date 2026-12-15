@@ -39,8 +39,10 @@
     "hostBundle": true,
     "baseUrl": "https://news-static.ugly.bot"
   },
-  "backgroundColor": "#f1ece0",
-  "backgroundColorDark": "#f1ece0",
-  "foregroundColor": "#1a1714",
-  "foregroundColorDark": "#1a1714"
+  "backgroundColor": "#1d3bea",
+  "backgroundColorDark": "#2a1538",
+  "foregroundColor": "#ffffff",
+  "foregroundColorDark": "#f7effc",
+  "themeColor": "#1d3bea",
+  "themeColorDark": "#2a1538"
 }
