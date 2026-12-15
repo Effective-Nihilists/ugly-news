@@ -131,11 +131,10 @@ export function MenuPopup({
         >
           Keep reading
         </Pressable>
-        {model.signedIn && (
-          <QuietLink data-id="open-groups" onPress={model.openGroups}>
-            Choose groups and sites
-          </QuietLink>
-        )}
+        {/* Signed out, the groups page is still there to browse. */}
+        <QuietLink data-id="open-groups" onPress={model.openGroups}>
+          Choose groups and sites
+        </QuietLink>
         {model.signedIn && (
           <QuietLink data-id="open-settings" onPress={model.openSettings}>
             Settings

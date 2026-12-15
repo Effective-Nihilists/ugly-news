@@ -7,7 +7,8 @@
  * Run: pnpm exec tsx tests/e2e/support/seed-reader.ts <userId> [failingSiteId]
  *
  * With a failingSiteId, that built-in site's feed is also written as failing
- * for ten days (last post twelve days ago), for the note in settings.
+ * for ten days (last post twelve days ago), for the note in settings. Without
+ * one, a feed an earlier run wrote that way is removed again.
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -62,6 +63,7 @@ await db.getDoc(collections.readerStory, '');
 await db.getDoc(collections.readerMarkBatch, '');
 await db.getDoc(collections.readerSaved, '');
 await db.getDoc(collections.readerPrefs, '');
+await db.getDoc(collections.readerFeed, '');
 
 // This file is e2e-only: every story in it is a seed story. Stories are
 // rewritten in place, not deleted first, so the phone and computer specs can
@@ -114,6 +116,15 @@ function toDoc(s: SeedStory, i: number): ReaderStory {
 for (const [i, s] of SEED_STORIES.entries()) {
   await db.setDoc(collections.readerStory, toDoc(s, i));
 }
+
+// A feed an earlier run wrote as failing goes back to never checked, so
+// settings shows no failing note unless this run asks for one.
+const FAILING_MARK = 'e2e: failing on purpose';
+if (!failingSiteId)
+  await sqlite.run(
+    `DELETE FROM "readerFeed" WHERE json_extract(data,'$.lastError') = ?`,
+    [FAILING_MARK],
+  );
 if (failingSiteId) {
   const site = catalog.siteById.get(failingSiteId);
   if (!site) {
@@ -121,7 +132,6 @@ if (failingSiteId) {
     process.exit(1);
   }
   const DAY = 24 * 3_600_000;
-  await db.getDoc(collections.readerFeed, '');
   await db.setDoc(collections.readerFeed, {
     _id: site.id,
     feedUrl: site.feedUrl,
@@ -131,7 +141,7 @@ if (failingSiteId) {
     nextCheckAt: now + 365 * DAY,
     lastOkAt: now - 12 * DAY,
     failingSince: now - 10 * DAY,
-    lastError: 'e2e: failing on purpose',
+    lastError: FAILING_MARK,
     lastItemAt: now - 12 * DAY,
     dayKey: new Date(now).toISOString().slice(0, 10),
     dayCount: 0,

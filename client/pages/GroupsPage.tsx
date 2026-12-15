@@ -9,6 +9,7 @@ import { activeSiteIds, type PrefsOp } from '../../shared/reader/subscriptions';
 import { AddSite } from '../reader/AddSite';
 import { color, installTheme } from '../reader/theme';
 import { usePrefs, type UserSite } from '../reader/usePrefs';
+import { useWide } from '../reader/useWide';
 import { useRouter } from '../router';
 
 const SIDE = 'clamp(16px, 4vw, 48px)';
@@ -78,6 +79,7 @@ const GroupBlock = memo(function GroupBlock({
   sites,
   followed,
   activeKey,
+  offKey,
   onFollow,
   onSite,
 }: {
@@ -88,10 +90,13 @@ const GroupBlock = memo(function GroupBlock({
   followed: boolean | null;
   /** The ids of this group's active sites, joined: keeps the memo cheap. */
   activeKey: string;
+  /** The ids of this group's sites turned off (off everywhere), joined. */
+  offKey: string;
   onFollow: (groupId: string, follow: boolean) => void;
   onSite: (siteId: string, on: boolean) => void;
 }): React.ReactElement {
   const active = new Set(activeKey.split('|'));
+  const off = new Set(offKey.split('|'));
   return (
     <div
       data-group={id}
@@ -150,7 +155,13 @@ const GroupBlock = memo(function GroupBlock({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 14px' }}>
         {sites.map((s) => {
           const on = active.has(s.id);
-          const look: SiteLook = on ? 'on' : followed ? 'off' : 'plain';
+          // Off belongs to the site, so it shows struck through in every
+          // group, followed or not.
+          const look: SiteLook = on
+            ? 'on'
+            : followed || off.has(s.id)
+              ? 'off'
+              : 'plain';
           return (
             <SiteToggle
               key={s.id}
@@ -237,6 +248,7 @@ export default function GroupsPage(): React.ReactElement {
   }, []);
   const router = useRouter();
   const m = usePrefs();
+  const wide = useWide();
   const { prefs, change } = m;
 
   const active = useMemo(
@@ -281,9 +293,10 @@ export default function GroupsPage(): React.ReactElement {
     id: s.id,
     name: s.name,
   }));
-  const keyOf = (ids: SiteChip[]): string =>
+  const siteOff = useMemo(() => new Set(prefs.siteOff), [prefs.siteOff]);
+  const keyOf = (ids: SiteChip[], set: Set<string>): string =>
     ids
-      .filter((s) => active.has(s.id))
+      .filter((s) => set.has(s.id))
       .map((s) => s.id)
       .join('|');
 
@@ -332,7 +345,7 @@ export default function GroupsPage(): React.ReactElement {
               <p style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
                 Ugly News
               </p>
-              {!firstRun && (
+              {m.loaded && !firstRun && (
                 <BackHome data-id="groups-back-home" onPress={goHome} />
               )}
             </div>
@@ -363,8 +376,8 @@ export default function GroupsPage(): React.ReactElement {
                 {m.signedIn
                   ? `Following ${following.size} of ${catalog.groups.length} groups and ${builtInOn} of ${ALL_SITES} sites. `
                   : `${catalog.groups.length} groups and ${ALL_SITES} sites. `}
-                Follow a group to get all its sites, then tap any site to turn
-                it off.
+                Follow a group to get all its sites, then{' '}
+                {wide ? 'click' : 'tap'} any site to turn it off.
               </p>
             </div>
             {!m.signedIn && (
@@ -402,16 +415,33 @@ export default function GroupsPage(): React.ReactElement {
           </header>
 
           {!m.loaded ? (
-            <p
+            <div
               style={{
-                margin: 0,
                 padding: `34px ${SIDE}`,
                 background: color('page'),
                 minHeight: '60vh',
               }}
             >
-              {m.error ? '' : 'Loading your groups.'}
-            </p>
+              {m.error ? (
+                <Button
+                  data-id="groups-retry"
+                  onClick={m.reload}
+                  style={{
+                    minHeight: 50,
+                    padding: '0 26px',
+                    borderRadius: 25,
+                    background: color('bg'),
+                    color: color('ink'),
+                    fontFamily: 'inherit',
+                    fontWeight: 800,
+                  }}
+                >
+                  Try again
+                </Button>
+              ) : (
+                <p style={{ margin: 0 }}>Loading your groups.</p>
+              )}
+            </div>
           ) : (
             <div style={{ background: color('page') }}>
               <section style={{ padding: `34px ${SIDE} 6px` }}>
@@ -423,7 +453,8 @@ export default function GroupsPage(): React.ReactElement {
                       name="My sites"
                       sites={mySites}
                       followed={null}
-                      activeKey={keyOf(mySites)}
+                      activeKey={keyOf(mySites, active)}
+                      offKey={keyOf(mySites, siteOff)}
                       onFollow={onFollow}
                       onSite={onSite}
                     />
@@ -450,7 +481,8 @@ export default function GroupsPage(): React.ReactElement {
                           name={g.name}
                           sites={sites}
                           followed={following.has(gid)}
-                          activeKey={keyOf(sites)}
+                          activeKey={keyOf(sites, active)}
+                          offKey={keyOf(sites, siteOff)}
                           onFollow={onFollow}
                           onSite={onSite}
                         />

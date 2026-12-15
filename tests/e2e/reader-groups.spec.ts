@@ -110,6 +110,7 @@ interface Opened {
 async function open(
   browser: Browser,
   size: 'phone' | 'computer',
+  { signedIn = true } = {},
 ): Promise<Opened> {
   const context = await browser.newContext(size === 'phone' ? PHONE : COMPUTER);
   if (size === 'phone')
@@ -121,7 +122,7 @@ async function open(
       });
     }, INSETS);
   const page = await context.newPage();
-  await authenticateAs(page, account);
+  if (signedIn) await authenticateAs(page, account);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   return { context, page, errors };
@@ -223,6 +224,9 @@ test('first sign-in shows the picker with nothing selected', async ({
   await expect(page.locator('[data-id="groups-summary"]')).toContainText(
     `Following 0 of ${GROUP_COUNT} groups`,
   );
+  await expect(page.locator('[data-id="groups-summary"]')).toContainText(
+    'then tap any site',
+  );
   // No way out but Start reading.
   await expect(page.locator('[data-id="groups-back-home"]')).toHaveCount(0);
   const start = page.locator('[data-id="groups-start-reading"]');
@@ -301,6 +305,13 @@ test('a site turned off stays off after resubscribing', async ({ browser }) => {
 
   await follow(page, 'comics').click();
   await expect(follow(page, 'comics')).toHaveAttribute('aria-pressed', 'false');
+  // Off belongs to the site: still struck through in a group not followed,
+  // while its neighbours there are plain.
+  await expect(xkcd).toHaveCSS('text-decoration-line', 'line-through');
+  await expect(siteIn(page, 'comics', 'smbc')).toHaveCSS(
+    'text-decoration-line',
+    'none',
+  );
   await follow(page, 'comics').click();
   await expect(follow(page, 'comics')).toHaveAttribute('aria-pressed', 'true');
   await expect(xkcd).toHaveAttribute('aria-pressed', 'false');
@@ -404,6 +415,40 @@ test('settings lists my sites, saved stories and a failing site', async ({
   await expect(dialog).toContainText('Standards');
   await page.locator('[data-id="reader-close"]').click();
   await expect(dialog).toHaveCount(0);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test('a signed-out visitor opens groups from the menu', async ({ browser }) => {
+  seed(account);
+  const { context, page, errors } = await open(browser, 'computer', {
+    signedIn: false,
+  });
+  await page.goto('/');
+  await expect(page.locator('[data-reader-landing]')).toBeVisible();
+  // The computer landing links there too.
+  await expect(page.locator('[data-id="landing-open-groups"]')).toBeVisible();
+  await expect(page.locator('[data-id="landing-open-settings"]')).toHaveCount(
+    0,
+  );
+  await page.waitForTimeout(300);
+  await page.keyboard.press('ArrowDown');
+  const menuButton = page.locator('[data-id^="open-menu-"]:visible').first();
+  await expect(menuButton).toBeVisible();
+  await menuButton.click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('[data-id="open-settings"]')).toHaveCount(0);
+  await menu.locator('[data-id="open-groups"]').click();
+
+  await expect(page).toHaveURL(/\/groups$/);
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator('[data-id="groups-sign-in"]')).toBeVisible();
+  await expect(page.locator('[data-id="groups-back-home"]')).toBeVisible();
+  await expect(page.locator('[data-id="groups-summary"]')).toContainText(
+    'then click any site',
+  );
+  await expect(page.locator('[data-id^="follow-"]')).toHaveCount(GROUP_COUNT);
   expect(errors).toEqual([]);
   await context.close();
 });

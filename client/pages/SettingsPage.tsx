@@ -370,7 +370,21 @@ export default function SettingsPage(): React.ReactElement {
             </Section>
           ) : !m.loaded ? (
             <Section title="My sites">
-              <p style={{ margin: 0 }}>Loading.</p>
+              {m.error ? (
+                <Button
+                  data-id="settings-retry"
+                  onClick={m.reload}
+                  style={{
+                    ...smallButton,
+                    background: color('tint'),
+                    color: color('text'),
+                  }}
+                >
+                  Try again
+                </Button>
+              ) : (
+                <p style={{ margin: 0 }}>Loading.</p>
+              )}
             </Section>
           ) : (
             <>

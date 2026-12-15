@@ -1,22 +1,10 @@
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useEffect } from 'react';
 import { DesktopPager } from '../reader/DesktopPager';
 import { useReaderApi, useUserId } from '../reader/api';
 import { PhonePager } from '../reader/PhonePager';
 import { installTheme } from '../reader/theme';
+import { useWide } from '../reader/useWide';
 import { useRouter } from '../router';
-
-/** At this width and above the reader uses the computer layout. */
-const WIDE_QUERY = '(min-width: 900px)';
-
-function subscribeWide(onChange: () => void): () => void {
-  const mq = window.matchMedia(WIDE_QUERY);
-  mq.addEventListener('change', onChange);
-  return () => {
-    mq.removeEventListener('change', onChange);
-  };
-}
-
-const isWide = (): boolean => window.matchMedia(WIDE_QUERY).matches;
 
 /** A signed-in user who has not picked groups yet starts on the groups page. */
 function useFirstSignIn(): void {
@@ -48,6 +36,6 @@ export default function HomePage(): React.ReactElement {
     installTheme();
   }, []);
   useFirstSignIn();
-  const wide = useSyncExternalStore(subscribeWide, isWide);
+  const wide = useWide();
   return wide ? <DesktopPager /> : <PhonePager />;
 }

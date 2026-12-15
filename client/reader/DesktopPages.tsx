@@ -79,19 +79,20 @@ export function DesktopLanding({
         >
           Scroll to start reading
         </Pressable>
-        {model.signedIn && (
-          <div style={{ display: 'flex', gap: 8 }}>
-            <QuietLink data-id="landing-open-groups" onPress={model.openGroups}>
-              Choose groups and sites
-            </QuietLink>
+        {/* Groups are browsable signed out; settings needs an account. */}
+        <div style={{ display: 'flex', gap: 8 }}>
+          <QuietLink data-id="landing-open-groups" onPress={model.openGroups}>
+            Choose groups and sites
+          </QuietLink>
+          {model.signedIn && (
             <QuietLink
               data-id="landing-open-settings"
               onPress={model.openSettings}
             >
               Settings
             </QuietLink>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
