@@ -15,6 +15,7 @@ import {
 import { ReaderMarkBatchSchema } from '../../shared/reader/schemas';
 import type { ReaderMarkBatch } from '../../shared/reader/types';
 import { withD1Retry } from './d1-retry';
+import { describeError } from './ingest';
 import type { ReaderDb } from './db';
 import { READER_PICTURE_BUCKET, READER_PICTURE_PREFIX } from './pictureBucket';
 
@@ -262,36 +263,70 @@ async function prunePictures(
   );
 }
 
-/** Fold one user's batches into one, keeping only ops for stories that exist. */
+/**
+ * Ops per compacted row. An op is about 60 bytes of JSON, so a row stays near
+ * 300 KB, far inside D1's 2 MB row limit however many marks a user has.
+ */
+export const COMPACT_OPS_PER_ROW = 5_000;
+/** Batch rows read per page while compacting one user. */
+const COMPACT_PAGE = 20;
+/**
+ * A user's pass stops reading rows past this many ops; the rest wait for the
+ * next pass. Merging is order-free (latest stamp wins), so a partial fold is
+ * still correct.
+ */
+export const COMPACT_MAX_OPS = 50_000;
+
+/** Up to COMPACT_MAX_OPS of one user's batches, in pages, in a stable order. */
+async function readUserBatches(
+  exec: SqliteExec,
+  userId: string,
+): Promise<{ id: string; ops: MarkOp[] }[]> {
+  const batches: { id: string; ops: MarkOp[] }[] = [];
+  let opCount = 0;
+  for (let offset = 0; opCount < COMPACT_MAX_OPS; offset += COMPACT_PAGE) {
+    const page = await rows(
+      exec,
+      BatchRow,
+      `SELECT _id AS id, data FROM "readerMarkBatch"
+       WHERE json_extract(data,'$.userId') = ?
+       ORDER BY _id LIMIT ? OFFSET ?`,
+      [userId, COMPACT_PAGE, offset],
+    );
+    for (const b of page) {
+      let json: unknown;
+      try {
+        json = JSON.parse(b.data);
+      } catch {
+        console.error(
+          `[reader/retention] mark batch ${b.id}: data is not JSON`,
+        );
+        continue;
+      }
+      const p = ReaderMarkBatchSchema.safeParse(json);
+      if (!p.success) {
+        console.error(
+          `[reader/retention] mark batch ${b.id}: ${p.error.message}`,
+        );
+        continue;
+      }
+      batches.push({ id: b.id, ops: p.data.ops });
+      opCount += p.data.ops.length;
+    }
+    if (page.length < COMPACT_PAGE) break;
+  }
+  return batches;
+}
+
+/**
+ * Fold one user's batches into as few rows as fit (COMPACT_OPS_PER_ROW ops
+ * each), keeping only ops for stories that exist.
+ */
 async function compactUser(
   o: Required<Pick<PruneOptions, 'exec' | 'db' | 'now'>>,
   userId: string,
 ): Promise<void> {
-  const rawBatches = await rows(
-    o.exec,
-    BatchRow,
-    `SELECT _id AS id, data FROM "readerMarkBatch"
-     WHERE json_extract(data,'$.userId') = ?`,
-    [userId],
-  );
-  const batches: { id: string; ops: MarkOp[] }[] = [];
-  for (const b of rawBatches) {
-    let json: unknown;
-    try {
-      json = JSON.parse(b.data);
-    } catch {
-      console.error(`[reader/retention] mark batch ${b.id}: data is not JSON`);
-      continue;
-    }
-    const p = ReaderMarkBatchSchema.safeParse(json);
-    if (!p.success) {
-      console.error(
-        `[reader/retention] mark batch ${b.id}: ${p.error.message}`,
-      );
-      continue;
-    }
-    batches.push({ id: b.id, ops: p.data.ops });
-  }
+  const batches = await readUserBatches(o.exec, userId);
   if (batches.length < 2) return;
   const since = o.now - MARK_TTL_MS;
   const merged = mergeMarks(
@@ -310,15 +345,18 @@ async function compactUser(
   const ops: MarkOp[] = [];
   for (const [s, m] of merged)
     if (alive.has(s)) ops.push({ s, r: m.read, at: m.at });
-  // Written first: a stop midway leaves duplicates that merge to the same state.
-  const doc: ReaderMarkBatch = {
-    _id: crypto.randomUUID(),
-    userId,
-    ops,
-    at: o.now,
-    ...dbDefaults(),
-  };
-  await withD1Retry(() => o.db.setDoc(collections.readerMarkBatch, doc));
+  // Every new row is written before any old one is deleted: a stop midway
+  // leaves duplicates that merge to the same state.
+  for (let i = 0; i < ops.length; i += COMPACT_OPS_PER_ROW) {
+    const doc: ReaderMarkBatch = {
+      _id: crypto.randomUUID(),
+      userId,
+      ops: ops.slice(i, i + COMPACT_OPS_PER_ROW),
+      at: o.now,
+      ...dbDefaults(),
+    };
+    await withD1Retry(() => o.db.setDoc(collections.readerMarkBatch, doc));
+  }
   await deleteIds(
     o.exec,
     'readerMarkBatch',
@@ -372,7 +410,15 @@ export async function pruneReader(o: PruneOptions): Promise<{ done: boolean }> {
     used++;
     for (const userId of users) {
       skipUsers.add(userId);
-      await compactUser({ exec: o.exec, db: o.db, now: o.now }, userId);
+      try {
+        await compactUser({ exec: o.exec, db: o.db, now: o.now }, userId);
+      } catch (error) {
+        // One user's failure must not stop everyone's clean-up; their batches
+        // are left as they were and tomorrow's run tries again.
+        console.error(
+          `[reader/retention] compacting marks for ${userId} failed: ${describeError(error)}`,
+        );
+      }
     }
     if (users.length < batchSize) break;
     if (clock() >= deadline) return { done: false };

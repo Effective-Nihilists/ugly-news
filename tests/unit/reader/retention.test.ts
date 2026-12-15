@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAdapter, createTypedDB, type SqliteExec } from 'ugly-app/server';
 import { dbDefaults } from 'ugly-app/shared';
 import { collections } from '../../../shared/collections';
@@ -7,7 +7,10 @@ import type { MarkOp } from '../../../shared/reader/marks';
 import type { ReaderStory } from '../../../shared/reader/types';
 import type { ReaderDb } from '../../../server/reader/db';
 import { READER_PICTURE_BUCKET } from '../../../server/reader/pictureBucket';
-import { pruneReader } from '../../../server/reader/retention';
+import {
+  COMPACT_OPS_PER_ROW,
+  pruneReader,
+} from '../../../server/reader/retention';
 
 interface SyncDb {
   prepare(sql: string): {
@@ -343,5 +346,114 @@ describe('pruneReader', () => {
       { limit: 10 },
     );
     expect(u2.map((b) => b._id)).toEqual(['b3']);
+  });
+
+  it('writes a large merged state in rows of at most COMPACT_OPS_PER_ROW ops', async () => {
+    const n = COMPACT_OPS_PER_ROW + 1_500;
+    for (let i = 0; i < n; i++) await story(`s${i}`, FRESH);
+    const ops = (from: number, to: number, r: boolean): MarkOp[] =>
+      Array.from({ length: to - from }, (_, k) => ({
+        s: `s${from + k}`,
+        r,
+        at: NOW - DAY + k,
+      }));
+    await batch('u1', 'b1', ops(0, 3_500, true));
+    await batch('u1', 'b2', ops(3_500, n, true));
+    await batch('u1', 'b3', [{ s: 's0', r: false, at: NOW }]);
+    expect(await run()).toEqual({ done: true });
+    const rowsAfter = await db.getDocs(
+      collections.readerMarkBatch,
+      { userId: 'u1' },
+      { limit: 10 },
+    );
+    expect(rowsAfter.map((b) => b.ops.length).sort((x, y) => x - y)).toEqual([
+      1_500,
+      COMPACT_OPS_PER_ROW,
+    ]);
+    const all = rowsAfter.flatMap((b) => b.ops);
+    expect(new Set(all.map((o) => o.s)).size).toBe(n);
+    expect(all.find((o) => o.s === 's0')).toEqual({
+      s: 's0',
+      r: false,
+      at: NOW,
+    });
+  });
+
+  it('reads a bounded number of ops per user per pass and finishes later', async () => {
+    for (let i = 0; i < 1_000; i++) await story(`s${i}`, FRESH);
+    for (let b = 0; b < 100; b++)
+      await batch(
+        'u1',
+        `b${String(b).padStart(3, '0')}`,
+        Array.from({ length: 1_000 }, (_, k) => ({
+          s: `s${k}`,
+          r: b % 2 === 0,
+          at: NOW - DAY + b,
+        })),
+      );
+    expect(await run()).toEqual({ done: true });
+    // 60 rows (60,000 ops) folded into one; 40 wait for the next pass.
+    const count = async () =>
+      (
+        await db.getDocs(
+          collections.readerMarkBatch,
+          { userId: 'u1' },
+          { limit: 200 },
+        )
+      ).length;
+    expect(await count()).toBe(41);
+    await run();
+    expect(await count()).toBe(1);
+    const [only] = await db.getDocs(
+      collections.readerMarkBatch,
+      { userId: 'u1' },
+      { limit: 1 },
+    );
+    // Batch 99 (odd, so unread) has the latest stamp for every story.
+    expect(only!.ops.every((o) => !o.r && o.at === NOW - DAY + 99)).toBe(true);
+  });
+
+  it("one user's failed compaction does not stop the others or the clean-up", async () => {
+    await story('live', FRESH);
+    await story('old', OLD);
+    files.add(dayKey(40, 'old'));
+    await batch('u1', 'b1', [{ s: 'live', r: true, at: NOW - DAY }]);
+    await batch('u1', 'b2', [{ s: 'live', r: false, at: NOW - DAY + 1 }]);
+    await batch('u2', 'b3', [{ s: 'live', r: true, at: NOW - DAY }]);
+    await batch('u2', 'b4', [{ s: 'live', r: true, at: NOW - DAY + 1 }]);
+    const brokenForU1 = new Proxy(db, {
+      get(target, prop, receiver) {
+        const value: unknown = Reflect.get(target, prop, receiver);
+        if (prop !== 'setDoc' || typeof value !== 'function') return value;
+        return (...args: unknown[]) => {
+          const doc = args[1] as { userId?: string };
+          if (doc.userId === 'u1')
+            return Promise.reject(new Error('D1_ERROR: SQLITE_TOOBIG'));
+          return Reflect.apply(value, target, args) as unknown;
+        };
+      },
+    });
+    const errors: string[] = [];
+    const spy = vi
+      .spyOn(console, 'error')
+      .mockImplementation((m: unknown) => errors.push(String(m)));
+    const r = await pruneReader({
+      exec,
+      db: brokenForU1,
+      storage,
+      now: NOW,
+    });
+    spy.mockRestore();
+    expect(r).toEqual({ done: true });
+    expect(errors.join('\n')).toContain('compacting marks for u1 failed');
+    const ids = async (userId: string) =>
+      (await db.getDocs(collections.readerMarkBatch, { userId }, { limit: 10 }))
+        .map((b) => b._id)
+        .sort();
+    expect(await ids('u1')).toEqual(['b1', 'b2']);
+    expect(await ids('u2')).toHaveLength(1);
+    expect(await storyIds()).toEqual(['live']);
+    // The picture phase after the compaction still ran.
+    expect(files.has(dayKey(40, 'old'))).toBe(false);
   });
 });
