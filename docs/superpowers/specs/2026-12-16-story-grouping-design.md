@@ -67,10 +67,27 @@ The **anchor** is the mean vector of a cluster's first 3 members, then frozen (s
 to "the election". A story from a site already in the cluster needs the high bar plus
 the judge (a site's own follow-up is a different story more often than not).
 
-The **judge** is a small model given both titles and lead paragraphs: "Do these two
-articles report the same news event? Answer yes or no." Starting model: Claude Haiku 5.5
-(already in ugly-bot's catalog). It sees only the gray band, expected to be ~10% of
-stories; the shadow run measures the real share.
+The **judge** settles the gray band only, expected to be ~10% of stories (~17k pairs a
+month; the shadow run measures the real share). To keep it cheap it sees little: both
+cleaned titles and each story's first sentence, about 120 tokens a pair, and answers
+with one token. Candidates, cheapest first (input/output per 1M tokens as listed in
+ugly-bot's catalog or on Workers AI):
+
+| Judge | Kind | $ per 1M in / out | $ per month |
+|---|---|---|---|
+| none | gray band stays apart | | 0 |
+| bge-reranker-base, Workers AI | cross-encoder: scores a pair, no text out | 0.003 / – | 0.01 |
+| GLM 5.3 Flash, OpenRouter | small LLM, yes/no | 0.037 / 0.077 | 0.08 |
+| Gemma 4 26B, DeepInfra | small LLM, yes/no | 0.08 / 0.35 | 0.17 |
+| Claude Haiku 5.5 | small LLM, yes/no | 0.10 / 0.50 | 0.21 |
+| gpt-oss-120b, DeepInfra | reasoning model, its thinking tokens bill as output | 0.04 / 0.19 | ~0.40 |
+
+Batch APIs (half price) are ruled out: a group that forms hours late is no use.
+
+Default: **GLM 5.3 Flash**, unless the bake-off shows the reranker is as accurate (it was
+trained for search relevance, not "same event", so it may not be), or that the judge
+adds too little to keep at all. Haiku 5.5 is run in the bake-off only as the accuracy
+reference.
 
 Thresholds are starting values for the tuning step in Rollout.
 
@@ -144,12 +161,12 @@ Per month, at today's volume, with Qwen3-8B at 512 dims:
 | Embeddings, 17.5M tokens | $0.18 |
 | Vectorize queries: 175k × 512 dims = 90M queried dims, 50M included | $0.40 |
 | Vectorize storage: 72 h ≈ 17k vectors × 512 = 9M dims, 10M included | $0 |
-| Judge, Haiku 5.5: ~17k gray-band pairs × ~500 tokens in, 2 out ($0.10 / $0.50 per 1M as catalogued in ugly-bot) | $0.90 |
+| Judge, GLM 5.3 Flash: ~17k gray-band pairs × ~120 tokens | $0.08 |
 | D1: one `clusterId` field and a few `readerCluster` writes | ~$0 |
-| **Total** | **~$1.50** |
+| **Total** | **~$0.66** |
 
-Ranges: the cheapest model with no judge is about $0.40; Gemini Embedding 2 at 1024 dims
-with the judge at 20% of stories is about $7. The Vectorize included amounts are shared
+Ranges: the cheapest embedding with no judge is about $0.45 (nearly all of it Vectorize
+queries); Gemini Embedding 2 at 1024 dims with Haiku judging 20% of stories is about $5. The Vectorize included amounts are shared
 across the whole Cloudflare account, so other apps' use can push queries into paid usage
 (still $0.01 per 1M dims). Cost grows linearly with stories imported (adding sites), not
 with readers.
@@ -244,7 +261,7 @@ its group.
 2. **Label and bake off.** Label ~300 pairs from two days of real stories (same event /
    not, weighted toward near misses), run the embedding bake-off, pick the model, set
    both thresholds for 95%+ precision, and keep the pairs as test fixtures. The judge's
-   own accuracy is measured on the same pairs.
+   own accuracy is measured on the same pairs, for each judge in the table.
 3. **Turn on the list projection** behind the setting.
 4. **Ship the card and reader UI.**
 
