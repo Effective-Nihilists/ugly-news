@@ -47,8 +47,11 @@ export function useElapsed(on: boolean): number {
 export function PageLoadingBar({
   loading,
   progress,
+  edge = 'top',
 }: {
   loading: boolean;
+  /** Which edge of the story it runs along: the bottom when the bar is there. */
+  edge?: 'top' | 'bottom';
   /** 0..1 where Studio reports it. */
   progress?: number | undefined;
 }): React.ReactElement | null {
@@ -76,7 +79,7 @@ export function PageLoadingBar({
       aria-valuenow={Math.round(share * 100)}
       style={{
         position: 'absolute',
-        top: 0,
+        [edge]: 0,
         left: 0,
         right: 0,
         height: 3,

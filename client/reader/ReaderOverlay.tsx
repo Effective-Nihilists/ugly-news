@@ -278,8 +278,9 @@ function PhoneBar({ m }: { m: OverlayModel }): React.ReactElement {
         alignItems: 'center',
         gap: 2,
         whiteSpace: 'nowrap',
+        // At the bottom, within thumb reach (owner, 2026-12-15).
         padding:
-          'calc(6px + var(--safe-area-inset-top)) calc(10px + var(--safe-area-inset-right)) 6px calc(14px + var(--safe-area-inset-left))',
+          '6px calc(10px + var(--safe-area-inset-right)) calc(6px + var(--safe-area-inset-bottom)) calc(14px + var(--safe-area-inset-left))',
         background: color('bg'),
         color: color('ink'),
         fontWeight: 700,
@@ -347,7 +348,7 @@ export function ReaderOverlay({
   store: Store<OverlayModel | null>;
 }): React.ReactElement | null {
   const m = useSyncExternalStore(store.subscribe, store.get);
-  // The same read ReaderView shows (one per address), for the top bar.
+  // The same read ReaderView shows (one per address), for the loading bar.
   const page = usePageRead(m?.full);
   if (!m) return null;
   const { card } = m;
@@ -367,10 +368,11 @@ export function ReaderOverlay({
         flexDirection: 'column',
       }}
     >
-      {m.phone ? <PhoneBar m={m} /> : <ComputerBar m={m} />}
+      {!m.phone && <ComputerBar m={m} />}
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
         <PageLoadingBar
           key={card.id}
+          edge={m.phone ? 'bottom' : 'top'}
           loading={page.state === 'loading'}
           progress={page.state === 'loading' ? page.progress : undefined}
         />
@@ -381,8 +383,9 @@ export function ReaderOverlay({
             style={{
               maxWidth: 640,
               margin: '0 auto',
-              padding:
-                '36px calc(24px + var(--safe-area-inset-right)) calc(60px + var(--safe-area-inset-bottom)) calc(24px + var(--safe-area-inset-left))',
+              padding: m.phone
+                ? 'calc(24px + var(--safe-area-inset-top)) calc(24px + var(--safe-area-inset-right)) 40px calc(24px + var(--safe-area-inset-left))'
+                : '36px calc(24px + var(--safe-area-inset-right)) calc(60px + var(--safe-area-inset-bottom)) calc(24px + var(--safe-area-inset-left))',
               boxSizing: 'border-box',
             }}
           >
@@ -423,6 +426,7 @@ export function ReaderOverlay({
           </article>
         </SimpleScrollView>
       </div>
+      {m.phone && <PhoneBar m={m} />}
     </div>
   );
 }

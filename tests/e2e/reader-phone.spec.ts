@@ -346,6 +346,15 @@ test('tapping a story opens it, with Back, Share, Save and the original on one r
   const row = await middle('reader-close');
   for (const id of ['reader-share', 'reader-save', 'reader-original'])
     expect(await middle(id), id).toBe(row);
+  // Owner, 2026-12-15: that row is at the bottom, above the home indicator,
+  // and the story starts below the notch.
+  const back = (await dialog
+    .locator('[data-id="reader-close"]')
+    .boundingBox())!;
+  expect(back.y + back.height).toBeGreaterThan(844 - INSETS.bottom - 60);
+  expect(back.y + back.height).toBeLessThanOrEqual(844 - INSETS.bottom);
+  const site = (await dialog.locator('article p').first().boundingBox())!;
+  expect(site.y).toBeGreaterThanOrEqual(INSETS.top);
   await dialog.locator('[data-id="reader-close"]').tap();
   await expect(dialog).toBeHidden();
   await expectAt(page, 1);
