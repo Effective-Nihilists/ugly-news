@@ -233,9 +233,17 @@ test('a scroll nobody made on load goes back to the landing page', async ({
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
   await expectAt(page, 0);
+  const refused = page.waitForEvent('console', (m) =>
+    m.text().includes('[reader/pager] refused'),
+  );
   await page.locator('[data-pager-scroller]').evaluate((el) => {
     el.scrollTop = el.clientHeight;
   });
+  // One line, with the timeline since load: where it started and the scroll.
+  const line = (await refused).text();
+  expect(line).toContain('refused 0->1 before any input');
+  expect(line).toMatch(/\d+:start h=\d+ vh=\d+ vis=visible/);
+  expect(line).toMatch(/\d+:scroll=844/);
   await expect
     .poll(() =>
       page.locator('[data-pager-scroller]').evaluate((el) => el.scrollTop),

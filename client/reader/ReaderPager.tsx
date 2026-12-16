@@ -26,6 +26,7 @@ import { useRouter } from '../router';
 import { useReaderApi, useUserId } from './api';
 import { DesktopLanding, PageControls, SpreadPage } from './DesktopPages';
 import { Landing } from './Landing';
+import { useLoadTrace } from './loadTrace';
 import { desktopMarks, phoneMarks } from './marking';
 import { createStore } from './MenuPopup';
 import { usePagerTrace } from './pagerTrace';
@@ -168,13 +169,14 @@ export function ReaderPager({
       window.removeEventListener('keydown', mark, { capture: true });
     };
   }, []);
+  const loadTrace = useLoadTrace(rootRef, touched);
 
   const onIndexChange = useCallback(
     (to: number, from: number) => {
       if (!touched.current) {
         const el = rootRef.current?.querySelector('[data-pager-scroller]');
         console.warn(
-          `[reader/pager] refused ${from}->${to} before any input: top=${el?.scrollTop ?? '?'} h=${el?.clientHeight ?? '?'}`,
+          `[reader/pager] refused ${from}->${to} before any input: top=${el?.scrollTop ?? '?'} h=${el?.clientHeight ?? '?'} | ${loadTrace()}`,
         );
         return;
       }
@@ -184,7 +186,7 @@ export function ReaderPager({
       if (ids.length > 0) markRead(ids);
       setIndex(to);
     },
-    [markRead, trace],
+    [markRead, trace, loadTrace],
   );
 
   // ─── Focus and keys ───────────────────────────────────────────────────────
