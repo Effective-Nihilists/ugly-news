@@ -19,7 +19,7 @@
       "push": "",
       "search": ""
     },
-    "lastDeployedAt": "2026-12-16T06:49:12.706Z"
+    "lastDeployedAt": "2026-12-16T19:30:02.232Z"
   },
   "name": "ugly-news",
   "description": "Ugly News is a simple reader for real posts from real sites. Follow groups of sites, turn single sites on or off, or add your own by address. Stories open in a clean reader view with a link to the original. On a phone you swipe through full-screen stories; on a computer you scroll through pages of up to four. Anything you scroll past is marked read, so you always pick up where you left off. No AI, no algorithm, no clickbait: just the posts, in order.",
