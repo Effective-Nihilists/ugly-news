@@ -335,26 +335,26 @@ export default function SettingsPage({
                 Ugly News
               </p>
               {!tabbed && (
-              <div style={{ display: 'flex', gap: 20 }}>
-                <Pressable
-                  as="button"
-                  data-id="settings-open-groups"
-                  onPress={() => {
-                    router.push('groups', {});
-                  }}
-                  style={textLink}
-                >
-                  Groups and sites
-                </Pressable>
-                <Pressable
-                  as="button"
-                  data-id="settings-back-home"
-                  onPress={goHome}
-                  style={textLink}
-                >
-                  Back to reading
-                </Pressable>
-              </div>
+                <div style={{ display: 'flex', gap: 20 }}>
+                  <Pressable
+                    as="button"
+                    data-id="settings-open-groups"
+                    onPress={() => {
+                      router.push('groups', {});
+                    }}
+                    style={textLink}
+                  >
+                    Groups and sites
+                  </Pressable>
+                  <Pressable
+                    as="button"
+                    data-id="settings-back-home"
+                    onPress={goHome}
+                    style={textLink}
+                  >
+                    Back to reading
+                  </Pressable>
+                </div>
               )}
             </div>
             <h1
@@ -507,141 +507,152 @@ export default function SettingsPage({
                 </Section>
               )}
               {showSettings && (
-              <Section title="My sites">
-                {m.userSites.length === 0 ? (
-                  <p style={{ margin: 0 }}>
-                    You have not added any sites. Add one by its address on the
-                    groups page, under My sites.
-                  </p>
-                ) : (
-                  m.userSites.map((s) => {
-                    const on = active.has(s.id);
-                    return (
-                      <div key={s.id} data-id={`my-site-${s.id}`} style={row}>
-                        <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                          <p style={{ margin: 0, fontWeight: 700 }}>{s.name}</p>
-                          <p
-                            style={{
-                              margin: 0,
-                              color: color('muted'),
-                              fontSize: 14,
-                              overflowWrap: 'anywhere',
-                            }}
+                <Section title="My sites">
+                  {m.userSites.length === 0 ? (
+                    <p style={{ margin: 0 }}>
+                      You have not added any sites. Add one by its address on
+                      the groups page, under My sites.
+                    </p>
+                  ) : (
+                    m.userSites.map((s) => {
+                      const on = active.has(s.id);
+                      return (
+                        <div key={s.id} data-id={`my-site-${s.id}`} style={row}>
+                          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                            <p style={{ margin: 0, fontWeight: 700 }}>
+                              {s.name}
+                            </p>
+                            <p
+                              style={{
+                                margin: 0,
+                                color: color('muted'),
+                                fontSize: 14,
+                                overflowWrap: 'anywhere',
+                              }}
+                            >
+                              {on ? '' : 'Turned off. '}
+                              {s.siteUrl}
+                            </p>
+                          </div>
+                          <div
+                            style={{ display: 'flex', gap: 4, flex: 'none' }}
                           >
-                            {on ? '' : 'Turned off. '}
-                            {s.siteUrl}
-                          </p>
+                            <Button
+                              data-id={`my-site-toggle-${s.id}`}
+                              variant="secondary"
+                              onClick={() => {
+                                void m.change([
+                                  {
+                                    op: on ? 'siteOff' : 'siteOn',
+                                    siteId: s.id,
+                                  },
+                                ]);
+                              }}
+                              style={{
+                                ...smallButton,
+                                background: color('tint'),
+                                color: color('text'),
+                              }}
+                            >
+                              {on ? 'Turn off' : 'Turn on'}
+                            </Button>
+                            <Button
+                              data-id={`my-site-remove-${s.id}`}
+                              variant="ghost"
+                              aria-label={`Remove ${s.name}`}
+                              onClick={() => {
+                                void m
+                                  .change([
+                                    { op: 'removeMySite', siteId: s.id },
+                                  ])
+                                  .then((ok) => {
+                                    if (ok) m.reload();
+                                  });
+                              }}
+                              style={{ ...smallButton, color: color('text') }}
+                            >
+                              Remove
+                            </Button>
+                          </div>
                         </div>
-                        <div style={{ display: 'flex', gap: 4, flex: 'none' }}>
-                          <Button
-                            data-id={`my-site-toggle-${s.id}`}
-                            variant="secondary"
-                            onClick={() => {
-                              void m.change([
-                                { op: on ? 'siteOff' : 'siteOn', siteId: s.id },
-                              ]);
-                            }}
-                            style={{
-                              ...smallButton,
-                              background: color('tint'),
-                              color: color('text'),
-                            }}
-                          >
-                            {on ? 'Turn off' : 'Turn on'}
-                          </Button>
-                          <Button
-                            data-id={`my-site-remove-${s.id}`}
-                            variant="ghost"
-                            aria-label={`Remove ${s.name}`}
-                            onClick={() => {
-                              void m
-                                .change([{ op: 'removeMySite', siteId: s.id }])
-                                .then((ok) => {
-                                  if (ok) m.reload();
-                                });
-                            }}
-                            style={{ ...smallButton, color: color('text') }}
-                          >
-                            Remove
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </Section>
+                      );
+                    })
+                  )}
+                </Section>
               )}
               {showSaved && (
-              <Section title="Saved stories">
-                {saved.list.length === 0 && !saved.loading && !saved.error && (
-                  <p style={{ margin: 0 }}>
-                    Nothing saved yet. Save a story while reading to keep it
-                    here.
-                  </p>
-                )}
-                {saved.list.map((c) => (
-                  <Pressable
-                    key={c.id}
-                    as="button"
-                    data-id={`saved-story-${c.id}`}
-                    onPress={() => {
-                      openStory(c.id);
-                    }}
-                    style={{
-                      ...row,
-                      width: '100%',
-                      border: 0,
-                      borderTop: `1px solid ${color('line')}`,
-                      background: 'none',
-                      font: 'inherit',
-                      color: 'inherit',
-                      textAlign: 'start',
-                      display: 'block',
-                      minHeight: 44,
-                    }}
-                  >
-                    <span
+                <Section title="Saved stories">
+                  {saved.list.length === 0 &&
+                    !saved.loading &&
+                    !saved.error && (
+                      <p style={{ margin: 0 }}>
+                        Nothing saved yet. Save a story while reading to keep it
+                        here.
+                      </p>
+                    )}
+                  {saved.list.map((c) => (
+                    <Pressable
+                      key={c.id}
+                      as="button"
+                      data-id={`saved-story-${c.id}`}
+                      onPress={() => {
+                        openStory(c.id);
+                      }}
                       style={{
+                        ...row,
+                        width: '100%',
+                        border: 0,
+                        borderTop: `1px solid ${color('line')}`,
+                        background: 'none',
+                        font: 'inherit',
+                        color: 'inherit',
+                        textAlign: 'start',
                         display: 'block',
-                        fontSize: 14,
-                        color: color('muted'),
+                        minHeight: 44,
                       }}
                     >
-                      {c.siteName}, {ageText(c.publishedAt, Date.now())}
-                      {c.saved ? '' : '. No longer saved'}
-                    </span>
-                    <span
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: 14,
+                          color: color('muted'),
+                        }}
+                      >
+                        {c.siteName}, {ageText(c.publishedAt, Date.now())}
+                        {c.saved ? '' : '. No longer saved'}
+                      </span>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: 18,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {c.title}
+                      </span>
+                    </Pressable>
+                  ))}
+                  {saved.loading && <p style={{ margin: 0 }}>Loading.</p>}
+                  {saved.error && (
+                    <p role="alert" style={{ margin: '0 0 10px' }}>
+                      Saved stories did not load.
+                    </p>
+                  )}
+                  {(saved.more || saved.error) && !saved.loading && (
+                    <Button
+                      data-id="saved-more"
+                      onClick={saved.loadMore}
                       style={{
-                        display: 'block',
-                        fontSize: 18,
-                        fontWeight: 700,
+                        ...smallButton,
+                        marginTop: 10,
+                        background: color('tint'),
+                        color: color('text'),
                       }}
                     >
-                      {c.title}
-                    </span>
-                  </Pressable>
-                ))}
-                {saved.loading && <p style={{ margin: 0 }}>Loading.</p>}
-                {saved.error && (
-                  <p role="alert" style={{ margin: '0 0 10px' }}>
-                    Saved stories did not load.
-                  </p>
-                )}
-                {(saved.more || saved.error) && !saved.loading && (
-                  <Button
-                    data-id="saved-more"
-                    onClick={saved.loadMore}
-                    style={{
-                      ...smallButton,
-                      marginTop: 10,
-                      background: color('tint'),
-                      color: color('text'),
-                    }}
-                  >
-                    {saved.error ? 'Try again' : 'Show more'}
-                  </Button>
-                )}
-              </Section>
+                      {saved.error ? 'Try again' : 'Show more'}
+                    </Button>
+                  )}
+                </Section>
               )}
             </>
           )}

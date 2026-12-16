@@ -93,7 +93,11 @@ export function PhoneTabBar({
     >
       <style>{STYLE}</style>
       <div
-        style={{ position: 'relative', display: 'flex', height: TAB_BAR_HEIGHT }}
+        style={{
+          position: 'relative',
+          display: 'flex',
+          height: TAB_BAR_HEIGHT,
+        }}
       >
         <div
           aria-hidden="true"

@@ -3,7 +3,13 @@
 // stories, Settings the rest. The reader stays mounted under the other tabs,
 // so coming back to Feed finds the same page. The other tabs mount when
 // opened, so each shows fresh prefs and saved stories.
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { PhoneTabBar, type PhoneTab } from './PhoneTabBar';
 import { ReaderPager, type ReaderHandle } from './ReaderPager';
 import { onSitesAdded } from './siteDrops';
@@ -15,9 +21,9 @@ const SettingsPage = React.lazy(() => import('../pages/SettingsPage'));
 // The tab bar pads itself clear of the home indicator, so the screens above
 // it have no bottom inset of their own. (Popups render outside and keep it.)
 const ABOVE_BAR = {
-  position: 'relative',
-  minHeight: 0,
-  overflow: 'hidden',
+  'position': 'relative',
+  'minHeight': 0,
+  'overflow': 'hidden',
   '--safe-area-inset-bottom': '0px',
 } as React.CSSProperties;
 
@@ -106,11 +112,7 @@ export function PhoneTabs(): React.ReactElement {
           </div>
         )}
       </div>
-      <PhoneTabBar
-        active={tab}
-        onSelect={select}
-        badges={{ feed: unread }}
-      />
+      <PhoneTabBar active={tab} onSelect={select} badges={{ feed: unread }} />
     </div>
   );
 }
