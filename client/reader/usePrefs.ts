@@ -12,7 +12,13 @@ import {
 } from '../../shared/reader/subscriptions';
 import { useReaderApi, useUserId, type PrefsInfo, type ReaderApi } from './api';
 import { createPrefsQueue } from './prefsQueue';
-import { announceDropped, droppedSites } from './siteDrops';
+import {
+  addedSites,
+  announceAdded,
+  announcePrefs,
+  announceDropped,
+  droppedSites,
+} from './siteDrops';
 
 export type UserSite = PrefsInfo['userSites'][number];
 export type FailingSite = PrefsInfo['failing'][number];
@@ -105,6 +111,8 @@ export function usePrefs(from?: {
         setInfo(infoRef.current);
         // The open story list drops the sites turned off, now.
         announceDropped(droppedSites(before, after));
+        announceAdded(addedSites(before, after));
+        announcePrefs(after);
       }
       try {
         const r = await queue.submit(ops);

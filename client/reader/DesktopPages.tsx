@@ -454,10 +454,10 @@ export function SpreadPage({
           overflow: 'hidden',
           background: color('page'),
           color: color('text'),
-          // The menu button sits at the bottom left (feedback 2026-12-16), so
-          // the bottom keeps clear of it; the top runs up to the notch.
+          // The tab bar sits below the page (PhoneTabs); the top runs up to
+          // the notch.
           padding:
-            'calc(14px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(66px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))',
+            'calc(14px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(18px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))',
         }}
       >
         {cells.map((c) => (

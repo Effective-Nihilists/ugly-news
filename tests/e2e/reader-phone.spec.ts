@@ -179,9 +179,10 @@ function measure(
   });
 }
 
-// The menu button is one, over the pager, for the page in view.
-const control = (page: Page, index: number, name: string) =>
-  page.locator(`[data-reader-controls="${index}"] [data-id^="${name}-"]`);
+// The tab bar (owner, 2026-12-16): Feed, Follow, Saved, Settings. Tapping
+// Feed while on it opens the menu the menu button used to.
+const tab = (page: Page, name: string) =>
+  page.locator(`[data-id="tab-${name}"]`);
 
 test.beforeEach(async ({ page }) => {
   seed(account);
@@ -220,8 +221,7 @@ test('swipes up through pages, closes, reopens and sees only unread stories', as
   await phone.context.close();
 });
 
-// Owner, 2026-12-15: the menu button stays put while the stories scroll up
-// under it.
+// Owner, 2026-12-15: the controls stay put while the stories scroll.
 // Owner, 2026-12-15: in Studio's iPhone app the reader scrolled past the
 // landing page by itself on load. Whatever moves the scroller, a page turn
 // before any touch, key, wheel or click goes back to the landing page.
@@ -236,14 +236,18 @@ test('a scroll nobody made on load goes back to the landing page', async ({
   const refused = page.waitForEvent('console', (m) =>
     m.text().includes('[reader/pager] refused'),
   );
-  await page.locator('[data-pager-scroller]').evaluate((el) => {
-    el.scrollTop = el.clientHeight;
-  });
+  // One page: the pager's height, above the tab bar.
+  const pageHeight = await page
+    .locator('[data-pager-scroller]')
+    .evaluate((el) => {
+      el.scrollTop = el.clientHeight;
+      return el.clientHeight;
+    });
   // One line, with the timeline since load: where it started and the scroll.
   const line = (await refused).text();
   expect(line).toContain('refused 0->1 before any input');
   expect(line).toMatch(/\d+:start h=\d+ vh=\d+ vis=visible/);
-  expect(line).toMatch(/\d+:scroll=844/);
+  expect(line).toMatch(new RegExp(`\\d+:scroll=${pageHeight}`));
   await expect
     .poll(() =>
       page.locator('[data-pager-scroller]').evaluate((el) => el.scrollTop),
@@ -256,14 +260,14 @@ test('a scroll nobody made on load goes back to the landing page', async ({
   await phone.context.close();
 });
 
-test('the menu button stays put during a swipe', async ({ browser }) => {
+test('the tab bar stays put during a swipe', async ({ browser }) => {
   const phone = await openPhone(browser);
   const { page } = phone;
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
   await swipeTo(page, 'up', 1);
   await expect(page.locator('[data-id^="keep-page-unread-"]')).toHaveCount(0);
-  const menu = control(page, 1, 'open-menu');
+  const menu = tab(page, 'feed');
   const before = await menu.boundingBox();
   const firstStory = page
     .locator('[data-pager-page="1"] [data-id^="open-story-"]')
@@ -377,7 +381,7 @@ test('menu popup changes the filter to the first match', async ({
   await measure(
     page,
     async () => {
-      await control(page, 2, 'open-menu').tap();
+      await tab(page, 'feed').tap();
       await expect(menu).toBeVisible();
     },
     () => menu,
@@ -645,5 +649,46 @@ test('phone screenshots', async ({ browser }) => {
     await overlay(page).locator('[data-id="reader-close"]').tap();
     await expect(overlay(page)).toBeHidden();
   }
+  await phone.context.close();
+});
+
+// Owner, 2026-12-16: a docked tab bar. The other tabs show the groups, the
+// saved stories and the settings above it, and Feed comes back to the same
+// page.
+test('the tab bar switches screens and Feed keeps its page', async ({
+  browser,
+}) => {
+  const phone = await openPhone(browser);
+  const { page } = phone;
+  await page.goto('/');
+  await expect(count(page)).toHaveText('12');
+  await expect(page.locator('[data-tab-badge="feed"]')).toHaveText('12');
+  await swipeTo(page, 'up', 1);
+  await swipeTo(page, 'up', 2);
+  const second = await pageIds(page, 2);
+
+  await tab(page, 'follow').tap();
+  await expect(tab(page, 'follow')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('[data-id^="follow-"]').first()).toBeVisible();
+  await expect(page.locator('[data-id="groups-back-home"]')).toHaveCount(0);
+
+  await tab(page, 'saved').tap();
+  await expect(page.locator('[data-id="saved-scroll"]')).toBeVisible();
+  await expect(page.locator('h1')).toHaveText('Saved');
+
+  await tab(page, 'settings').tap();
+  await expect(page.locator('[data-id="settings-track-read"]')).toBeVisible();
+  await expect(page.locator('[data-id="settings-back-home"]')).toHaveCount(0);
+
+  await tab(page, 'feed').tap();
+  await expectAt(page, 2);
+  expect(await pageIds(page, 2)).toEqual(second);
+  // The bar sits below the stories: nothing on the page runs under it.
+  const bar = await page.locator('[data-reader-tabbar]').boundingBox();
+  for (const id of second) {
+    const box = await story(page, id).boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
+  }
+  expect(phone.errors).toEqual([]);
   await phone.context.close();
 });

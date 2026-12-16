@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReaderApi, useUserId } from '../reader/api';
+import { PhoneTabs } from '../reader/PhoneTabs';
 import { ReaderPager } from '../reader/ReaderPager';
 import { color, installTheme } from '../reader/theme';
 import { useWide } from '../reader/useWide';
@@ -66,5 +67,6 @@ export default function HomePage(): React.ReactElement {
     );
   // Keyed, so crossing the width starts the other reader fresh (its pages
   // pack differently, so the page index would point somewhere else).
-  return <ReaderPager key={wide ? 'wide' : 'phone'} phone={!wide} />;
+  // A phone gets the tab bar (Feed, Follow, Saved, Settings).
+  return wide ? <ReaderPager key="wide" /> : <PhoneTabs key="phone" />;
 }

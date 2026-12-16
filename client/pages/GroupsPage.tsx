@@ -242,7 +242,15 @@ function BackHome({
   );
 }
 
-export default function GroupsPage(): React.ReactElement {
+export default function GroupsPage({
+  tabbed,
+}: {
+  /**
+   * Shown as the phone's Follow tab, above the tab bar: no "Back to reading"
+   * (the Feed tab is there), and leaving goes to the Feed tab.
+   */
+  tabbed?: { goFeed: () => void };
+} = {}): React.ReactElement {
   useEffect(() => {
     installTheme();
   }, []);
@@ -278,14 +286,16 @@ export default function GroupsPage(): React.ReactElement {
     void changeRef.current([{ op: on ? 'siteOn' : 'siteOff', siteId }]);
   }, []);
 
+  const goFeed = tabbed?.goFeed;
   const goHome = useCallback(() => {
-    router.replace('', {});
-  }, [router]);
+    if (goFeed) goFeed();
+    else router.replace('', {});
+  }, [router, goFeed]);
   const startReading = useCallback(() => {
     void change([{ op: 'onboarded' }]).then((ok) => {
-      if (ok) router.replace('', {});
+      if (ok) goHome();
     });
-  }, [change, router]);
+  }, [change, goHome]);
 
   // First sign-in: no way out but "Start reading", which remembers it.
   const firstRun = m.signedIn && m.loaded && !prefs.onboarded;
@@ -305,7 +315,11 @@ export default function GroupsPage(): React.ReactElement {
       // PageLayout keeps the sides, the home indicator and the keyboard clear.
       // The top inset is a cobalt strip of our own, matching the header (its
       // padding would also push the page 1 inset past the screen).
-      style={{ paddingTop: 0, background: color('page') }}
+      style={{
+        paddingTop: 0,
+        background: color('page'),
+        ...(tabbed ? { height: '100%' } : {}),
+      }}
     >
       <div
         aria-hidden="true"
@@ -345,7 +359,7 @@ export default function GroupsPage(): React.ReactElement {
               <p style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
                 Ugly News
               </p>
-              {m.loaded && !firstRun && (
+              {m.loaded && !firstRun && !tabbed && (
                 <BackHome data-id="groups-back-home" onPress={goHome} />
               )}
             </div>
@@ -519,7 +533,9 @@ export default function GroupsPage(): React.ReactElement {
                   onPress={startReading}
                 />
               ) : (
-                <BackHome data-id="groups-back-home-end" onPress={goHome} />
+                !tabbed && (
+                  <BackHome data-id="groups-back-home-end" onPress={goHome} />
+                )
               )}
             </footer>
           )}

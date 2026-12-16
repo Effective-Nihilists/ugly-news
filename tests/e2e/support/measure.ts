@@ -69,8 +69,14 @@ export async function measure(
       (!inPopup || (inPopup.has(o.a.selector) && inPopup.has(o.b.selector))),
   );
   // On screen and in the notch, or pinned where scrolling cannot free it.
+  // A pager page runs up under the notch by design, with its stories padded
+  // clear; full-screen it was exempt as an overlay, but above the phone's tab
+  // bar (2026-12-16) it no longer spans the screen, so it is skipped here.
   const blocking = report.safeAreaViolations.filter(
-    (v) => onScreen(v.rect) && (v.reachable === false || v.rect.y < insetTop),
+    (v) =>
+      !isPage(v.selector) &&
+      onScreen(v.rect) &&
+      (v.reachable === false || v.rect.y < insetTop),
   );
   const droppedFrames = report.animations.reduce(
     (n, a) => n + a.droppedFrames,

@@ -156,7 +156,16 @@ function useSaved(signedIn: boolean): {
   };
 }
 
-export default function SettingsPage(): React.ReactElement {
+export default function SettingsPage({
+  tabbed,
+}: {
+  /**
+   * Shown as one of the phone's tabs, above the tab bar: 'settings' without
+   * the saved stories, which are the 'saved' tab of their own; no links to
+   * the groups or back to reading (the tab bar has them).
+   */
+  tabbed?: { show: 'settings' | 'saved' };
+} = {}): React.ReactElement {
   useEffect(() => {
     installTheme();
   }, []);
@@ -164,7 +173,10 @@ export default function SettingsPage(): React.ReactElement {
   const api = useReaderApi();
   const userId = useUserId();
   const m = usePrefs();
-  const saved = useSaved(m.signedIn);
+  const showSaved = !tabbed || tabbed.show === 'saved';
+  const showSettings = !tabbed || tabbed.show === 'settings';
+  const saved = useSaved(m.signedIn && showSaved);
+  const trackRead = m.prefs.trackRead !== false;
   const active = useMemo(
     () => activeSiteIds(m.prefs, catalog.groupById),
     [m.prefs],
@@ -271,7 +283,11 @@ export default function SettingsPage(): React.ReactElement {
       // PageLayout keeps the sides, the home indicator and the keyboard clear.
       // The top inset is a cobalt strip of our own, matching the header (its
       // padding would also push the page 1 inset past the screen).
-      style={{ paddingTop: 0, background: color('page') }}
+      style={{
+        paddingTop: 0,
+        background: color('page'),
+        ...(tabbed ? { height: '100%' } : {}),
+      }}
     >
       <div
         aria-hidden="true"
@@ -281,7 +297,10 @@ export default function SettingsPage(): React.ReactElement {
           background: color('bg'),
         }}
       />
-      <ScrollView data-id="settings-scroll" hideScrollIndicator>
+      <ScrollView
+        data-id={tabbed?.show === 'saved' ? 'saved-scroll' : 'settings-scroll'}
+        hideScrollIndicator
+      >
         <div
           style={{
             color: color('text'),
@@ -315,6 +334,7 @@ export default function SettingsPage(): React.ReactElement {
               <p style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
                 Ugly News
               </p>
+              {!tabbed && (
               <div style={{ display: 'flex', gap: 20 }}>
                 <Pressable
                   as="button"
@@ -335,6 +355,7 @@ export default function SettingsPage(): React.ReactElement {
                   Back to reading
                 </Pressable>
               </div>
+              )}
             </div>
             <h1
               style={{
@@ -345,7 +366,7 @@ export default function SettingsPage(): React.ReactElement {
                 lineHeight: 1,
               }}
             >
-              Settings
+              {showSaved && !showSettings ? 'Saved' : 'Settings'}
             </h1>
             {m.error && (
               <p role="alert" style={{ margin: 0, fontWeight: 700 }}>
@@ -355,9 +376,21 @@ export default function SettingsPage(): React.ReactElement {
           </header>
 
           {!m.signedIn ? (
-            <Section title="Your sites and saved stories">
+            <Section
+              title={
+                !showSettings
+                  ? 'Saved stories'
+                  : showSaved
+                    ? 'Your sites and saved stories'
+                    : 'Your sites'
+              }
+            >
               <p style={{ margin: '0 0 14px' }}>
-                Sign in to see the sites you added and the stories you saved.
+                {!showSettings
+                  ? 'Sign in to keep the stories you save here.'
+                  : showSaved
+                    ? 'Sign in to see the sites you added and the stories you saved.'
+                    : 'Sign in to see the sites you added.'}
               </p>
               <Button
                 data-id="settings-sign-in"
@@ -373,7 +406,7 @@ export default function SettingsPage(): React.ReactElement {
                 Sign in
               </Button>
             </Section>
-          ) : !m.loaded ? (
+          ) : !m.loaded && showSettings ? (
             <Section title="My sites">
               {m.error ? (
                 <Button
@@ -393,7 +426,7 @@ export default function SettingsPage(): React.ReactElement {
             </Section>
           ) : (
             <>
-              {failing.length > 0 && (
+              {showSettings && failing.length > 0 && (
                 <Section title="Sites that stopped updating">
                   {failing.map((f) => (
                     <p
@@ -408,6 +441,72 @@ export default function SettingsPage(): React.ReactElement {
                   ))}
                 </Section>
               )}
+              {showSettings && (
+                <Section title="Reading">
+                  <Pressable
+                    as="button"
+                    aria-pressed={trackRead}
+                    data-id="settings-track-read"
+                    onPress={() => {
+                      void m.change([{ op: 'trackRead', on: !trackRead }]);
+                    }}
+                    style={{
+                      ...row,
+                      width: '100%',
+                      minHeight: 52,
+                      border: 0,
+                      borderTop: `1px solid ${color('line')}`,
+                      background: 'none',
+                      color: 'inherit',
+                      font: 'inherit',
+                      fontWeight: 700,
+                      textAlign: 'start',
+                      justifyContent: 'space-between',
+                      flexWrap: 'nowrap',
+                    }}
+                  >
+                    <span>
+                      Track read status
+                      <span
+                        style={{
+                          display: 'block',
+                          fontWeight: 400,
+                          fontSize: 14,
+                          color: color('muted'),
+                        }}
+                      >
+                        Stories you pass or open leave the Unread list.
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        flex: 'none',
+                        width: 46,
+                        height: 28,
+                        borderRadius: 14,
+                        background: trackRead ? color('bg') : color('line'),
+                        position: 'relative',
+                        transition: 'background 0.15s',
+                      }}
+                    >
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: 3,
+                          left: trackRead ? 21 : 3,
+                          width: 22,
+                          height: 22,
+                          borderRadius: 11,
+                          background: '#fff',
+                          transition: 'left 0.15s',
+                        }}
+                      />
+                    </span>
+                  </Pressable>
+                </Section>
+              )}
+              {showSettings && (
               <Section title="My sites">
                 {m.userSites.length === 0 ? (
                   <p style={{ margin: 0 }}>
@@ -471,6 +570,8 @@ export default function SettingsPage(): React.ReactElement {
                   })
                 )}
               </Section>
+              )}
+              {showSaved && (
               <Section title="Saved stories">
                 {saved.list.length === 0 && !saved.loading && !saved.error && (
                   <p style={{ margin: 0 }}>
@@ -541,6 +642,7 @@ export default function SettingsPage(): React.ReactElement {
                   </Button>
                 )}
               </Section>
+              )}
             </>
           )}
         </div>

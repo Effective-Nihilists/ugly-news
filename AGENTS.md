@@ -35,7 +35,11 @@ no AI anywhere. The design is `docs/superpowers/specs/2026-12-14-simple-reader-d
   "See original", plus a small Ugly Studio ad on a computer (none on phones: Studio's phone
   apps are not in the stores).
 - `client/pages/HomePage.tsx` is the reader (phone pager, computer pages); groups and
-  settings have their own pages.
+  settings have their own pages. On a phone (under 900 px) the home page is a tab shell
+  (`client/reader/PhoneTabs.tsx`, bar in `PhoneTabBar.tsx`, added 2026-12-16): Feed is the
+  pager (kept mounted, so it keeps its page), Follow / Saved / Settings render
+  `GroupsPage` / `SettingsPage` with their `tabbed` prop, and tapping Feed again opens the
+  menu. Prefs changes reach the open reader through `client/reader/siteDrops.ts`.
 
 Checks, all from the repo root (they fetch from publishers, 8 at a time):
 

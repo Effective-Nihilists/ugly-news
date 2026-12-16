@@ -76,11 +76,31 @@ function keyStep(e: KeyboardEvent): number {
   }
 }
 
+/** What the phone's tab shell asks of the reader. */
+export interface ReaderHandle {
+  openMenu: () => void;
+  /** A fresh Unread list from the landing page. */
+  goHome: () => void;
+}
+
 export function ReaderPager({
   phone = false,
+  tabs,
 }: {
   /** The phone reader: three stories a page, swiped up and down. */
   phone?: boolean;
+  /**
+   * The phone's tab shell (`PhoneTabs`): the reader fills the space above the
+   * tab bar, Feed opens the menu, and the menu's groups and settings links
+   * switch tabs. `active` is false while another tab is showing.
+   */
+  tabs?: {
+    active: boolean;
+    handle: React.RefObject<ReaderHandle | null>;
+    onUnreadCount: (n: number | null) => void;
+    openGroups: () => void;
+    openSettings: () => void;
+  };
 }): React.ReactElement {
   const router = useRouter();
   const userId = useUserId();
@@ -96,12 +116,32 @@ export function ReaderPager({
     setIndex(fromMenu ? 1 : 0);
     frozen.current = new Map();
   }, []);
+  const tabNav = useMemo(
+    () =>
+      tabs
+        ? { openGroups: tabs.openGroups, openSettings: tabs.openSettings }
+        : undefined,
+    [tabs?.openGroups, tabs?.openSettings], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const session = useReaderSession({
     onNewList,
     menuOptions: phone ? PHONE_MENU_OPTIONS : MENU_OPTIONS,
+    ...(tabNav ? { nav: tabNav } : {}),
   });
   const { signedIn, filter, stories, model, openMenu, menuIsOpen, goHome } =
     session;
+  const tabHandle = tabs?.handle;
+  useEffect(() => {
+    if (!tabHandle) return;
+    tabHandle.current = { openMenu, goHome };
+    return () => {
+      tabHandle.current = null;
+    };
+  }, [tabHandle, openMenu, goHome]);
+  const onUnreadCount = tabs?.onUnreadCount;
+  useEffect(() => {
+    onUnreadCount?.(stories.unreadCount);
+  }, [onUnreadCount, stories.unreadCount]);
   const {
     list,
     markRead,
@@ -121,8 +161,9 @@ export function ReaderPager({
     [list, stories.done, phone],
   );
   const { trackRead } = session;
-  const latest = useRef({ list, spreads, index, openId, trackRead });
-  latest.current = { list, spreads, index, openId, trackRead };
+  const hidden = tabs ? !tabs.active : false;
+  const latest = useRef({ list, spreads, index, openId, trackRead, hidden });
+  latest.current = { list, spreads, index, openId, trackRead, hidden };
 
   // A site turned off or a group unfollowed (site popup, groups page): its
   // stories leave the list at once, except on pages already passed and the
@@ -238,6 +279,8 @@ export function ReaderPager({
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (latest.current.openId !== null || menuIsOpen()) return;
+      // Another tab is showing: its keys are its own.
+      if (latest.current.hidden) return;
       const t = e.target;
       const root = rootRef.current;
       const onBody = t === document.body || t === document.documentElement;
@@ -408,7 +451,8 @@ export function ReaderPager({
       data-reader-index={index}
       style={{
         position: 'relative',
-        height: '100dvh',
+        // In the tab shell, the space above the tab bar.
+        height: tabs ? '100%' : '100dvh',
         width: '100%',
         // Grid tracks that cannot grow, so the pager is exactly the window.
         // (In a flex column its min-height would follow its pages, and each
@@ -432,7 +476,7 @@ export function ReaderPager({
         orientation="vertical"
         wheelPaging
       />
-      {phone && shown && (
+      {phone && !tabs && shown && (
         // One set of controls, fixed over the pages: the stories scroll
         // under them (owner, 2026-12-15).
         <div
@@ -446,7 +490,9 @@ export function ReaderPager({
           />
         </div>
       )}
-      {phone && index >= 1 && (
+      {/* In the tab shell the Feed badge counts down instead: a line here
+          would ragged the tab bar's hard top edge. */}
+      {phone && !tabs && index >= 1 && (
         <div
           aria-hidden="true"
           style={{

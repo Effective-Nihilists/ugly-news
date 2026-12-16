@@ -26,3 +26,40 @@ export function announceDropped(siteIds: ReadonlySet<string>): void {
   if (siteIds.size === 0) return;
   for (const l of listeners) l(siteIds);
 }
+
+// Sites newly turned on (a group followed, a site added): the open feed does
+// not have their stories, so the phone's Feed tab starts a fresh list.
+const addedListeners = new Set<Listener>();
+
+export function onSitesAdded(listener: Listener): () => void {
+  addedListeners.add(listener);
+  return () => {
+    addedListeners.delete(listener);
+  };
+}
+
+/** Sites active after a prefs change and not before it. */
+export function addedSites(before: Prefs, after: Prefs): Set<string> {
+  return droppedSites(after, before);
+}
+
+export function announceAdded(siteIds: ReadonlySet<string>): void {
+  if (siteIds.size === 0) return;
+  for (const l of addedListeners) l(siteIds);
+}
+
+// Any saved prefs change, for the reader's menu: its group chips and read
+// tracking follow what the Follow and Settings tabs change.
+type PrefsListener = (prefs: Prefs) => void;
+const prefsListeners = new Set<PrefsListener>();
+
+export function onPrefsChanged(listener: PrefsListener): () => void {
+  prefsListeners.add(listener);
+  return () => {
+    prefsListeners.delete(listener);
+  };
+}
+
+export function announcePrefs(prefs: Prefs): void {
+  for (const l of prefsListeners) l(prefs);
+}

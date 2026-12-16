@@ -18,6 +18,7 @@ import { catalog } from '../../shared/reader/catalog';
 import type { StoryFull } from '../../shared/reader/types';
 import { useRouter } from '../router';
 import { useReaderApi, useUserId } from './api';
+import { onPrefsChanged } from './siteDrops';
 import type { FilterModel, ReaderGroup } from './Landing';
 import { createStore, MenuPopup } from './MenuPopup';
 import { readAhead } from './studioArticle';
@@ -68,6 +69,18 @@ function useReaderGroups(userId: string | null): {
       live = false;
     };
   }, [api, userId]);
+  // Changes made on the Follow and Settings tabs, while the reader stays open.
+  useEffect(
+    () =>
+      onPrefsChanged((prefs) => {
+        if (!userId) return;
+        const ids = [...prefs.groups];
+        if (prefs.mySites.length > 0) ids.push(MY_SITES_GROUP_ID);
+        setMine(ids.map((id) => ({ id, name: groupName(id) })));
+        setTrack(prefs.trackRead !== false);
+      }),
+    [userId],
+  );
   const groups = useMemo(
     () =>
       userId
@@ -264,10 +277,16 @@ export interface ReaderSession {
 export function useReaderSession({
   onNewList,
   menuOptions,
+  nav,
 }: {
   onNewList: (fromMenu: boolean) => void;
   /** Where the menu sits: the pager's popup options. */
   menuOptions: PopupOptions;
+  /**
+   * On a phone the groups and settings are tabs beside the reader: these
+   * switch to them instead of opening their pages.
+   */
+  nav?: { openGroups: () => void; openSettings: () => void };
 }): ReaderSession {
   const router = useRouter();
   const userId = useUserId();
@@ -302,13 +321,17 @@ export function useReaderSession({
   }, []);
 
   // The groups and settings pages: close the menu first, if it is open.
+  const navRef = useRef(nav);
+  navRef.current = nav;
   const openGroups = useCallback(() => {
     menuOpen.current?.hide();
-    router.push('groups', {});
+    if (navRef.current) navRef.current.openGroups();
+    else router.push('groups', {});
   }, [router]);
   const openSettings = useCallback(() => {
     menuOpen.current?.hide();
-    router.push('settings', {});
+    if (navRef.current) navRef.current.openSettings();
+    else router.push('settings', {});
   }, [router]);
 
   const { rebuild } = stories;
