@@ -43,34 +43,47 @@ export function createStore<T>(initial: T): Store<T> {
 export function MenuPopup({
   store,
   onClose,
+  fromBottom = false,
 }: {
   store: Store<FilterModel | null>;
   onClose: () => void;
+  /** A sheet from the bottom edge (the phone), under the home indicator. */
+  fromBottom?: boolean;
 }): React.ReactElement | null {
   const model = useSyncExternalStore(store.subscribe, store.get);
   if (!model) return null;
+  const sheet: React.CSSProperties = fromBottom
+    ? {
+        maxHeight: 'calc(100dvh - 8px - var(--safe-area-inset-top))',
+        borderRadius: '26px 26px 0 0',
+        padding: '16px 14px calc(16px + var(--safe-area-inset-bottom))',
+      }
+    : {
+        maxHeight: 'calc(100dvh - 8px - var(--safe-area-inset-bottom))',
+        // A floating card 8px from the top, or on a phone with a notch a
+        // sheet that runs up under it (so no strip of dimmed page shows there).
+        marginTop: NOTCH_ZERO('8px'),
+        borderRadius: `${NOTCH_ZERO('26px')} ${NOTCH_ZERO('26px')} 26px 26px`,
+        padding: 'calc(16px + var(--safe-area-inset-top)) 14px 16px',
+      };
   return (
     <div
       role="dialog"
       aria-label="Menu"
-      // Paints through the top inset on purpose; its controls are padded clear.
+      // Paints through the top (or bottom) inset on purpose; its controls are
+      // padded clear.
       data-safe-area-container=""
       className="reader-noscrollbar"
       style={{
         width:
           'calc(100vw - 16px - var(--safe-area-inset-left) - var(--safe-area-inset-right))',
         maxWidth: 520,
-        maxHeight: 'calc(100dvh - 8px - var(--safe-area-inset-bottom))',
-        // A floating card 8px from the top, or on a phone with a notch a
-        // sheet that runs up under it (so no strip of dimmed page shows there).
-        marginTop: NOTCH_ZERO('8px'),
+        ...sheet,
         boxSizing: 'border-box',
         overflowY: 'auto',
         background: color('bg'),
         color: color('ink'),
         fontFamily: 'var(--reader-sans)',
-        borderRadius: `${NOTCH_ZERO('26px')} ${NOTCH_ZERO('26px')} 26px 26px`,
-        padding: 'calc(16px + var(--safe-area-inset-top)) 14px 16px',
       }}
     >
       <div

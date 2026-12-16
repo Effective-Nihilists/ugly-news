@@ -377,8 +377,12 @@ test("a story's site name opens a popup that turns the site off and on", async (
   await expect(toggle).toHaveText('Show xkcd again');
   await expect.poll(async () => (await prefs(page)).siteOff).toEqual(['xkcd']);
   await expect(page.locator('[data-id="site-popup"]')).toContainText(
-    'New stories from xkcd will not show up',
+    'Stories from xkcd will not show up anymore',
   );
+  // Feedback 2026-12-16: the site's other stories leave the open list at once;
+  // the story open in the reader view stays.
+  await expect(page.locator('[data-id="open-story-e2e_11"]')).toHaveCount(0);
+  await expect(page.locator('[data-id="open-story-e2e_04"]')).toHaveCount(1);
   await toggle.click();
   await expect(toggle).toHaveText('Stop showing xkcd');
   await expect.poll(async () => (await prefs(page)).siteOff).toEqual([]);

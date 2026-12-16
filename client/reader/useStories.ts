@@ -1,12 +1,14 @@
 // The story list for one filter and set of groups. Loads pages of 40 and keeps
 // the session list stable: nothing leaves the list while reading, even once
-// marked read. A filter or group change starts a new list.
+// marked read. A filter or group change starts a new list; turning a site off
+// takes its stories out.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StoryCard } from '../../shared/reader/types';
 import { useReaderApi, useUserId, type PrepareState } from './api';
 import { createUserOutbox, safeStorage, type Outbox } from './outbox';
 import {
   appendPage,
+  dropSites as dropSitesState,
   emptyStories,
   mergePrepared as mergePreparedState,
   setRead,
@@ -39,6 +41,8 @@ export interface UseStories {
   markUnread: (id: string) => void;
   toggleSave: (id: string) => void;
   mergePrepared: (states: PrepareState[]) => void;
+  /** Takes out these sites' stories, except those in `keep`. */
+  dropSites: (siteIds: ReadonlySet<string>, keep: ReadonlySet<string>) => void;
 }
 
 export function useStories(
@@ -173,6 +177,13 @@ export function useStories(
     setState((s) => mergePreparedState(s, states));
   }, []);
 
+  const dropSites = useCallback(
+    (siteIds: ReadonlySet<string>, keep: ReadonlySet<string>) => {
+      setState((s) => dropSitesState(s, siteIds, keep));
+    },
+    [],
+  );
+
   return {
     list: state.list,
     unreadCount: state.unreadCount,
@@ -186,5 +197,6 @@ export function useStories(
     markUnread,
     toggleSave,
     mergePrepared,
+    dropSites,
   };
 }

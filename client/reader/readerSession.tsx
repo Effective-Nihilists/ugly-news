@@ -377,6 +377,7 @@ export function useReaderSession({
     const handle = router.openPopup(
       <MenuPopup
         store={store}
+        fromBottom={options.slideFrom === 'bottom'}
         onClose={() => {
           handle.hide();
         }}

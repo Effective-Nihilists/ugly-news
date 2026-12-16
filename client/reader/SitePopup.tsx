@@ -91,7 +91,7 @@ function SitePopup({
           <p style={{ margin: 0, color: color('muted') }}>
             {on
               ? `You see stories from ${siteName} because of the groups you follow.`
-              : `New stories from ${siteName} will not show up. Stories already in this list stay until you go back to the start.`}
+              : `Stories from ${siteName} will not show up anymore.`}
           </p>
           <Pressable
             as="button"

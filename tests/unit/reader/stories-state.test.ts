@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   appendPage,
+  dropSites,
   emptyStories,
   mergePrepared,
   nextToPrepare,
@@ -112,5 +113,26 @@ describe('prepare ahead', () => {
         { id: 'd', imageState: 'failed', image: null },
       ]),
     ).toEqual(['a']);
+  });
+
+  // Feedback 2026-12-16: unfollowing a site left its stories in the list.
+  it("drops a site's stories, keeps those asked for, and counts down", () => {
+    let s = appendPage(emptyStories('unread|'), {
+      stories: [
+        card('a', { siteId: 'x' }),
+        card('b', { siteId: 'y' }),
+        card('c', { siteId: 'x' }),
+        card('d', { siteId: 'x', read: true }),
+        card('e', { siteId: 'x' }),
+      ],
+      nextCursor: { publishedAt: 1, id: 'e' },
+      unreadCount: 9,
+    });
+    s = dropSites(s, new Set(['x']), new Set(['a']));
+    expect(s.list.map((c) => c.id)).toEqual(['a', 'b']);
+    // c and e were unread; d was read already.
+    expect(s.unreadCount).toBe(7);
+    expect(s.startCount).toBe(7);
+    expect(dropSites(s, new Set(['zzz']), new Set())).toBe(s);
   });
 });

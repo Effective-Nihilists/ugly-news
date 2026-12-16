@@ -169,7 +169,7 @@ const PHONE_KINDS: Record<CellKind, KindStyle> = {
     titleSize: 17,
     lines: [2, 3],
   },
-  col: { ...KINDS.col, gap: 8, titleSize: 20, lines: [2, 5] },
+  col: { ...KINDS.col, gap: 8, titleSize: 20, lines: [2, 6] },
   wide: { ...KINDS.wide, titleSize: 28 },
   comic: { ...KINDS.comic, gap: 8, titleSize: 18, lines: [1, 2] },
 };
@@ -190,6 +190,7 @@ function StoryCell({
   row,
   onOpen,
   phone,
+  grow,
 }: {
   card: StoryCard;
   kind: CellKind;
@@ -197,6 +198,11 @@ function StoryCell({
   row: string;
   onOpen: () => void;
   phone: boolean;
+  /**
+   * A phone page stacks its stories at their own height; the cell that grows
+   * (the lead picture) takes what is left. Undefined on a computer's grid.
+   */
+  grow?: boolean;
 }): React.ReactElement {
   const src = card.image?.src;
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
@@ -222,10 +228,14 @@ function StoryCell({
       data-read={card.read ? 'true' : 'false'}
       onPress={onOpen}
       style={{
-        gridColumn: column,
-        gridRow: row,
+        ...(grow === undefined
+          ? { gridColumn: column, gridRow: row, minHeight: 0 }
+          : grow
+            ? { flex: '1 1 0', minHeight: 180 }
+            : comic
+              ? { flex: '0 1 auto', minHeight: 0 }
+              : { flex: '0 0 auto' }),
         minWidth: 0,
-        minHeight: 0,
         display: 'flex',
         flexDirection: k.direction,
         gap: k.gap,
@@ -255,6 +265,15 @@ function StoryCell({
             ...(kind === 'side'
               ? { aspectRatio: '1', alignSelf: 'flex-start', flex: 'none' }
               : {}),
+            // A comic on a phone page keeps its own shape, shrinking only
+            // when the page is short of room.
+            ...(comic && grow !== undefined
+              ? {
+                  aspectRatio: `${card.image?.w ?? 1} / ${card.image?.h ?? 1}`,
+                  flex: '0 1 auto',
+                  objectPosition: 'left top',
+                }
+              : {}),
             objectFit: comic ? 'contain' : 'cover',
             objectPosition: comic ? 'left top' : 'center',
           }}
@@ -273,7 +292,13 @@ function StoryCell({
       ) : null}
       <span
         style={{
-          flex: hasPicture ? k.textFlex : '1 1 0',
+          // Stacked on a phone page, a column cell is as tall as its text.
+          flex:
+            grow === false && k.direction === 'column'
+              ? '0 0 auto'
+              : hasPicture
+                ? k.textFlex
+                : '1 1 0',
           minWidth: 0,
           minHeight: 0,
           display: 'block',
@@ -357,8 +382,9 @@ export function PageControls({
         position: 'absolute',
         ...(phone
           ? {
-              top: 'calc(10px + var(--safe-area-inset-top))',
-              left: 'calc(10px + var(--safe-area-inset-left))',
+              // Bottom left, in thumb reach (feedback 2026-12-16).
+              bottom: 'calc(12px + var(--safe-area-inset-bottom))',
+              left: 'calc(12px + var(--safe-area-inset-left))',
             }
           : { left: 16, top: 20 }),
         width: 44,
@@ -407,16 +433,59 @@ export function SpreadPage({
 }): React.ReactElement {
   // Neighbour pages are mounted too: ids carry the page's first story id.
   const pageId = spread.cards[0]?.id ?? String(pageIndex);
+  if (phone) {
+    // Feedback 2026-12-16 ("page layout has too many gaps"): a phone page no
+    // longer splits the screen into fixed rows, which left empty bands under
+    // short stories. Each story takes its own height, and a big picture grows
+    // into the rest. A comic keeps its shape, and a page with no big picture
+    // stacks from the top.
+    const growing = cells.filter(
+      (c) => c.kind === 'big' && pictureMode(c.card, false) !== 'none',
+    );
+    return (
+      <div
+        data-reader-spread={pageIndex}
+        style={{
+          height: '100%',
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 18,
+          overflow: 'hidden',
+          background: color('page'),
+          color: color('text'),
+          // The menu button sits at the bottom left (feedback 2026-12-16), so
+          // the bottom keeps clear of it; the top runs up to the notch.
+          padding:
+            'calc(14px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(66px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))',
+        }}
+      >
+        {cells.map((c) => (
+          <StoryCell
+            key={c.card.id}
+            card={c.card}
+            kind={c.kind}
+            column={c.column}
+            row={c.row}
+            phone
+            grow={growing.includes(c)}
+            onOpen={() => {
+              onOpen(c.card.id);
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
   const grid = (
     <div
       style={{
-        height: phone ? undefined : '100%',
-        flex: phone ? 1 : undefined,
+        height: '100%',
         minHeight: 0,
         display: 'grid',
         gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
         gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
-        gap: phone ? '16px 12px' : '26px 30px',
+        gap: '26px 30px',
       }}
     >
       {cells.map((c) => (
@@ -426,7 +495,7 @@ export function SpreadPage({
           kind={c.kind}
           column={c.column}
           row={c.row}
-          phone={phone}
+          phone={false}
           onOpen={() => {
             onOpen(c.card.id);
           }}
@@ -434,27 +503,6 @@ export function SpreadPage({
       ))}
     </div>
   );
-  if (phone)
-    // On a phone the menu button floats over the pager (`PageControls` in
-    // ReaderPager) and the stories use the screen up to the notch, passing
-    // under it. (Owner, 2026-12-15.)
-    return (
-      <div
-        data-reader-spread={pageIndex}
-        style={{
-          height: '100%',
-          boxSizing: 'border-box',
-          display: 'flex',
-          flexDirection: 'column',
-          background: color('page'),
-          color: color('text'),
-          padding:
-            'calc(14px + var(--safe-area-inset-top)) calc(16px + var(--safe-area-inset-right)) calc(20px + var(--safe-area-inset-bottom)) calc(16px + var(--safe-area-inset-left))',
-        }}
-      >
-        {grid}
-      </div>
-    );
   return (
     <div
       data-reader-spread={pageIndex}

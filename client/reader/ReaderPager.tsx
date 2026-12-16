@@ -38,13 +38,16 @@ import {
   useReaderSession,
 } from './readerSession';
 import { ReaderOverlay, type OverlayModel } from './ReaderOverlay';
+import { onSitesDropped } from './siteDrops';
 import { progressOf } from './storiesState';
 import { color } from './theme';
 import { usePrepareAhead } from './usePrepareAhead';
 
+// On a phone the menu button sits at the bottom left, so the menu rises from
+// the bottom (feedback 2026-12-16).
 const PHONE_MENU_OPTIONS = {
-  slideFrom: 'top',
-  backgroundStyle: { alignItems: 'flex-start' },
+  slideFrom: 'bottom',
+  backgroundStyle: { alignItems: 'flex-end' },
 } as const;
 
 const MENU_OPTIONS = {
@@ -99,8 +102,15 @@ export function ReaderPager({
   });
   const { signedIn, filter, stories, model, openMenu, menuIsOpen, goHome } =
     session;
-  const { list, markRead, markUnread, toggleSave, loadMore, mergePrepared } =
-    stories;
+  const {
+    list,
+    markRead,
+    markUnread,
+    toggleSave,
+    loadMore,
+    mergePrepared,
+    dropSites,
+  } = stories;
 
   // Only pages that more stories cannot change: the last, partly filled page
   // waits for the next batch (or the end of the list), so nothing on screen
@@ -113,6 +123,27 @@ export function ReaderPager({
   const { trackRead } = session;
   const latest = useRef({ list, spreads, index, openId, trackRead });
   latest.current = { list, spreads, index, openId, trackRead };
+
+  // A site turned off or a group unfollowed (site popup, groups page): its
+  // stories leave the list at once, except on pages already passed and the
+  // story open in the reader view (feedback 2026-12-16).
+  useEffect(
+    () =>
+      onSitesDropped((siteIds) => {
+        const { spreads: s, index: at, openId: open } = latest.current;
+        const keep = new Set<string>();
+        for (let p = 0; p < at - 1 && p < s.length; p++)
+          for (const c of s[p]!.cards) keep.add(c.id);
+        if (open) keep.add(open);
+        dropSites(siteIds, keep);
+      }),
+    [dropSites],
+  );
+  // Fewer stories can mean fewer pages: never past the last one.
+  useEffect(() => {
+    const last = spreads.length + 1;
+    if (index > last) setIndex(last);
+  }, [index, spreads.length]);
 
   const openAt = openId ? list.findIndex((c) => c.id === openId) : -1;
   const openCard = openAt >= 0 ? list[openAt] : undefined;
@@ -406,7 +437,7 @@ export function ReaderPager({
         // under them (owner, 2026-12-15).
         <div
           data-reader-controls={index}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+          style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}
         >
           <PageControls
             pageId={shown.cards[0]?.id ?? String(index - 1)}

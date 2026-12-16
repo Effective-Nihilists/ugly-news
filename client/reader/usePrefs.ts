@@ -1,7 +1,7 @@
 // The signed-in user's subscriptions for the groups and settings pages: loaded
 // once, changed at once on screen (the same rules as the server), then saved.
 // Signed out, every change asks to sign in instead.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { startUglyBotLogin } from 'ugly-app/client';
 import { catalog } from '../../shared/reader/catalog';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../../shared/reader/subscriptions';
 import { useReaderApi, useUserId, type PrefsInfo, type ReaderApi } from './api';
 import { createPrefsQueue } from './prefsQueue';
+import { announceDropped, droppedSites } from './siteDrops';
 
 export type UserSite = PrefsInfo['userSites'][number];
 export type FailingSite = PrefsInfo['failing'][number];
@@ -47,6 +48,8 @@ export function usePrefs(from?: {
   const [info, setInfo] = useState<PrefsInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
+  const infoRef = useRef(info);
+  infoRef.current = info;
   // One save in flight at a time (Ruling 87); later changes wait, merged.
   // Only the answer that leaves nothing in flight or waiting replaces what is
   // on screen, so a quick second tap is never shown undone.
@@ -92,17 +95,17 @@ export function usePrefs(from?: {
         return false;
       }
       setError(null);
-      setInfo((cur) =>
-        cur
-          ? {
-              ...cur,
-              prefs: ops.reduce(
-                (p, op) => applyPrefsOp(p, op, catalog.groupById),
-                cur.prefs,
-              ),
-            }
-          : cur,
-      );
+      if (infoRef.current) {
+        const before = infoRef.current.prefs;
+        const after = ops.reduce(
+          (p, op) => applyPrefsOp(p, op, catalog.groupById),
+          before,
+        );
+        infoRef.current = { ...infoRef.current, prefs: after };
+        setInfo(infoRef.current);
+        // The open story list drops the sites turned off, now.
+        announceDropped(droppedSites(before, after));
+      }
       try {
         const r = await queue.submit(ops);
         if (!queue.busy())

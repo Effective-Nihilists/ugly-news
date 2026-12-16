@@ -1,6 +1,7 @@
 // The story list's state, as pure functions so it tests without React.
 // The session list is stable: marking read or unread changes a story in place
-// and never removes it; only a filter change starts a new list.
+// and never removes it; only a filter change starts a new list, and turning a
+// site off takes its stories out (`dropSites`).
 import type { StoryCard } from '../../shared/reader/types';
 import { UNREAD_COUNT_CAP } from '../../shared/reader/marks';
 import type { PrepareState, StoriesPage } from './api';
@@ -90,6 +91,34 @@ export function setRead(
     ...s,
     list,
     unreadCount: countAfter(s.unreadCount, read ? -flipped : flipped),
+  };
+}
+
+/**
+ * Takes out the stories of sites the reader just turned off or unfollowed
+ * (feedback 2026-12-16: "I stopped following a feed and the content stayed in
+ * the feed"). Stories in `keep` stay: the pages already passed, so the pager
+ * does not slide under the reader, and the story open in the reader view.
+ * The counts drop by the unread stories taken out.
+ */
+export function dropSites(
+  s: StoriesState,
+  siteIds: ReadonlySet<string>,
+  keep: ReadonlySet<string>,
+): StoriesState {
+  let unread = 0;
+  const list = s.list.filter((c) => {
+    if (!siteIds.has(c.siteId) || keep.has(c.id)) return true;
+    if (!c.read) unread++;
+    return false;
+  });
+  if (list.length === s.list.length) return s;
+  return {
+    ...s,
+    list,
+    unreadCount: countAfter(s.unreadCount, -unread),
+    startCount:
+      s.startCount === null ? null : Math.max(0, s.startCount - unread),
   };
 }
 
