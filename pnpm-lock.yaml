@@ -42,8 +42,8 @@ importers:
         specifier: ^0.183.2
         version: 0.183.2
       ugly-app:
-        specifier: 0.1.1144
-        version: 0.1.1144(@types/react@19.2.17)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.183.2)(typescript@5.9.3)(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)(y-protocols@1.0.7(yjs@13.6.31))(yjs@13.6.31)
+        specifier: 0.1.1146
+        version: 0.1.1146(@types/react@19.2.17)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.183.2)(typescript@5.9.3)(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)(y-protocols@1.0.7(yjs@13.6.31))(yjs@13.6.31)
       yjs:
         specifier: ^13.6.30
         version: 13.6.31
@@ -3730,6 +3730,10 @@ packages:
     resolution: {integrity: sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg==}
     engines: {node: ^18 || ^20 || >= 21}
 
+  node-diff3@4.0.0:
+    resolution: {integrity: sha512-U6ROYD85/70rtvHRa3mmB2PUHNT9R+K3Oo5WLnCtVl3aZ2GPY+lgB+vrIfwy5P/fr+Avng+loYDgk+MglPgwMQ==}
+    engines: {bun: '>=1.3.10'}
+
   node-domexception@1.0.0:
     resolution: {integrity: sha512-/jKZoMpw0F8GRwl4/eLROPA3cfcXtLApP0QzLmUT/HuPCZWyB7IY9ZrMeKw2O/nFIqPQB3PVM9aYm0F312AXDQ==}
     engines: {node: '>=10.5.0'}
@@ -4570,8 +4574,8 @@ packages:
     engines: {node: '>=0.8.0'}
     hasBin: true
 
-  ugly-app@0.1.1144:
-    resolution: {integrity: sha512-hHAQS7LBRRjFplSCcNepBgoVkj0OUWd6cXZ6Sv/eSCijjQZpXLk17btVgiNgQKa1cLYllGTu7qj8STp0e+1kjA==}
+  ugly-app@0.1.1146:
+    resolution: {integrity: sha512-2f0lxHZCdvYM0H9g43Xsf9jhly0iIOGs5ENvJZWU/aJLUx/Gj/v7wWsoDF9JBySNI7Hltagay8K0rk+FzeA1kQ==}
     hasBin: true
     peerDependencies:
       '@types/react': '>=18.0.0'
@@ -9376,6 +9380,8 @@ snapshots:
 
   node-addon-api@8.9.2: {}
 
+  node-diff3@4.0.0: {}
+
   node-domexception@1.0.0: {}
 
   node-exports-info@1.6.0:
@@ -10352,7 +10358,7 @@ snapshots:
   uglify-js@3.19.3:
     optional: true
 
-  ugly-app@0.1.1144(@types/react@19.2.17)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.183.2)(typescript@5.9.3)(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)(y-protocols@1.0.7(yjs@13.6.31))(yjs@13.6.31):
+  ugly-app@0.1.1146(@types/react@19.2.17)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(three@0.183.2)(typescript@5.9.3)(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)(y-protocols@1.0.7(yjs@13.6.31))(yjs@13.6.31):
     dependencies:
       '@aws-sdk/client-s3': 3.1190.0
       '@aws-sdk/s3-request-presigner': 3.1190.0
@@ -10407,6 +10413,7 @@ snapshots:
       micromark-extension-gfm-footnote: 2.1.0
       nanoid: 5.1.16
       nats: 2.29.3
+      node-diff3: 4.0.0
       onnxruntime-node: 1.31.1
       pg: 8.23.1
       prosemirror-commands: 1.7.2
