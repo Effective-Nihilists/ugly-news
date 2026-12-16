@@ -147,8 +147,37 @@ export function ReaderPager({
 
   const rootRef = useRef<HTMLDivElement>(null);
   const trace = usePagerTrace(rootRef, index, spreads.length + 2);
+  // Owner, 2026-12-15: in Studio's iPhone app the reader scrolled past the
+  // landing page by itself on load, and nothing in the reader or the shell
+  // scrolls it. Until the reader's first touch, key, wheel or click, a page
+  // turn is refused: the Pager swings back, and the log says where it was.
+  const touched = useRef(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const mark = () => {
+      touched.current = true;
+    };
+    const kinds = ['touchstart', 'pointerdown', 'wheel', 'keydown'] as const;
+    for (const k of kinds)
+      root.addEventListener(k, mark, { capture: true, passive: true });
+    window.addEventListener('keydown', mark, { capture: true });
+    return () => {
+      for (const k of kinds)
+        root.removeEventListener(k, mark, { capture: true });
+      window.removeEventListener('keydown', mark, { capture: true });
+    };
+  }, []);
+
   const onIndexChange = useCallback(
     (to: number, from: number) => {
+      if (!touched.current) {
+        const el = rootRef.current?.querySelector('[data-pager-scroller]');
+        console.warn(
+          `[reader/pager] refused ${from}->${to} before any input: top=${el?.scrollTop ?? '?'} h=${el?.clientHeight ?? '?'}`,
+        );
+        return;
+      }
       trace(from, to);
       const { spreads: s, trackRead: track } = latest.current;
       const ids = track ? desktopMarks(from - 1, to - 1, s) : [];

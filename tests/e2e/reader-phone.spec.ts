@@ -222,6 +222,32 @@ test('swipes up through pages, closes, reopens and sees only unread stories', as
 
 // Owner, 2026-12-15: the menu button stays put while the stories scroll up
 // under it.
+// Owner, 2026-12-15: in Studio's iPhone app the reader scrolled past the
+// landing page by itself on load. Whatever moves the scroller, a page turn
+// before any touch, key, wheel or click goes back to the landing page.
+test('a scroll nobody made on load goes back to the landing page', async ({
+  browser,
+}) => {
+  const phone = await openPhone(browser);
+  const { page } = phone;
+  await page.goto('/');
+  await expect(count(page)).toHaveText('12');
+  await expectAt(page, 0);
+  await page.locator('[data-pager-scroller]').evaluate((el) => {
+    el.scrollTop = el.clientHeight;
+  });
+  await expect
+    .poll(() =>
+      page.locator('[data-pager-scroller]').evaluate((el) => el.scrollTop),
+    )
+    .toBe(0);
+  await expectAt(page, 0);
+  // A real swipe still turns the page.
+  await swipeTo(page, 'up', 1);
+  expect(phone.errors).toEqual([]);
+  await phone.context.close();
+});
+
 test('the menu button stays put during a swipe', async ({ browser }) => {
   const phone = await openPhone(browser);
   const { page } = phone;
