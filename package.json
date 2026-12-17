@@ -46,9 +46,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.183.2",
-    "ugly-app": "0.1.1154",
+    "ugly-app": "0.1.1156",
     "yjs": "^13.6.30",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
