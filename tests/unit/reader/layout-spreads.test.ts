@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   packSpreads,
   PHONE_PAGE_ROOM,
+  PHONE_TEXT_SLOTS,
   settledSpreads,
 } from '../../../shared/reader/layout';
 import { card, comic, visual } from './cards';
@@ -146,7 +147,7 @@ describe('phone pages', () => {
     packSpreads(cs, PHONE_PAGE_ROOM).map((s) => ids(s.cards));
 
   it('hold three stories, a wide comic taking two', () => {
-    expect(phone(['a', 'b', 'c', 'd'].map((id) => card(id)))).toEqual([
+    expect(phone(['a', 'b', 'c', 'd'].map((id) => visual(id)))).toEqual([
       ['a', 'b', 'c'],
       ['d'],
     ]);
@@ -156,6 +157,71 @@ describe('phone pages', () => {
       ['strip', 'a'],
       ['b', 'v'],
     ]);
+  });
+
+  const phoneText = (cs: Parameters<typeof packSpreads>[0]) =>
+    packSpreads(cs, PHONE_PAGE_ROOM, {
+      textOnlySlots: PHONE_TEXT_SLOTS,
+    }).map((s) => ids(s.cards));
+
+  it('hold four stories with no pictures, three with', () => {
+    const text = ['a', 'b', 'c', 'd', 'e'].map((id) => card(id));
+    expect(phoneText(text)).toEqual([['a', 'b', 'c', 'd'], ['e']]);
+    // A picture that failed counts as none.
+    const failed = card('f', {
+      image: { src: 'https://img/f.jpg', w: 800, h: 600 },
+      imageState: 'failed',
+    });
+    expect(phoneText([failed, ...text.slice(0, 3)])).toEqual([
+      ['f', 'a', 'b', 'c'],
+    ]);
+    // One picture on the page: three stories.
+    expect(phoneText([visual('v'), ...text])).toEqual([
+      ['v', 'a', 'b'],
+      ['c', 'd', 'e'],
+    ]);
+  });
+
+  it('keep the pages already reached when a picture fails', () => {
+    const pending = (id: string) =>
+      card(id, {
+        image: { src: `https://img/${id}.jpg`, w: 800, h: 600 },
+        imageState: 'pending',
+      });
+    const before = [pending('p'), card('a'), card('b'), card('c'), card('d')];
+    const opts = { textOnlySlots: PHONE_TEXT_SLOTS };
+    const shown = packSpreads(before, PHONE_PAGE_ROOM, opts).map((s) =>
+      ids(s.cards),
+    );
+    expect(shown).toEqual([
+      ['p', 'a', 'b'],
+      ['c', 'd'],
+    ]);
+    // p's picture fails while its page is on screen: unpinned, the page
+    // would take c too; pinned, it stays as it was, and the rest pack after.
+    const after = [
+      card('p', { image: before[0]!.image, imageState: 'failed' }),
+      ...before.slice(1),
+    ];
+    expect(
+      packSpreads(after, PHONE_PAGE_ROOM, opts).map((s) => ids(s.cards)),
+    ).toEqual([['p', 'a', 'b', 'c'], ['d']]);
+    expect(
+      packSpreads(after, PHONE_PAGE_ROOM, {
+        ...opts,
+        pinned: [shown[0]!],
+      }).map((s) => ids(s.cards)),
+    ).toEqual([
+      ['p', 'a', 'b'],
+      ['c', 'd'],
+    ]);
+    // A pinned story that left the list leaves its page; an emptied page goes.
+    expect(
+      settledSpreads(after.slice(3), true, PHONE_PAGE_ROOM, {
+        ...opts,
+        pinned: [['p', 'a', 'b'], ['c']],
+      }).map((s) => ids(s.cards)),
+    ).toEqual([['c'], ['d']]);
   });
 
   it('hold back the open page while more are coming', () => {

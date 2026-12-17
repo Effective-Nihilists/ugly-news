@@ -6,6 +6,7 @@
 // end at its top edge, so nothing scrolls under it.
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable } from 'ugly-app/client';
+import { formatUnreadCount } from '../../shared/reader/marks';
 import { color } from './theme';
 
 export type PhoneTab = 'feed' | 'follow' | 'saved' | 'settings';
@@ -34,10 +35,13 @@ const ICONS: Record<PhoneTab, string> = {
 /** Tab bar height above the home indicator. */
 export const TAB_BAR_HEIGHT = 64;
 
-/** A badge's text: counts over 99 show as 99+. Nothing for 0 or unknown. */
+/**
+ * A badge's text: the count up to 999, then 999+ (feedback 2026-12-17: a
+ * cap at 99+ hid how much was left). Nothing for 0 or unknown.
+ */
 export function badgeText(n: number | null | undefined): string | null {
   if (n === null || n === undefined || n <= 0) return null;
-  return n > 99 ? '99+' : String(n);
+  return formatUnreadCount(n);
 }
 
 const STYLE = `

@@ -43,14 +43,21 @@ const isPortrait = (c: StoryCard) => ratio(c) > 1;
 /**
  * The story that leads a page: a visual story, then one with a landscape (or
  * square) picture, then any picture; a text-only story only when no story on
- * the page has a picture (then there is no lead: see `textCells`).
+ * the page has a picture (then there is no lead: see `textCells`). A ready
+ * picture comes before one still being made.
  */
 function pickHero(cards: StoryCard[]): StoryCard | undefined {
+  const pick = (cs: StoryCard[]) =>
+    cs.find((c) => c.layout === 'visual') ??
+    cs.find((c) => !isPortrait(c)) ??
+    cs[0];
   const withPicture = cards.filter(hasPicture);
+  // A picture still being made may fail and leave the lead's space empty
+  // (feedback 2026-12-17, "something just disappeared"): a ready one leads
+  // when there is one.
   return (
-    withPicture.find((c) => c.layout === 'visual') ??
-    withPicture.find((c) => !isPortrait(c)) ??
-    withPicture[0]
+    pick(withPicture.filter((c) => c.imageState !== 'pending')) ??
+    pick(withPicture)
   );
 }
 
@@ -156,7 +163,7 @@ export function spreadCells(spread: Spread, pageIndex: number): Cell[] {
 }
 
 /**
- * A phone page (one to three stories), in one column: the lead picture over
+ * A phone page (one to three stories, or four with no pictures), in one column: the lead picture over
  * the rest, which stack under it with a small picture beside the text. With
  * no pictures, the stories share the height evenly.
  */

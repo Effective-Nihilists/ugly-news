@@ -370,6 +370,9 @@ export default function SettingsPage({
     >
       <div
         aria-hidden="true"
+        // A cobalt status-bar band by design: it matches the header, and the
+        // page scrolls under it.
+        data-safe-area-ok="cobalt status-bar band; the page scrolls under it"
         style={{
           flex: 'none',
           height: 'var(--safe-area-inset-top)',

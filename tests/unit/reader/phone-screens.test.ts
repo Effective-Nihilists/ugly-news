@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { textPageLines } from '../../../client/reader/DesktopPages';
 import { bigCount, type FilterModel } from '../../../client/reader/Landing';
 import { ageText, pictureMode } from '../../../client/reader/storyCard';
 import type { StoryCard } from '../../../shared/reader/types';
@@ -71,5 +72,16 @@ describe('bigCount', () => {
     expect(
       bigCount(model({ filter: 'saved', listLength: 3, done: true })),
     ).toEqual({ n: '3', label: 'saved' });
+  });
+});
+
+describe('a phone page of four text stories', () => {
+  it('shows six snippet lines on a tall phone, fewer on a short one', () => {
+    expect(textPageLines(844)).toBe(6);
+    expect(textPageLines(932)).toBe(6);
+    expect(textPageLines(740)).toBe(4);
+    expect(textPageLines(667)).toBe(3);
+    // On its side.
+    expect(textPageLines(390)).toBe(1);
   });
 });

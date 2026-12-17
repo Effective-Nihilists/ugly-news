@@ -177,13 +177,15 @@ describe('spreadCells', () => {
 
   it('a page keeps its layout once on screen, as its pictures arrive', () => {
     const frozen: FrozenLayouts = new Map();
-    const pending = (id: string) =>
+    // A picture of unknown size counts as square, so it may lead.
+    const unsized = (id: string) =>
       card(id, {
         image: { src: `https://pub/${id}.jpg`, w: null, h: null },
-        imageState: 'pending',
+        imageState: 'ready',
       });
-    const before = spread([pending('a'), pic('b'), card('c')]);
+    const before = spread([unsized('a'), pic('b'), card('c')]);
     const first = placedCells(before, 0, frozen, true).map((c) => c.card.id);
+    expect(first[0]).toBe('a');
     // "a" turns out portrait: unfrozen, "b" would now lead.
     const after = spread([pic('a', 600, 900), pic('b'), card('c')]);
     expect(spreadCells(after, 0)[0]?.card.id).toBe('b');
@@ -191,6 +193,17 @@ describe('spreadCells', () => {
     expect(kept.map((c) => c.card.id)).toEqual(first);
     // The cards themselves are the new ones.
     expect(kept.find((c) => c.card.id === 'a')?.card.imageState).toBe('ready');
+  });
+
+  it('a ready picture leads before one still being made', () => {
+    const pending = card('p', {
+      image: { src: 'https://pub/p.jpg', w: 1200, h: 800 },
+      imageState: 'pending',
+    });
+    expect(placed(spread([pending, pic('b'), card('c')]))[0]?.[0]).toBe('b');
+    expect(onPhone(spread([pending, pic('b'), card('c')]))[0]?.[0]).toBe('b');
+    // With no ready picture, the pending one still leads.
+    expect(placed(spread([pending, card('b'), card('c')]))[0]?.[0]).toBe('p');
   });
 
   it('a page not yet seen follows its pictures', () => {
@@ -251,6 +264,11 @@ describe('phoneCells', () => {
       ['b', 'col', '1 / 13', '5 / 9'],
       ['c', 'col', '1 / 13', '9 / 13'],
     ]);
+    expect(
+      onPhone(spread([card('a'), card('b'), card('c'), card('d')])).map(
+        (c) => c[3],
+      ),
+    ).toEqual(['1 / 4', '4 / 7', '7 / 10', '10 / 13']);
   });
 
   it('placedCells uses the phone layout when asked', () => {

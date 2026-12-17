@@ -20,6 +20,7 @@ import { Pager, type PopupHandle } from 'ugly-app/client';
 import {
   PAGE_ROOM,
   PHONE_PAGE_ROOM,
+  PHONE_TEXT_SLOTS,
   settledSpreads,
 } from '../../shared/reader/layout';
 import { useRouter } from '../router';
@@ -113,9 +114,12 @@ export function ReaderPager({
 
   /** Each page's layout, kept from when it was first on screen. */
   const frozen = useRef<FrozenLayouts>(new Map());
+  /** The pages reached so far, as story ids: they never repack. */
+  const [pinned, setPinned] = useState<string[][]>([]);
   const onNewList = useCallback((fromMenu: boolean) => {
     setIndex(fromMenu ? 1 : 0);
     frozen.current = new Map();
+    setPinned([]);
   }, []);
   const tabNav = useMemo(
     () =>
@@ -156,11 +160,24 @@ export function ReaderPager({
   // Only pages that more stories cannot change: the last, partly filled page
   // waits for the next batch (or the end of the list), so nothing on screen
   // reflows or slips past unread when a batch arrives.
+  // On a phone a page of stories with no pictures holds four. A picture
+  // that fails changes how the pages ahead pack, so the pages already reached
+  // are pinned: nothing on screen or behind it moves.
   const spreads = useMemo(
     () =>
-      settledSpreads(list, stories.done, phone ? PHONE_PAGE_ROOM : PAGE_ROOM),
-    [list, stories.done, phone],
+      phone
+        ? settledSpreads(list, stories.done, PHONE_PAGE_ROOM, {
+            textOnlySlots: PHONE_TEXT_SLOTS,
+            pinned,
+          })
+        : settledSpreads(list, stories.done, PAGE_ROOM, { pinned }),
+    [list, stories.done, phone, pinned],
   );
+  useEffect(() => {
+    const reached = Math.min(index, spreads.length);
+    if (reached <= pinned.length) return;
+    setPinned(spreads.slice(0, reached).map((s) => s.cards.map((c) => c.id)));
+  }, [index, spreads, pinned.length]);
   const { trackRead } = session;
   const hidden = tabs ? !tabs.active : false;
   const latest = useRef({ list, spreads, index, openId, trackRead, hidden });
@@ -240,12 +257,26 @@ export function ReaderPager({
   // scrolls it. Until the reader's first touch, key, wheel or click, a page
   // turn is refused: the Pager swings back, and the log says where it was.
   const touched = useRef(false);
+  // Feedback 2026-12-17, "I lost my place when phone rotated": turning the
+  // phone resizes the pager, and the scroller's settling after the resize
+  // reads as a turn to page 0. Until the next input after a change of width,
+  // a turn is refused the same way, and the Pager swings back to the page.
+  const turned = useRef(false);
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const mark = () => {
       touched.current = true;
+      turned.current = false;
     };
+    let width = window.innerWidth;
+    const onResize = () => {
+      // Width only: a phone's toolbars changing the height are no turn.
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      turned.current = true;
+    };
+    window.addEventListener('resize', onResize);
     const kinds = ['touchstart', 'pointerdown', 'wheel', 'keydown'] as const;
     for (const k of kinds)
       root.addEventListener(k, mark, { capture: true, passive: true });
@@ -254,6 +285,7 @@ export function ReaderPager({
       for (const k of kinds)
         root.removeEventListener(k, mark, { capture: true });
       window.removeEventListener('keydown', mark, { capture: true });
+      window.removeEventListener('resize', onResize);
     };
   }, []);
   const loadTrace = useLoadTrace(rootRef, touched);
@@ -267,6 +299,12 @@ export function ReaderPager({
         );
         return;
       }
+      if (turned.current) {
+        console.warn(
+          `[reader/pager] refused ${from}->${to} after the window turned, before any input`,
+        );
+        return;
+      }
       trace(from, to);
       const { spreads: s, trackRead: track } = latest.current;
       const ids = track ? desktopMarks(from - 1, to - 1, s) : [];
@@ -277,12 +315,15 @@ export function ReaderPager({
   );
 
   // ─── Focus and keys ───────────────────────────────────────────────────────
+  // Not on a phone: it has no keys to page with, and a focused full-screen
+  // pager reads as "hidden behind the keyboard" whenever any keyboard opens.
   const focusPager = useCallback(() => {
+    if (phone) return;
     const el = rootRef.current?.querySelector<HTMLElement>(
       '[aria-roledescription="carousel"]',
     );
     el?.focus({ preventScroll: true });
-  }, []);
+  }, [phone]);
   useEffect(() => {
     focusPager();
   }, [focusPager]);
@@ -478,6 +519,9 @@ export function ReaderPager({
       ref={rootRef}
       {...(phone ? { 'data-reader-pager': '' } : { 'data-reader-desktop': '' })}
       data-reader-index={index}
+      // Each page is a full-screen slide (role=group) under the notch by
+      // design; its stories are padded clear of the insets (SpreadPage).
+      data-safe-area-ok="full-screen pager pages pad their content clear of the insets"
       style={{
         position: 'relative',
         // In the tab shell, the space above the tab bar.
@@ -524,6 +568,7 @@ export function ReaderPager({
       {phone && !tabs && index >= 1 && (
         <div
           aria-hidden="true"
+          data-safe-area-ok="reading-progress line along the bottom edge"
           style={{
             position: 'absolute',
             left: 0,

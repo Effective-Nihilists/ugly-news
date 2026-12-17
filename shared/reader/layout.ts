@@ -24,6 +24,7 @@ export function storyLayout(s: {
 
 /** A computer page: one to five stories, in list order. */
 export interface Spread {
+  /** Named for the number of stories (a phone page of text holds four). */
   template: 'one' | 'two' | 'three' | 'four' | 'five';
   cards: StoryCard[];
 }
@@ -35,7 +36,10 @@ const TALL_COMIC_RATIO = 0.8;
  * or three stories left most of the screen empty).
  */
 export const PAGE_ROOM = 5;
-/** Room on a phone page: up to three stories, one column. */
+/**
+ * Room on a phone page: up to three stories, one column; four when they have
+ * no pictures (PHONE_TEXT_SLOTS).
+ */
 export const PHONE_PAGE_ROOM = 3;
 const TEMPLATES = ['one', 'two', 'three', 'four', 'five'] as const;
 
@@ -43,8 +47,33 @@ const TEMPLATES = ['one', 'two', 'three', 'four', 'five'] as const;
  * Room a story takes on a page: a comic shows whole, so it takes two; any
  * other story takes one (only the page's lead picture is drawn large).
  */
-function slots(c: StoryCard): number {
-  return c.layout === 'comic' ? 2 : 1;
+function slots(c: StoryCard, textOnly: number): number {
+  if (c.layout === 'comic') return 2;
+  return isTextOnly(c) ? textOnly : 1;
+}
+
+/** A story with no picture to show: none in the feed, or it failed to load. */
+export function isTextOnly(c: StoryCard): boolean {
+  return c.image === null || c.imageState === 'failed';
+}
+
+/**
+ * Room a story with no picture takes on a phone page: three quarters of a
+ * slot, so a page of text-only stories holds four (feedback 2026-12-17:
+ * three of them left the bottom third of the screen blank).
+ */
+export const PHONE_TEXT_SLOTS = 0.75;
+
+export interface PackOptions {
+  /** Room a text-only story takes (1 on a computer, PHONE_TEXT_SLOTS on a phone). */
+  textOnlySlots?: number;
+  /**
+   * Pages the reader has already reached, as story ids, oldest first. They
+   * keep their stories whatever changes later (a picture that fails would
+   * otherwise repack the page under the reader); only stories that left the
+   * list leave them. The rest of the list packs after them.
+   */
+  pinned?: readonly (readonly string[])[];
 }
 
 function isTallComic(c: StoryCard): boolean {
@@ -63,7 +92,7 @@ interface Packed {
   open: number | null;
 }
 
-function pack(cards: StoryCard[], room: number): Packed {
+function pack(cards: StoryCard[], room: number, textOnly = 1): Packed {
   const pages: StoryCard[][] = [];
   let page: StoryCard[] = [];
   let used = 0;
@@ -82,7 +111,7 @@ function pack(cards: StoryCard[], room: number): Packed {
       else waiting.push(c);
       continue;
     }
-    const size = slots(c);
+    const size = slots(c, textOnly);
     if (used + size > room) close();
     page.push(c);
     used += size;
@@ -91,13 +120,32 @@ function pack(cards: StoryCard[], room: number): Packed {
   // Whatever is left is the open page, with the comics waiting behind it.
   const open = page.length > 0 ? pages.length : null;
   close();
-  return {
-    spreads: pages.map((p) => ({
-      template: TEMPLATES[p.length - 1]!,
-      cards: p,
-    })),
-    open,
-  };
+  return { spreads: pages.map(toSpread), open };
+}
+
+function toSpread(cards: StoryCard[]): Spread {
+  return { template: TEMPLATES[Math.min(cards.length, 5) - 1]!, cards };
+}
+
+/** The pinned pages (see PackOptions) and the stories after them. */
+function unpin(
+  cards: StoryCard[],
+  pinned: readonly (readonly string[])[],
+): { head: Spread[]; rest: StoryCard[] } {
+  if (pinned.length === 0) return { head: [], rest: cards };
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  const used = new Set<string>();
+  const head: Spread[] = [];
+  for (const ids of pinned) {
+    const page: StoryCard[] = [];
+    for (const id of ids) {
+      const c = byId.get(id);
+      if (c && !used.has(id)) page.push(c);
+      used.add(id);
+    }
+    if (page.length > 0) head.push(toSpread(page));
+  }
+  return { head, rest: cards.filter((c) => !used.has(c.id)) };
 }
 
 /**
@@ -111,8 +159,10 @@ function pack(cards: StoryCard[], room: number): Packed {
 export function packSpreads(
   cards: StoryCard[],
   room: number = PAGE_ROOM,
+  opts: PackOptions = {},
 ): Spread[] {
-  return pack(cards, room).spreads;
+  const { head, rest } = unpin(cards, opts.pinned ?? []);
+  return [...head, ...pack(rest, room, opts.textOnlySlots).spreads];
 }
 
 /**
@@ -127,8 +177,10 @@ export function settledSpreads(
   cards: StoryCard[],
   done: boolean,
   room: number = PAGE_ROOM,
+  opts: PackOptions = {},
 ): Spread[] {
-  const { spreads, open } = pack(cards, room);
-  if (done || open === null) return spreads;
-  return spreads.slice(0, open);
+  const { head, rest } = unpin(cards, opts.pinned ?? []);
+  const { spreads, open } = pack(rest, room, opts.textOnlySlots);
+  if (done || open === null) return [...head, ...spreads];
+  return [...head, ...spreads.slice(0, open)];
 }

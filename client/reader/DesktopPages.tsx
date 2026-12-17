@@ -165,7 +165,8 @@ const PHONE_KINDS: Record<CellKind, KindStyle> = {
   side: {
     ...KINDS.side,
     gap: 12,
-    pictureWidth: '34%',
+    // A phone on its side: the square stays short enough for the page.
+    pictureWidth: 'min(34%, 24dvh)',
     titleSize: 17,
     lines: [2, 3],
   },
@@ -191,6 +192,7 @@ function StoryCell({
   onOpen,
   phone,
   grow,
+  lines,
 }: {
   card: StoryCard;
   kind: CellKind;
@@ -203,6 +205,8 @@ function StoryCell({
    * (the lead picture) takes what is left. Undefined on a computer's grid.
    */
   grow?: boolean;
+  /** Snippet lines, when the page sets them (`textPageLines`). */
+  lines?: number | undefined;
 }): React.ReactElement {
   const src = card.image?.src;
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
@@ -358,7 +362,7 @@ function StoryCell({
         {card.snippet && (
           <span
             style={{
-              ...clamp(k.lines[hasPicture ? 0 : 1]),
+              ...clamp(lines ?? k.lines[hasPicture ? 0 : 1]),
               marginTop: phone ? 4 : 8,
               fontSize: phone ? 15 : 16,
               color: color('muted'),
@@ -387,6 +391,14 @@ function StoryCell({
       </span>
     </Pressable>
   );
+}
+
+/**
+ * Snippet lines for a phone page of four text-only stories, so all four fit
+ * the screen: six on a tall phone, fewer on a short one or on its side.
+ */
+export function textPageLines(viewportHeight: number): number {
+  return Math.max(1, Math.min(6, Math.floor((viewportHeight - 480) / 55)));
 }
 
 /**
@@ -479,6 +491,8 @@ export function SpreadPage({
     const growing = cells.filter(
       (c) => c.kind === 'big' && pictureMode(c.card, false) !== 'none',
     );
+    const lines =
+      cells.length === 4 ? textPageLines(window.innerHeight) : undefined;
     return (
       <div
         data-reader-spread={pageIndex}
@@ -506,6 +520,7 @@ export function SpreadPage({
             row={c.row}
             phone
             grow={growing.includes(c)}
+            lines={lines}
             onOpen={() => {
               onOpen(c.card.id);
             }}

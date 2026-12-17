@@ -692,3 +692,37 @@ test('the tab bar switches screens and Feed keeps its page', async ({
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
+
+// Feedback 2026-12-17, "I lost my place when phone rotated": a phone on its
+// side is over 900 px wide, which used to swap in the computer's reader at
+// the landing page. It stays the phone reader, on the same page.
+test('turning the phone keeps the reader on its page', async ({ browser }) => {
+  const phone = await openPhone(browser);
+  const { page } = phone;
+  await page.goto('/');
+  await expect(count(page)).toHaveText('12');
+  await swipeTo(page, 'up', 1);
+  await swipeTo(page, 'up', 2);
+  const second = await pageIds(page, 2);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(pager(page)).toBeVisible();
+  await expect(page.locator('[data-reader-desktop]')).toHaveCount(0);
+  await expectAt(page, 2);
+  await expect(story(page, second[0]!)).toBeInViewport();
+  await page.waitForTimeout(800);
+  mkdirSync('test-results/phone', { recursive: true });
+  await page.screenshot({ path: 'test-results/phone/landscape.png' });
+
+  // A Pro Max on its side is wider than the computer layout's 900 px.
+  await page.setViewportSize({ width: 932, height: 430 });
+  await expect(page.locator('[data-reader-desktop]')).toHaveCount(0);
+  await expectAt(page, 2);
+
+  await page.setViewportSize(PHONE.viewport);
+  await expectAt(page, 2);
+  expect(await pageIds(page, 2)).toEqual(second);
+  await expect(story(page, second[0]!)).toBeInViewport();
+  expect(phone.errors).toEqual([]);
+  await phone.context.close();
+});
