@@ -94,6 +94,16 @@ const PrepareStateSchema = z.object({
 });
 
 export const readerRequests = {
+  /** The newsletters made so far (they are not in catalog.json). */
+  readerNewsletters: req({
+    input: z.object({}),
+    output: z.object({
+      newsletters: z.array(
+        z.object({ id: z.string(), name: z.string(), siteUrl: z.string() }),
+      ),
+    }),
+  }),
+
   readerPrefsGet: authReq({
     input: z.object({}),
     output: z.object({

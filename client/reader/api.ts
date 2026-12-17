@@ -35,6 +35,8 @@ export interface ReaderApi {
   prefsSet(ops: In<'readerPrefsSet'>['ops']): Promise<Out<'readerPrefsSet'>>;
   /** confirm false: only check the address and preview it; true: add it. */
   siteAdd(address: string, confirm: boolean): Promise<SiteAddAnswer>;
+  /** The newsletters made so far (optional: test fakes leave it out). */
+  newsletters?(): Promise<Out<'readerNewsletters'>['newsletters']>;
 }
 
 function check<O>(name: string, def: RequestDef<unknown, O>, raw: unknown): O {
@@ -105,6 +107,12 @@ export function createReaderApi(request: RequestFn): ReaderApi {
         r.readerSiteAdd,
         await request('readerSiteAdd', { address, confirm }),
       ),
+    newsletters: async () =>
+      check(
+        'readerNewsletters',
+        r.readerNewsletters,
+        await request('readerNewsletters', {}),
+      ).newsletters,
   };
 }
 

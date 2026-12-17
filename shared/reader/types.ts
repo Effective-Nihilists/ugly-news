@@ -10,11 +10,13 @@ import type {
   ReaderStorySchema,
   ReaderStoryVecSchema,
   ReaderUserSiteSchema,
+  ReaderNewsletterSchema,
 } from './schemas';
 
 export type ReaderStory = InferDocType<typeof ReaderStorySchema>;
 export type ReaderFeed = InferDocType<typeof ReaderFeedSchema>;
 export type ReaderUserSite = InferDocType<typeof ReaderUserSiteSchema>;
+export type ReaderNewsletter = InferDocType<typeof ReaderNewsletterSchema>;
 export type ReaderPrefs = InferDocType<typeof ReaderPrefsSchema>;
 export type ReaderMarkBatch = InferDocType<typeof ReaderMarkBatchSchema>;
 export type ReaderSaved = InferDocType<typeof ReaderSavedSchema>;

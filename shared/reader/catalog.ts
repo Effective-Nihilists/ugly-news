@@ -9,20 +9,21 @@ export interface CatalogSite {
   groupIds: string[];
   comic: boolean;
   /**
-   * A newsletter's address on NEWSLETTER_DOMAIN (its local part); null for a
-   * feed. A newsletter has no feed to check: its issues arrive by email
-   * (server/reader/newsletter.ts), and its `feedUrl` is the mailto address.
+   * The inbox address's local part for a newsletter; null for a feed. A
+   * newsletter has no feed to check: its issues arrive by email
+   * (server/reader/newsletter.ts). Newsletters are not in catalog.json: they
+   * are made as their mail arrives and registered at run time
+   * (`registerNewsletters`).
    */
   email: string | null;
 }
 
-/** The domain newsletters are sent to: `<email>@news.ugly.bot`. */
+/** Every newsletter is sent to this one address (owner, 2026-12-17). */
+export const NEWSLETTER_INBOX = 'inbox';
 export const NEWSLETTER_DOMAIN = 'news.ugly.bot';
-
-/** A newsletter's own address. */
-export function newsletterAddress(email: string): string {
-  return `${email}@${NEWSLETTER_DOMAIN}`;
-}
+export const NEWSLETTER_ADDRESS = `${NEWSLETTER_INBOX}@${NEWSLETTER_DOMAIN}`;
+/** The built-in group every newsletter is in. */
+export const NEWSLETTERS_GROUP_ID = 'newsletters';
 
 /** A heading on the groups page, with its groups in catalog order. */
 export interface CatalogSection {
@@ -43,19 +44,11 @@ const CatalogFileSchema = z.object({
       section: z.string().optional(),
       name: z.string().min(1),
       sites: z.array(
-        z.union([
-          z.object({
-            name: z.string().min(1),
-            feed: z.url(),
-            site: z.url().optional(),
-          }),
-          // A newsletter: no feed, an address, and its web site.
-          z.object({
-            name: z.string().min(1),
-            email: z.string().regex(/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/),
-            site: z.url(),
-          }),
-        ]),
+        z.object({
+          name: z.string().min(1),
+          feed: z.url(),
+          site: z.url().optional(),
+        }),
       ),
     }),
   ),
@@ -102,9 +95,7 @@ function build(): {
     else last.groupIds.push(group.id);
 
     for (const s of g.sites) {
-      const email = 'email' in s ? s.email : null;
-      const feed =
-        'email' in s ? `mailto:${newsletterAddress(s.email)}` : s.feed;
+      const feed = s.feed;
       // A site is identified by its feed url; the same feed in several groups is one site.
       const existingId = idByFeed.get(feed);
       if (existingId !== undefined) {
@@ -127,7 +118,7 @@ function build(): {
         siteUrl: s.site ?? new URL(feed).origin,
         groupIds: [group.id],
         comic: false,
-        email,
+        email: null,
       };
       sites.push(site);
       siteById.set(id, site);
@@ -141,3 +132,70 @@ function build(): {
 }
 
 export const catalog = build();
+
+// ─── Newsletters, registered at run time ────────────────────────────────────
+
+/** A newsletter as the server stores it (readerNewsletter) and sends it. */
+export interface NewsletterSite {
+  id: string;
+  name: string;
+  siteUrl: string;
+}
+
+let newsletterVersion = 0;
+const newsletterListeners = new Set<() => void>();
+
+/**
+ * Adds newsletters (or renames them) in the catalog's maps and the
+ * Newsletters group, so every lookup by site id works for them as for a
+ * built-in site. Returns whether anything changed.
+ */
+export function registerNewsletters(list: readonly NewsletterSite[]): boolean {
+  const group = catalog.groupById.get(NEWSLETTERS_GROUP_ID);
+  if (!group) throw new Error('catalog: no Newsletters group');
+  let changed = false;
+  for (const n of list) {
+    const known = catalog.siteById.get(n.id);
+    if (known) {
+      if (known.name !== n.name || known.siteUrl !== n.siteUrl) {
+        known.name = n.name;
+        known.siteUrl = n.siteUrl;
+        changed = true;
+      }
+      continue;
+    }
+    const site: CatalogSite = {
+      id: n.id,
+      name: n.name,
+      feedUrl: `mailto:${NEWSLETTER_ADDRESS}?site=${n.id}`,
+      siteUrl: n.siteUrl,
+      groupIds: [NEWSLETTERS_GROUP_ID],
+      comic: false,
+      email: NEWSLETTER_INBOX,
+    };
+    catalog.sites.push(site);
+    catalog.siteById.set(site.id, site);
+    group.siteIds.push(site.id);
+    changed = true;
+  }
+  if (changed) {
+    group.siteIds.sort((a, b) =>
+      (catalog.siteById.get(a)?.name ?? a).localeCompare(
+        catalog.siteById.get(b)?.name ?? b,
+      ),
+    );
+    newsletterVersion++;
+    for (const fn of newsletterListeners) fn();
+  }
+  return changed;
+}
+
+/** Bumps whenever registerNewsletters changes the catalog (for React). */
+export function newslettersVersion(): number {
+  return newsletterVersion;
+}
+
+export function onNewslettersChange(fn: () => void): () => void {
+  newsletterListeners.add(fn);
+  return () => newsletterListeners.delete(fn);
+}

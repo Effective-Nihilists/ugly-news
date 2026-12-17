@@ -61,10 +61,11 @@ const LEAD_WORDS = 60;
 /** Fewer words than this after cleaning: too little to group on. */
 const MIN_WORDS = 6;
 
-/** Groups whose posts never group: comics and satire. */
-const UNGROUPED_GROUPS = new Set(['comics', 'humor']);
+/** Groups whose posts never group: comics, satire and newsletters. */
+const UNGROUPED_GROUPS = new Set(['comics', 'humor', 'newsletters']);
 
 export function siteGroups(siteId: string): boolean {
+  if (siteId.startsWith('n_')) return false; // a newsletter, by email
   const site = catalog.siteById.get(siteId);
   if (!site) return true; // a user-added site groups like any other
   return !site.groupIds.some((g) => UNGROUPED_GROUPS.has(g));

@@ -1,14 +1,66 @@
 import { describe, expect, it } from 'vitest';
-import { catalog } from '../../../shared/reader/catalog';
+import {
+  catalog,
+  NEWSLETTERS_GROUP_ID,
+  newslettersVersion,
+  onNewslettersChange,
+  registerNewsletters,
+} from '../../../shared/reader/catalog';
 
 // Feeds that are verified to answer only over plain http (https refused on 2026-12-14).
 const HTTP_ONLY_ALLOWLIST = new Set(['scientific-american']);
 
 describe('catalog', () => {
-  it('has 732 sites (6 of them newsletters) in 63 groups', () => {
-    expect(catalog.sites).toHaveLength(732);
-    expect(catalog.sites.filter((s) => s.email)).toHaveLength(6);
-    expect(catalog.groups).toHaveLength(63);
+  it('has 726 sites in 64 groups, and an empty Newsletters group', () => {
+    expect(catalog.sites).toHaveLength(726);
+    expect(catalog.sites.filter((s) => s.email)).toHaveLength(0);
+    expect(catalog.groups).toHaveLength(64);
+    expect(catalog.groupById.get(NEWSLETTERS_GROUP_ID)?.siteIds).toEqual([]);
+  });
+
+  it('registers newsletters at run time, sorted, and renames them', () => {
+    const seen: number[] = [];
+    const off = onNewslettersChange(() => seen.push(newslettersVersion()));
+    expect(
+      registerNewsletters([
+        { id: 'n_b', name: 'Zed Weekly', siteUrl: 'https://zed.example/' },
+        { id: 'n_a', name: 'Alpha Daily', siteUrl: 'https://alpha.example/' },
+      ]),
+    ).toBe(true);
+    expect(catalog.groupById.get(NEWSLETTERS_GROUP_ID)?.siteIds).toEqual([
+      'n_a',
+      'n_b',
+    ]);
+    expect(catalog.siteById.get('n_a')).toMatchObject({
+      email: 'inbox',
+      feedUrl: 'mailto:inbox@news.ugly.bot?site=n_a',
+      groupIds: [NEWSLETTERS_GROUP_ID],
+    });
+    expect(
+      registerNewsletters([
+        { id: 'n_a', name: 'Alpha Daily', siteUrl: 'https://alpha.example/' },
+      ]),
+    ).toBe(false);
+    registerNewsletters([
+      { id: 'n_a', name: 'Omega Daily', siteUrl: 'https://alpha.example/' },
+    ]);
+    expect(catalog.siteById.get('n_a')?.name).toBe('Omega Daily');
+    expect(catalog.groupById.get(NEWSLETTERS_GROUP_ID)?.siteIds).toEqual([
+      'n_a',
+      'n_b',
+    ]);
+    expect(seen).toHaveLength(2);
+    off();
+    // Leave the catalog as the other tests expect it.
+    const group = catalog.groupById.get(NEWSLETTERS_GROUP_ID)!;
+    group.siteIds.length = 0;
+    for (const id of ['n_a', 'n_b']) {
+      catalog.siteById.delete(id);
+      catalog.sites.splice(
+        catalog.sites.findIndex((s) => s.id === id),
+        1,
+      );
+    }
   });
 
   it('has the six sites the owner named', () => {
@@ -52,10 +104,6 @@ describe('catalog', () => {
   it('only https feed urls (except the commented allowlist)', () => {
     for (const s of catalog.sites) {
       if (HTTP_ONLY_ALLOWLIST.has(s.id)) continue;
-      if (s.email) {
-        expect(s.feedUrl, s.id).toBe(`mailto:${s.email}@news.ugly.bot`);
-        continue;
-      }
       expect(s.feedUrl, s.id).toMatch(/^https:\/\//);
     }
   });

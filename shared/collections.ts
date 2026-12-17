@@ -26,6 +26,7 @@ import {
   ReaderStorySchema,
   ReaderStoryVecSchema,
   ReaderUserSiteSchema,
+  ReaderNewsletterSchema,
 } from './reader/schemas';
 
 // ─── Schemas & Types ─────────────────────────────────────────────────────────
@@ -182,6 +183,17 @@ export const collections = defineCollections({
   // Sites users added by feed address, read by id only.
   readerUserSite: {
     schema: ReaderUserSiteSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+  },
+  // Newsletters by sender, made as their mail arrives; listed whole (few).
+  readerNewsletter: {
+    schema: ReaderNewsletterSchema,
     meta: {
       db: d1,
       cache: false,

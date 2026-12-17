@@ -8,12 +8,12 @@ import { catalog, type CatalogGroup } from '../../shared/reader/catalog';
 import { activeSiteIds, type PrefsOp } from '../../shared/reader/subscriptions';
 import { AddSite } from '../reader/AddSite';
 import { color, installTheme } from '../reader/theme';
+import { useNewsletters } from '../reader/newsletters';
 import { usePrefs, type UserSite } from '../reader/usePrefs';
 import { useWide } from '../reader/useWide';
 import { useRouter } from '../router';
 
 const SIDE = 'clamp(16px, 4vw, 48px)';
-const ALL_SITES = catalog.sites.length;
 
 interface SiteChip {
   id: string;
@@ -177,12 +177,18 @@ const GroupBlock = memo(function GroupBlock({
   );
 });
 
-const GROUP_SITES = new Map<string, SiteChip[]>(
-  catalog.groups.map((g: CatalogGroup) => [
-    g.id,
-    g.siteIds.map((id) => ({ id, name: catalog.siteById.get(id)?.name ?? id })),
-  ]),
-);
+/** Each group's sites, read again when newsletters are registered. */
+function groupSites(): Map<string, SiteChip[]> {
+  return new Map<string, SiteChip[]>(
+    catalog.groups.map((g: CatalogGroup) => [
+      g.id,
+      g.siteIds.map((id) => ({
+        id,
+        name: catalog.siteById.get(id)?.name ?? id,
+      })),
+    ]),
+  );
+}
 
 /** The big yellow button that ends the first sign-in. */
 function StartReading({
@@ -258,6 +264,12 @@ export default function GroupsPage({
   const m = usePrefs();
   const wide = useWide();
   const { prefs, change } = m;
+  const newsletters = useNewsletters();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- read again per newsletter version
+  const GROUP_SITES = useMemo(() => groupSites(), [newsletters]);
+  const ALL_SITES = catalog.sites.length;
+  // Groups on show: an empty one (Newsletters, before its first) is hidden.
+  const ALL_GROUPS = catalog.groups.filter((g) => g.siteIds.length > 0).length;
 
   const active = useMemo(
     () => activeSiteIds(prefs, catalog.groupById),
@@ -391,8 +403,8 @@ export default function GroupsPage({
                 style={{ margin: 0, fontSize: 18, maxWidth: '30em' }}
               >
                 {m.signedIn
-                  ? `Following ${following.size} of ${catalog.groups.length} groups and ${builtInOn} of ${ALL_SITES} sites. `
-                  : `${catalog.groups.length} groups and ${ALL_SITES} sites. `}
+                  ? `Following ${following.size} of ${ALL_GROUPS} groups and ${builtInOn} of ${ALL_SITES} sites. `
+                  : `${ALL_GROUPS} groups and ${ALL_SITES} sites. `}
                 Follow a group to get all its sites, then{' '}
                 {wide ? 'click' : 'tap'} any site to turn it off.
               </p>
@@ -490,7 +502,8 @@ export default function GroupsPage({
                     {sec.groupIds.map((gid) => {
                       const g = catalog.groupById.get(gid);
                       const sites = GROUP_SITES.get(gid);
-                      if (!g || !sites) return null;
+                      // Newsletters stays hidden until its first one arrives.
+                      if (!g || !sites?.length) return null;
                       return (
                         <GroupBlock
                           key={gid}

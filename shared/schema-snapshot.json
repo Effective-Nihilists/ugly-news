@@ -560,6 +560,30 @@
       }
     }
   },
+  "readerNewsletter": {
+    "fields": {
+      "createdAt": {
+        "type": "number",
+        "required": true
+      },
+      "from": {
+        "type": "string",
+        "required": true
+      },
+      "key": {
+        "type": "string",
+        "required": true
+      },
+      "name": {
+        "type": "string",
+        "required": true
+      },
+      "siteUrl": {
+        "type": "string",
+        "required": true
+      }
+    }
+  },
   "readerPrefs": {
     "fields": {
       "groupStories": {

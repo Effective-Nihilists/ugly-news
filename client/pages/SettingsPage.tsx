@@ -24,6 +24,7 @@ import { announceRegroup } from '../reader/siteDrops';
 import { ReaderOverlay, type OverlayModel } from '../reader/ReaderOverlay';
 import { ageText } from '../reader/storyCard';
 import { color, installTheme } from '../reader/theme';
+import { useNewsletters } from '../reader/newsletters';
 import { usePrefs } from '../reader/usePrefs';
 import { useWide } from '../reader/useWide';
 import { useRouter } from '../router';
@@ -251,6 +252,7 @@ export default function SettingsPage({
   const api = useReaderApi();
   const userId = useUserId();
   const m = usePrefs();
+  useNewsletters(); // re-render when newsletter names arrive
   const showSaved = !tabbed || tabbed.show === 'saved';
   const showSettings = !tabbed || tabbed.show === 'settings';
   const saved = useSaved(m.signedIn && showSaved);

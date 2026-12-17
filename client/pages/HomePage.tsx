@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReaderApi, useUserId } from '../reader/api';
 import { PhoneTabs } from '../reader/PhoneTabs';
+import { useNewsletters } from '../reader/newsletters';
 import { ReaderPager } from '../reader/ReaderPager';
 import { color, installTheme } from '../reader/theme';
 import { useWide } from '../reader/useWide';
@@ -56,6 +57,7 @@ function useStart(): 'unknown' | 'reader' | 'groups' {
 // at 900 px and up. Only crossing 900 px switches (and remounts) the reader;
 // a resize on the same side changes nothing here.
 export default function HomePage(): React.ReactElement {
+  useNewsletters(); // the newsletters' names, for site lookups
   useEffect(() => {
     installTheme();
   }, []);

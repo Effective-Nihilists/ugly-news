@@ -105,6 +105,18 @@ export const ReaderUserSiteSchema = z.object({
   name: z.string(),
 });
 
+/**
+ * A newsletter, made the first time its mail reaches inbox@news.ugly.bot.
+ * `_id = n_<hash of key>`; `key` is the List-Id header, else the From address.
+ */
+export const ReaderNewsletterSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  siteUrl: z.string(),
+  from: z.string(),
+  createdAt: z.number(),
+});
+
 /** A user's subscriptions. `_id = userId`. See subscriptions.ts for the rules. */
 export const ReaderPrefsSchema = z.object({
   userId: z.string(),

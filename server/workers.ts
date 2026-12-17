@@ -28,7 +28,12 @@ import {
 } from './reader/stories';
 import { wasmCodec } from './reader/codec-wasm';
 import { createReaderWorkers } from './reader/workers';
-import { receiveNewsletter } from './reader/newsletter';
+import {
+  ensureNewsletters,
+  listNewsletters,
+  openConfirmLink,
+  receiveNewsletter,
+} from './reader/newsletter';
 import { resolveUserEmail } from './reader/userEmail';
 import { d1Migrations } from './migrations-d1';
 
@@ -40,20 +45,30 @@ function wdb(): ReaderDb {
   return db;
 }
 
+/** Runs after the newsletters are in the catalog (they come from the db). */
+async function withNewsletters<T>(run: () => Promise<T>): Promise<T> {
+  await ensureNewsletters(wdb());
+  return run();
+}
+
 const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
-  readerPrefsGet: (userId) => readerPrefsGet(wdb(), userId, Date.now()),
-  readerPrefsSet: (userId, { ops }) => readerPrefsSet(wdb(), userId, ops),
+  readerNewsletters: () =>
+    withNewsletters(() => Promise.resolve({ newsletters: listNewsletters() })),
+  readerPrefsGet: (userId) =>
+    withNewsletters(() => readerPrefsGet(wdb(), userId, Date.now())),
+  readerPrefsSet: (userId, { ops }) =>
+    withNewsletters(() => readerPrefsSet(wdb(), userId, ops)),
   readerSiteAdd: (userId, { address, confirm }) =>
     readerSiteAdd(wdb(), userId, address, { confirm: confirm ?? false }),
   readerMark: (userId, { ops }) => readerMark(wdb(), userId, ops, Date.now()),
   readerSave: (userId, { storyId, saved }) =>
     readerSave(wdb(), userId, storyId, saved, Date.now()),
   readerStories: (userId, input) =>
-    readerStories(adapterDeps(wdb()), userId, input),
+    withNewsletters(() => readerStories(adapterDeps(wdb()), userId, input)),
   readerMarkAllRead: (userId, input) =>
-    readerMarkAllRead(adapterDeps(wdb()), userId, input),
+    withNewsletters(() => readerMarkAllRead(adapterDeps(wdb()), userId, input)),
   readerStory: (userId, { storyId }) =>
-    readerStory(adapterDeps(wdb()), userId, storyId),
+    withNewsletters(() => readerStory(adapterDeps(wdb()), userId, storyId)),
   readerPrepare: (_userId, { storyIds }) =>
     readerPrepare(prepareDeps(wdb()), storyIds),
 };
@@ -78,14 +93,16 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// Newsletter issues by email (shared/inboundEmail.ts). Sign-up mail goes on to
-// the owner (the first id in the ADMIN_USER_IDS secret), who confirms by hand.
+// Newsletter issues by email, all to inbox@news.ugly.bot
+// (shared/inboundEmail.ts). Sign-up mail is confirmed here, and a copy goes to
+// the owner (the first id in the ADMIN_USER_IDS secret) with the outcome.
 onInboundEmail(async (mail) => {
   await receiveNewsletter(
     {
       db: wdb(),
       now: Date.now(),
-      forward: async (site, m) => {
+      confirm: (url) => openConfirmLink(url),
+      forward: async (note, m) => {
         // A custom secret is on the Worker env, not mirrored to process.env.
         const env = getAppContext().env as Record<string, unknown> | null;
         const ids = env?.ADMIN_USER_IDS;
@@ -94,7 +111,7 @@ onInboundEmail(async (mail) => {
         const to = owner ? await resolveUserEmail(owner) : null;
         if (!owner || !to) {
           console.error(
-            `[newsletter] no owner address to forward ${site.id} sign-up mail to`,
+            `[newsletter] no owner address to forward mail from ${m.from} to`,
           );
           return;
         }
@@ -102,10 +119,10 @@ onInboundEmail(async (mail) => {
           userId: owner,
           to,
           transactional: true,
-          subject: `[Ugly News newsletter] ${site.name}: ${m.subject}`,
+          subject: `[Ugly News inbox] ${m.fromName ?? m.from}: ${m.subject}`,
           html:
-            `<p>Sign-up mail for <b>${site.name}</b> arrived at ${m.to}` +
-            ` from ${m.from}. Click its link to confirm the subscription.</p><hr>` +
+            `<p>${escapeHtml(note)}</p>` +
+            `<p>From ${escapeHtml(m.from)} to ${escapeHtml(m.to)}.</p><hr>` +
             (m.html ?? `<pre>${escapeHtml(m.text ?? '')}</pre>`),
         });
       },

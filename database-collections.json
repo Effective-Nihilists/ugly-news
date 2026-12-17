@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T00:34:40.013Z",
+  "generatedAt": "2026-12-17T19:13:36.485Z",
   "source": "shared/collections.ts",
   "collections": {
     "authMagicLink": {
@@ -732,6 +732,42 @@
       "schema": {
         "fields": {
           "feedUrl": {
+            "type": "string",
+            "required": true
+          },
+          "name": {
+            "type": "string",
+            "required": true
+          },
+          "siteUrl": {
+            "type": "string",
+            "required": true
+          }
+        }
+      },
+      "meta": {
+        "db": {
+          "kind": "d1"
+        },
+        "cache": false,
+        "trackable": false,
+        "public": false,
+        "cascadeFrom": null
+      }
+    },
+    "readerNewsletter": {
+      "name": "readerNewsletter",
+      "schema": {
+        "fields": {
+          "createdAt": {
+            "type": "number",
+            "required": true
+          },
+          "from": {
+            "type": "string",
+            "required": true
+          },
+          "key": {
             "type": "string",
             "required": true
           },

@@ -21,6 +21,7 @@ import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { prepareDeps, readerPrepare } from './reader/prepare';
 import { fetcherFromEnv } from './reader/safeFetch';
+import { ensureNewsletters, listNewsletters } from './reader/newsletter';
 import {
   adapterDeps,
   readerMarkAllRead,
@@ -39,12 +40,23 @@ import { stringsDef } from '../shared/strings';
 // Plain safeFetch, unless an e2e run allows its loopback fixture server.
 const siteAddFetcher = fetcherFromEnv(process.env);
 
+/** Runs after the newsletters are in the catalog (they come from the db). */
+async function withNewsletters<T>(run: () => Promise<T>): Promise<T> {
+  await ensureNewsletters(readerDb());
+  return run();
+}
+
 const app = createApp(
   { requests, messages },
   {
-    readerPrefsGet: (userId) => readerPrefsGet(readerDb(), userId, Date.now()),
+    readerNewsletters: () =>
+      withNewsletters(() =>
+        Promise.resolve({ newsletters: listNewsletters() }),
+      ),
+    readerPrefsGet: (userId) =>
+      withNewsletters(() => readerPrefsGet(readerDb(), userId, Date.now())),
     readerPrefsSet: (userId, { ops }) =>
-      readerPrefsSet(readerDb(), userId, ops),
+      withNewsletters(() => readerPrefsSet(readerDb(), userId, ops)),
     readerMark: (userId, { ops }) =>
       readerMark(readerDb(), userId, ops, Date.now()),
     readerSave: (userId, { storyId, saved }) =>
@@ -55,11 +67,17 @@ const app = createApp(
         fetcher: siteAddFetcher,
       }),
     readerStories: (userId, input) =>
-      readerStories(adapterDeps(readerDb()), userId, input),
+      withNewsletters(() =>
+        readerStories(adapterDeps(readerDb()), userId, input),
+      ),
     readerMarkAllRead: (userId, input) =>
-      readerMarkAllRead(adapterDeps(readerDb()), userId, input),
+      withNewsletters(() =>
+        readerMarkAllRead(adapterDeps(readerDb()), userId, input),
+      ),
     readerStory: (userId, { storyId }) =>
-      readerStory(adapterDeps(readerDb()), userId, storyId),
+      withNewsletters(() =>
+        readerStory(adapterDeps(readerDb()), userId, storyId),
+      ),
     readerPrepare: (_userId, { storyIds }) =>
       readerPrepare(prepareDeps(readerDb()), storyIds),
 
