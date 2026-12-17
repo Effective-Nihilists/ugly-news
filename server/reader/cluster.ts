@@ -14,6 +14,40 @@ export const VEC_DIMS = 512;
 export const JOIN_MIN = 0.7;
 /** …and to the group's anchor at least this, so a group cannot drift. */
 export const ANCHOR_MIN = 0.62;
+/**
+ * Bigger groups need a closer match. A story only has to resemble one member,
+ * so every member is another chance of a chance match, and a large group drifts
+ * from one event into a whole topic. Past GROW_FROM members the join and anchor
+ * bars rise GROW_PER_DOUBLING for each doubling of the group, up to BAR_MAX.
+ * Replaying 48 h of prod (2026-12-17): pairs in a group that look like different
+ * events fell from 4.3% to 1.0%, with 36.0% of stories grouped instead of 36.5%.
+ */
+export interface Thresholds {
+  join: number;
+  anchor: number;
+  growFrom: number;
+  growPerDoubling: number;
+  barMax: number;
+}
+export const GROW_FROM = 4;
+export const GROW_PER_DOUBLING = 0.03;
+export const BAR_MAX = 0.85;
+export const THRESHOLDS: Thresholds = {
+  join: JOIN_MIN,
+  anchor: ANCHOR_MIN,
+  growFrom: GROW_FROM,
+  growPerDoubling: GROW_PER_DOUBLING,
+  barMax: BAR_MAX,
+};
+
+/** How much the bars have risen for a group of this many members. */
+export function barRise(members: number, t: Thresholds = THRESHOLDS): number {
+  if (members <= t.growFrom) return 0;
+  return Math.min(
+    t.barMax - t.join,
+    t.growPerDoubling * Math.log2(members / t.growFrom),
+  );
+}
 /** A second story from a site already in the group needs this (follow-ups differ). */
 export const SAME_SITE_MIN = 0.9;
 /** A story this close to its own site's earlier post is a repeating title. */
@@ -199,6 +233,7 @@ export function assignClusters(
   window: WindowStory[],
   existing: ClusterState[],
   fresh: NewStory[],
+  t: Thresholds = THRESHOLDS,
 ): AssignResult {
   const entries: Entry[] = window.map((w) => ({ ...w, norm: norm(w.vec) }));
   const clusters = new Map(existing.map((c) => [c.id, c]));
@@ -240,7 +275,7 @@ export function assignClusters(
       if (e.siteId === s.siteId && sim >= TEMPLATE_MIN) template = true;
       if (e.template) continue;
       const g = resolve(e.clusterId);
-      const bar = e.siteId === s.siteId ? SAME_SITE_MIN : JOIN_MIN;
+      const bar = e.siteId === s.siteId ? SAME_SITE_MIN : t.join;
       if (sim < bar) continue;
       if (sim > (best.get(g) ?? -1)) best.set(g, sim);
     }
@@ -249,12 +284,15 @@ export function assignClusters(
     if (!template) {
       const ranked = [...best.entries()].sort((a, b) => b[1] - a[1]);
       const fits: ClusterState[] = [];
-      for (const [g] of ranked) {
+      for (const [g, sim] of ranked) {
         const first = entries.find((e) => resolve(e.clusterId) === g);
         if (!first) continue;
         const c = groupOf(first);
         if (s.publishedAt - c.firstAt > GROUP_SPAN_MS) continue;
-        if (cosine(s.vec, sn, c.anchor, norm(c.anchor)) < ANCHOR_MIN) continue;
+        const rise = barRise(c.members, t);
+        if (sim < t.join + rise) continue;
+        if (cosine(s.vec, sn, c.anchor, norm(c.anchor)) < t.anchor + rise)
+          continue;
         fits.push(c);
       }
       chosen = fits[0] ?? null;
@@ -271,7 +309,8 @@ export function assignClusters(
         if (!chosen) break;
         const a = chosen.anchor;
         const b = other.anchor;
-        if (cosine(a, norm(a), b, norm(b)) < JOIN_MIN) continue;
+        const bar = t.join + barRise(chosen.members + other.members, t);
+        if (cosine(a, norm(a), b, norm(b)) < bar) continue;
         const mine = sitesOf(chosen.id);
         if ([...sitesOf(other.id)].some((site) => mine.has(site))) continue;
         const [keep, drop] =

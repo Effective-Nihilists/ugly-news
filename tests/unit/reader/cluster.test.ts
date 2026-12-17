@@ -6,12 +6,15 @@ import { collections } from '../../../shared/collections';
 import type { ReaderStory } from '../../../shared/reader/types';
 import {
   assignClusters,
+  BAR_MAX,
+  barRise,
   cleanTitle,
   cosine,
   decodeVec,
   embedInput,
   encodeVec,
   GROUP_SPAN_MS,
+  JOIN_MIN,
   norm,
   quantize,
   siteGroups,
@@ -226,6 +229,29 @@ describe('assignClusters', () => {
     expect(r.merges).toEqual([{ from: 'a', to: 'b' }]);
     expect(groupOf(r, 'c')).toBe('b');
     expect(r.clusters.find((c) => c.id === 'b')!.members).toBe(4);
+  });
+
+  it('the bar rises as a group grows, up to a cap', () => {
+    expect(barRise(2)).toBe(0);
+    expect(barRise(4)).toBe(0);
+    expect(barRise(8)).toBeCloseTo(0.03);
+    expect(barRise(16)).toBeCloseTo(0.06);
+    expect(JOIN_MIN + barRise(1_000_000)).toBeCloseTo(BAR_MAX);
+  });
+
+  it('a loose match joins a small group but not a big one', () => {
+    // Cosine ~0.72 to the member: above the base bar, below 0.76 at 16 members.
+    const join = (members: number) =>
+      groupOf(
+        assignClusters(
+          [win('m', 'the-verge', q(0, 100, 0.62), { clusterId: 'g' })],
+          [{ id: 'g', firstAt: NOW - HOUR, members, anchor: q(0, 300, 0) }],
+          [fresh('n', 'techcrunch', q(0, 101, 0.62))],
+        ),
+        'n',
+      );
+    expect(join(3)).toBe('g');
+    expect(join(16)).toBe('n');
   });
 
   it('a story without a vector is its own group', () => {
