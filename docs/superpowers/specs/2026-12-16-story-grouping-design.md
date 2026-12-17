@@ -26,8 +26,8 @@ publisher's.
    story into one global group ("cluster") once. Each user's feed shows, per cluster,
    only the members from sites that user follows. No per-user writes, no per-user
    clustering, and no AI cost per user: AI cost scales with stories imported, not readers.
-3. **Story rows are rewritten at most once more.** Import saves a story as its own group;
-   the clustering pass rewrites `clusterId` only when it joins another group.
+3. **Story rows are written twice.** Import saves the story; the hourly pass sets its
+   `clusterId`. Merges are the only other rewrite.
 
 ## 1. Grouping method
 
@@ -52,14 +52,25 @@ readerStoryVec { siteId, publishedAt, clusterId, vec (base64 int8) }
 
 ### The clustering pass: brute force, in memory, no vector search
 
-Grouping does not run per story at import, and not per reader request. It runs as one
-**pass every 10 minutes** (cron), over every story imported since the last pass:
+Feeds are checked at most hourly: the `readerHourly` cron (7 past the hour) starts a
+chain of `readerFeedBatch` jobs, 10 sites each, over every due site (busy sites hourly,
+quieter ones every 3 or 6 hours). New stories therefore arrive in one burst an hour.
+
+Grouping does not run per story at import, and not per reader request. It runs as **one
+pass an hour**, queued by the last job of the feed chain, over every story imported since
+the last pass:
 
 1. Embed the new stories (one batched call).
 2. Load the last 48 hours of vectors: ~12k rows, ~8 MB.
-3. Compare each new story with all of them, and with each other, in memory: ~40 new
-   stories × 12k × 512 ≈ 250M multiply-adds, well under a second of Worker CPU.
-4. Write `clusterId` for the stories that joined a group, and update `readerCluster`.
+3. Compare each new story with all of them, and with each other, in memory: ~240 new
+   stories × 12k × 512 ≈ 1.5G multiply-adds, a few seconds of Worker CPU.
+4. Write `clusterId` for every new story (its own id, or the group it joined), and
+   update `readerCluster`.
+
+Import saves a story with `clusterId` null, and the list leaves those out, so a story
+first appears already grouped: B never shows as its own card before joining A. That adds
+the length of the feed chain (minutes) to a wait that is already up to an hour. If a pass
+fails, stories still null after 2 hours are listed ungrouped, so nothing is lost.
 
 A vector database is not needed: the window is small (48 hours) and the pass sees all new
 stories at once, so a full scan is cheaper and simpler than an index, and same-minute
@@ -77,7 +88,7 @@ same stories, and the result would not be stable:
   recomputed from a different input set (a site followed, a story expired) can split or
   regroup, so a read story stops hiding its sibling.
 - Per request it is ~8 MB of D1 reads and seconds of CPU on the hot path, against once
-  every 10 minutes for everyone.
+  once an hour for everyone.
 
 The groups are still per user: the clustering is global, and what each user sees is the
 projection onto the sites they follow (section 2). Only the similarity work is shared.
@@ -117,8 +128,7 @@ smaller cluster is merged into the larger: its members' `clusterId` is rewritten
 ### Storage
 
 ```
-readerStory    + clusterId (indexed). Import writes clusterId = the story's own id;
-               the pass rewrites it once if the story joins a group.
+readerStory    + clusterId (indexed). Null at import; the hourly pass sets it.
 readerCluster  { anchor (512 int8), memberCount, firstAt }   _id = first story id
 readerStoryVec as above
 ```
@@ -167,8 +177,8 @@ Per month, at today's volume, with Qwen3-8B at 512 dims and no borderline check:
 | Item | Cost |
 |---|---|
 | Embeddings, 17.5M tokens | $0.18 |
-| D1 reads: 144 passes a day × ~12k vector rows ≈ 52M rows | ~$0.05 |
-| D1 writes: ~5,800 vector rows a day, plus clusterId for joiners | ~$0.30 |
+| D1 reads: 24 passes a day × ~12k vector rows ≈ 9M rows | ~$0.01 |
+| D1 writes: ~5,800 vector rows and ~5,800 clusterId writes a day | ~$0.35 |
 | Vector database | none |
 | **Total** | **~$0.55** |
 
@@ -212,9 +222,8 @@ third site they don't follow.
 ### As stories arrive
 
 - **A arrives:** its own cluster; every follower sees a plain card.
-- **B (another site, same event) arrives an hour later:** joins A's cluster at the next
-  pass, within 10 minutes. Until then B shows as its own card; if the user opens it in
-  that gap, it simply counts as reading the group.
+- **B (another site, same event) arrives an hour later:** joins A's cluster in that
+  hour's pass, before it is listed.
   - A unread: A's card now says "2 sources" on the next refresh.
     A stays in its place in the list, because the lead is the earliest member and B is
     newer.
