@@ -35,6 +35,10 @@ export interface ReaderApi {
   prefsSet(ops: In<'readerPrefsSet'>['ops']): Promise<Out<'readerPrefsSet'>>;
   /** confirm false: only check the address and preview it; true: add it. */
   siteAdd(address: string, confirm: boolean): Promise<SiteAddAnswer>;
+  /** The newsletter inbox's newest emails (owner only). */
+  inbox?(): Promise<Out<'readerInbox'>['mails']>;
+  /** One inbox email's body (owner only). */
+  inboxMail?(id: string): Promise<string | null>;
   /** The newsletters made so far (optional: test fakes leave it out). */
   newsletters?(): Promise<Out<'readerNewsletters'>['newsletters']>;
 }
@@ -107,6 +111,15 @@ export function createReaderApi(request: RequestFn): ReaderApi {
         r.readerSiteAdd,
         await request('readerSiteAdd', { address, confirm }),
       ),
+    inbox: async () =>
+      check('readerInbox', r.readerInbox, await request('readerInbox', {}))
+        .mails,
+    inboxMail: async (id) =>
+      check(
+        'readerInboxMail',
+        r.readerInboxMail,
+        await request('readerInboxMail', { id }),
+      ).html,
     newsletters: async () =>
       check(
         'readerNewsletters',

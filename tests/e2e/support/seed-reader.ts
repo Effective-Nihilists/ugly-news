@@ -69,6 +69,7 @@ await db.getDoc(collections.readerMarkBatch, '');
 await db.getDoc(collections.readerSaved, '');
 await db.getDoc(collections.readerPrefs, '');
 await db.getDoc(collections.readerFeed, '');
+await db.getDoc(collections.readerInboxMail, '');
 
 // This file is e2e-only: every story in it is a seed story. Stories are
 // rewritten in place, not deleted first, so the phone and computer specs can
@@ -168,5 +169,34 @@ if (failingSiteId) {
     ...dbDefaults(),
   });
 }
+// The newsletter inbox page's log: two emails, newest first.
+for (const [i, m] of [
+  {
+    _id: 'e2e_inbox_1',
+    subject: 'Markets slide as rates rise',
+    outcome: 'stories' as const,
+    detail: '2 stories (2 new)',
+    titles: ['Markets slide', 'Oil steady'],
+  },
+  {
+    _id: 'e2e_inbox_2',
+    subject: 'Welcome aboard',
+    outcome: 'skipped' as const,
+    detail: 'not news',
+    titles: [],
+  },
+].entries()) {
+  await db.setDoc(collections.readerInboxMail, {
+    ...m,
+    receivedAt: now - i * 60_000,
+    to: 'inbox@news.ugly.bot',
+    from: 'crew@e2e.example',
+    fromName: 'E2E Daily',
+    siteId: null,
+    html: `<p>Body of ${m.subject}</p>`,
+    ...dbDefaults(),
+  });
+}
+
 console.log(`[seed-reader] ${SEED_STORIES.length} stories in ${path}`);
 process.exit(0);

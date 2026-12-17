@@ -35,6 +35,13 @@ import {
   receiveNewsletter,
 } from './reader/newsletter';
 import { readEmailWithAi } from './reader/newsletterAi';
+import {
+  isOwner,
+  logInboxMail,
+  readerInbox,
+  readerInboxMail,
+} from './reader/inbox';
+import { catalog } from '../shared/reader/catalog';
 import { resolveUserEmail } from './reader/userEmail';
 import { d1Migrations } from './migrations-d1';
 
@@ -52,7 +59,24 @@ async function withNewsletters<T>(run: () => Promise<T>): Promise<T> {
   return run();
 }
 
+/** The signed-in user is an owner (the ADMIN_USER_IDS secret). */
+function owner(userId: string): boolean {
+  // A custom secret is on the Worker env, not mirrored to process.env.
+  const env = getAppContext().env as Record<string, unknown> | null;
+  return isOwner(userId, env?.ADMIN_USER_IDS);
+}
+
 const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
+  readerInbox: (userId) =>
+    withNewsletters(() =>
+      readerInbox(
+        wdb(),
+        owner(userId),
+        (id) => catalog.siteById.get(id)?.name ?? null,
+      ),
+    ),
+  readerInboxMail: (userId, { id }) =>
+    readerInboxMail(wdb(), owner(userId), id),
   readerNewsletters: () =>
     withNewsletters(() => Promise.resolve({ newsletters: listNewsletters() })),
   readerPrefsGet: (userId) =>
@@ -98,39 +122,51 @@ function escapeHtml(s: string): string {
 // (shared/inboundEmail.ts). Sign-up mail is confirmed here, and a copy goes to
 // the owner (the first id in the ADMIN_USER_IDS secret) with the outcome.
 onInboundEmail(async (mail) => {
-  await receiveNewsletter(
-    {
-      db: wdb(),
-      now: Date.now(),
-      confirm: (url) => openConfirmLink(url),
-      read: readEmailWithAi,
-      forward: async (note, m) => {
-        // A custom secret is on the Worker env, not mirrored to process.env.
-        const env = getAppContext().env as Record<string, unknown> | null;
-        const ids = env?.ADMIN_USER_IDS;
-        const owner =
-          typeof ids === 'string' ? ids.split(',')[0]?.trim() : undefined;
-        const to = owner ? await resolveUserEmail(owner) : null;
-        if (!owner || !to) {
-          console.error(
-            `[newsletter] no owner address to forward mail from ${m.from} to`,
-          );
-          return;
-        }
-        await emailSend({
-          userId: owner,
-          to,
-          transactional: true,
-          subject: `[Ugly News inbox] ${m.fromName ?? m.from}: ${m.subject}`,
-          html:
-            `<p>${escapeHtml(note)}</p>` +
-            `<p>From ${escapeHtml(m.from)} to ${escapeHtml(m.to)}.</p><hr>` +
-            (m.html ?? `<pre>${escapeHtml(m.text ?? '')}</pre>`),
-        });
+  const now = Date.now();
+  let result: Parameters<typeof logInboxMail>[2];
+  try {
+    result = await receiveNewsletter(
+      {
+        db: wdb(),
+        now,
+        confirm: (url) => openConfirmLink(url),
+        read: readEmailWithAi,
+        forward: async (note, m) => {
+          // A custom secret is on the Worker env, not mirrored to process.env.
+          const env = getAppContext().env as Record<string, unknown> | null;
+          const ids = env?.ADMIN_USER_IDS;
+          const owner =
+            typeof ids === 'string' ? ids.split(',')[0]?.trim() : undefined;
+          const to = owner ? await resolveUserEmail(owner) : null;
+          if (!owner || !to) {
+            console.error(
+              `[newsletter] no owner address to forward mail from ${m.from} to`,
+            );
+            return;
+          }
+          await emailSend({
+            userId: owner,
+            to,
+            transactional: true,
+            subject: `[Ugly News inbox] ${m.fromName ?? m.from}: ${m.subject}`,
+            html:
+              `<p>${escapeHtml(note)}</p>` +
+              `<p>From ${escapeHtml(m.from)} to ${escapeHtml(m.to)}.</p><hr>` +
+              (m.html ?? `<pre>${escapeHtml(m.text ?? '')}</pre>`),
+          });
+        },
       },
-    },
-    mail,
-  );
+      mail,
+    );
+  } catch (error) {
+    result = {
+      kind: 'error',
+      message: error instanceof Error ? error.message : String(error),
+    };
+    await logInboxMail(wdb(), mail, result, now);
+    throw error;
+  }
+  await logInboxMail(wdb(), mail, result, now);
 });
 
 export default app;

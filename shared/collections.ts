@@ -26,6 +26,7 @@ import {
   ReaderStorySchema,
   ReaderStoryVecSchema,
   ReaderUserSiteSchema,
+  ReaderInboxMailSchema,
   ReaderNewsletterSchema,
 } from './reader/schemas';
 
@@ -201,6 +202,18 @@ export const collections = defineCollections({
       public: false,
       cascadeFrom: null,
     },
+  },
+  // The newsletter inbox's newest emails, for the owner's inbox page.
+  readerInboxMail: {
+    schema: ReaderInboxMailSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+    indexes: [{ fields: { receivedAt: -1 } }],
   },
   // Per-user subscriptions, read by id (the user id) only.
   readerPrefs: {

@@ -117,6 +117,36 @@ export const ReaderNewsletterSchema = z.object({
   createdAt: z.number(),
 });
 
+/** What happened to an email that came to the newsletter inbox. */
+export const InboxOutcomeSchema = z.enum([
+  'stories',
+  'skipped',
+  'sign-up',
+  'not-a-newsletter',
+  'unknown-address',
+  'error',
+]);
+
+/**
+ * One email that came to the newsletter inbox, for the owner's inbox page.
+ * Only the newest ones are kept (server/reader/inbox.ts).
+ */
+export const ReaderInboxMailSchema = z.object({
+  receivedAt: z.number(),
+  to: z.string(),
+  from: z.string(),
+  fromName: z.string().nullable(),
+  subject: z.string(),
+  outcome: InboxOutcomeSchema,
+  /** Why: the skip reason, the confirm result, the error. */
+  detail: z.string(),
+  siteId: z.string().nullable(),
+  /** The stories it became. */
+  titles: z.array(z.string()),
+  /** The email itself (HTML, or text in <pre>), cut to a size limit. */
+  html: z.string(),
+});
+
 /** A user's subscriptions. `_id = userId`. See subscriptions.ts for the rules. */
 export const ReaderPrefsSchema = z.object({
   userId: z.string(),

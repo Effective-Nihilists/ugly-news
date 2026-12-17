@@ -65,9 +65,15 @@ const MIN_PICTURE_WIDTH = 300;
 const REGISTRY_TTL_MS = 60_000;
 
 export type NewsletterResult =
-  | { kind: 'stories'; siteId: string; storyIds: string[]; saved: number }
+  | {
+      kind: 'stories';
+      siteId: string;
+      storyIds: string[];
+      titles: string[];
+      saved: number;
+    }
   | { kind: 'skipped'; reason: string }
-  | { kind: 'sign-up'; confirmed: boolean }
+  | { kind: 'sign-up'; confirmed: boolean; detail: string }
   | { kind: 'not-a-newsletter' }
   | { kind: 'unknown-address' };
 
@@ -198,6 +204,11 @@ export function newsletterName(mail: ReceivedEmail): string {
 
 /** The sender's web site: its From domain, less a mail-only subdomain. */
 export function newsletterSiteUrl(mail: ReceivedEmail): string {
+  const listHost = header(mail, 'list-id')
+    ?.match(/<([a-z0-9.-]+\.[a-z]{2,})>/i)?.[1]
+    ?.toLowerCase();
+  // A hosted newsletter (Substack): its own site is the List-Id's host.
+  if (listHost?.endsWith('.substack.com')) return `https://${listHost}/`;
   const domain = fromDomain(mail);
   if (!domain) return 'https://news.ugly.bot/';
   const parts = domain.split('.');
@@ -306,7 +317,7 @@ async function signUp(
     ? `Confirmed automatically: opened the confirm link (${result.detail}). If the page wanted a button pressed, finish it below.`
     : `Not confirmed automatically (${result.detail}). Click the confirm link below to finish.`;
   await forwardSafely(deps, note, mail);
-  return { kind: 'sign-up', confirmed: result.ok };
+  return { kind: 'sign-up', confirmed: result.ok, detail: result.detail };
 }
 
 async function forwardSafely(
@@ -463,6 +474,7 @@ async function fileItems(
   await ensureNewsletters(deps.db, deps.now);
   const site = await newsletterFor(deps, mail);
   const storyIds: string[] = [];
+  const titles: string[] = [];
   let saved = 0;
   for (const item of items(site)) {
     const story = toStory(site.id, item, item.url!, deps.now);
@@ -470,12 +482,13 @@ async function fileItems(
       deps.db.setDoc(collections.readerStory, story, { skipIfExists: true }),
     );
     storyIds.push(story._id);
+    titles.push(story.title);
     if (made) saved++;
     console.log(
       `[newsletter] ${made ? 'filed' : 'already had'} ${site.id}: ${story.title}`,
     );
   }
-  return { kind: 'stories', siteId: site.id, storyIds, saved };
+  return { kind: 'stories', siteId: site.id, storyIds, titles, saved };
 }
 
 function skip(mail: ReceivedEmail, reason: string): NewsletterResult {

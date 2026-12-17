@@ -27,6 +27,8 @@ export const pages = definePages({
   // Browsable signed out; subscribing and the other changes ask to sign in.
   'groups': definePage<{}>({ auth: false }),
   'settings': definePage<{}>({ auth: false }),
+  // The newsletter inbox's newest emails; the owner only.
+  'inbox': definePage<{}>(),
 });
 
 export type AppPages = typeof pages;

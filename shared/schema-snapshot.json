@@ -584,6 +584,71 @@
       }
     }
   },
+  "readerInboxMail": {
+    "fields": {
+      "detail": {
+        "type": "string",
+        "required": true
+      },
+      "from": {
+        "type": "string",
+        "required": true
+      },
+      "fromName": {
+        "type": "string",
+        "required": true,
+        "nullable": true
+      },
+      "html": {
+        "type": "string",
+        "required": true
+      },
+      "outcome": {
+        "type": "enum",
+        "values": [
+          "stories",
+          "skipped",
+          "sign-up",
+          "not-a-newsletter",
+          "unknown-address",
+          "error"
+        ],
+        "required": true
+      },
+      "receivedAt": {
+        "type": "number",
+        "required": true
+      },
+      "siteId": {
+        "type": "string",
+        "required": true,
+        "nullable": true
+      },
+      "subject": {
+        "type": "string",
+        "required": true
+      },
+      "titles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "required": true
+        },
+        "required": true
+      },
+      "to": {
+        "type": "string",
+        "required": true
+      }
+    },
+    "indexes": [
+      {
+        "fields": {
+          "receivedAt": -1
+        }
+      }
+    ]
+  },
   "readerPrefs": {
     "fields": {
       "groupStories": {

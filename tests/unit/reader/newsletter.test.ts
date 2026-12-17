@@ -156,6 +156,16 @@ describe('who sent it', () => {
     expect(newsletterSiteUrl(mail({ from: 'a@axios.com' }))).toBe(
       'https://axios.com/',
     );
+    expect(
+      newsletterSiteUrl(
+        mail({
+          from: 'heathercoxrichardson@substack.com',
+          headers: {
+            'list-id': 'Letters <heathercoxrichardson.substack.com>',
+          },
+        }),
+      ),
+    ).toBe('https://heathercoxrichardson.substack.com/');
   });
 
   it('knows list mail from a person', () => {
@@ -368,7 +378,7 @@ describe('receiveNewsletter', () => {
         html: '<a href="https://x.example/yes">Yes, sign me up</a>',
       }),
     );
-    expect(r).toEqual({ kind: 'sign-up', confirmed: true });
+    expect(r).toMatchObject({ kind: 'sign-up', confirmed: true });
     expect(d.confirm).toHaveBeenCalledWith('https://x.example/yes');
   });
 
@@ -415,7 +425,7 @@ describe('receiveNewsletter', () => {
         html: '<a href="https://x.example/confirm?t=9">Confirm</a>',
       }),
     );
-    expect(r).toEqual({ kind: 'sign-up', confirmed: true });
+    expect(r).toMatchObject({ kind: 'sign-up', confirmed: true });
     expect(d.confirm).toHaveBeenCalledWith('https://x.example/confirm?t=9');
     expect(d.forward).toHaveBeenCalledOnce();
     expect(d.forward.mock.calls[0]![0]).toMatch(/^Confirmed automatically/);
@@ -434,7 +444,7 @@ describe('receiveNewsletter', () => {
       d,
       mail({ subject: 'Please confirm', html: '<p>Hi</p>' }),
     );
-    expect(noLink).toEqual({ kind: 'sign-up', confirmed: false });
+    expect(noLink).toMatchObject({ kind: 'sign-up', confirmed: false });
     expect(d.forward.mock.calls[0]![0]).toMatch(/no confirm link found/);
     const failed = await receiveNewsletter(
       d,
@@ -443,7 +453,7 @@ describe('receiveNewsletter', () => {
         html: '<a href="https://x.example/verify">Verify</a>',
       }),
     );
-    expect(failed).toEqual({ kind: 'sign-up', confirmed: false });
+    expect(failed).toMatchObject({ kind: 'sign-up', confirmed: false });
     expect(d.forward.mock.calls[1]![0]).toMatch(/refused/);
   });
 

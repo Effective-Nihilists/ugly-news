@@ -22,6 +22,8 @@ import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { prepareDeps, readerPrepare } from './reader/prepare';
 import { fetcherFromEnv } from './reader/safeFetch';
 import { ensureNewsletters, listNewsletters } from './reader/newsletter';
+import { isOwner, readerInbox, readerInboxMail } from './reader/inbox';
+import { catalog } from '../shared/reader/catalog';
 import {
   adapterDeps,
   readerMarkAllRead,
@@ -49,6 +51,20 @@ async function withNewsletters<T>(run: () => Promise<T>): Promise<T> {
 const app = createApp(
   { requests, messages },
   {
+    readerInbox: (userId) =>
+      withNewsletters(() =>
+        readerInbox(
+          readerDb(),
+          isOwner(userId, process.env.ADMIN_USER_IDS),
+          (id) => catalog.siteById.get(id)?.name ?? null,
+        ),
+      ),
+    readerInboxMail: (userId, { id }) =>
+      readerInboxMail(
+        readerDb(),
+        isOwner(userId, process.env.ADMIN_USER_IDS),
+        id,
+      ),
     readerNewsletters: () =>
       withNewsletters(() =>
         Promise.resolve({ newsletters: listNewsletters() }),

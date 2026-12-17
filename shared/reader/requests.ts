@@ -1,5 +1,5 @@
 import { authReq, req, z } from 'ugly-app/shared';
-import { MarkOpSchema } from './schemas';
+import { InboxOutcomeSchema, MarkOpSchema } from './schemas';
 
 export const PrefsDataSchema = z.object({
   groups: z.array(z.string()),
@@ -94,6 +94,34 @@ const PrepareStateSchema = z.object({
 });
 
 export const readerRequests = {
+  /** The newsletter inbox's newest emails (owner only). */
+  readerInbox: authReq({
+    input: z.object({}),
+    output: z.object({
+      mails: z.array(
+        z.object({
+          _id: z.string(),
+          receivedAt: z.number(),
+          to: z.string(),
+          from: z.string(),
+          fromName: z.string().nullable(),
+          subject: z.string(),
+          outcome: InboxOutcomeSchema,
+          detail: z.string(),
+          siteId: z.string().nullable(),
+          siteName: z.string().nullable(),
+          titles: z.array(z.string()),
+        }),
+      ),
+    }),
+  }),
+
+  /** One inbox email's body (owner only). */
+  readerInboxMail: authReq({
+    input: z.object({ id: z.string().min(1).max(100) }),
+    output: z.object({ html: z.string().nullable() }),
+  }),
+
   /** The newsletters made so far (they are not in catalog.json). */
   readerNewsletters: req({
     input: z.object({}),
