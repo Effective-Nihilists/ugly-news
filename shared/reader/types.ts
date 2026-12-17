@@ -54,6 +54,12 @@ export interface StoryCard {
   saved: boolean;
   /** Other sites' versions, oldest first; empty when the story stands alone. */
   others: StoryOther[];
+  /**
+   * The group the list pages this story under (`packSpreads`): the first
+   * group of its site, in catalog order, among those the list covers.
+   * Missing means its site is its topic.
+   */
+  topic?: string | undefined;
 }
 
 /** One story opened in the reader. */

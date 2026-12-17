@@ -22,7 +22,7 @@ export function storyLayout(s: {
   return s.words < VISUAL_MAX_WORDS ? 'visual' : 'news';
 }
 
-/** A computer page: one to five stories, in list order. */
+/** A page: one to five stories, grouped by topic. */
 export interface Spread {
   /** Named for the number of stories (a phone page of text holds four). */
   template: 'one' | 'two' | 'three' | 'four' | 'five';
@@ -74,6 +74,8 @@ export interface PackOptions {
    * list leave them. The rest of the list packs after them.
    */
   pinned?: readonly (readonly string[])[];
+  /** How far ahead a page looks for its topic (TOPIC_LOOKAHEAD). */
+  lookahead?: number;
 }
 
 function isTallComic(c: StoryCard): boolean {
@@ -85,42 +87,95 @@ function isTallComic(c: StoryCard): boolean {
   return h / w > TALL_COMIC_RATIO;
 }
 
-/** Pages, and which one is still open (`null` when none is). */
-interface Packed {
-  spreads: Spread[];
-  /** The page more stories would join: not full, and closed only by them. */
-  open: number | null;
+/**
+ * How far ahead in the list a page looks for more stories of its topic: far
+ * enough to fill most pages with one topic, near enough that the list stays
+ * roughly newest first (owner, 2026-12-17: "make each page consistent,
+ * showing all politics, or all auto, as possible").
+ */
+export const TOPIC_LOOKAHEAD = 30;
+
+/** The topic a story is paged under: its group, else its own site. */
+export function topicOf(c: StoryCard): string {
+  return c.topic ?? c.siteId;
 }
 
-function pack(cards: StoryCard[], room: number, textOnly = 1): Packed {
+/** Pages, and how many of them more stories can no longer change. */
+interface Packed {
+  spreads: Spread[];
+  settled: number;
+}
+
+/**
+ * Builds pages from the front of the list. Each page takes the topic of the
+ * first story left, fills with that topic's stories among the next
+ * `lookahead`, and tops up with the next topics in list order, so no page is
+ * cut short. A tall comic is never picked onto a page: one the page passed
+ * gets the page right after it, and one at the front is a page alone.
+ *
+ * A page is settled when more stories cannot change it: it is full of its
+ * own topic, or its whole window was loaded (or the list is done). Pages are
+ * settled in order.
+ */
+function pack(
+  cards: StoryCard[],
+  room: number,
+  done: boolean,
+  textOnly: number,
+  lookahead: number,
+): Packed {
+  const rest = cards.slice();
   const pages: StoryCard[][] = [];
-  let page: StoryCard[] = [];
-  let used = 0;
-  // Tall comics met while a page is filling: each gets the page right after it.
-  let waiting: StoryCard[] = [];
-  const close = () => {
-    if (page.length > 0) pages.push(page);
-    for (const c of waiting) pages.push([c]);
-    page = [];
-    used = 0;
-    waiting = [];
+  let settled = 0;
+  let open = false;
+  const push = (page: StoryCard[], fixed: boolean) => {
+    pages.push(page);
+    if (!open && fixed) settled = pages.length;
+    else open = true;
   };
-  for (const c of cards) {
-    if (isTallComic(c)) {
-      if (page.length === 0) pages.push([c]);
-      else waiting.push(c);
+  while (rest.length > 0) {
+    const first = rest[0]!;
+    if (isTallComic(first)) {
+      rest.shift();
+      push([first], true);
       continue;
     }
-    const size = slots(c, textOnly);
-    if (used + size > room) close();
-    page.push(c);
-    used += size;
-    if (used >= room) close();
+    const complete = done || rest.length >= lookahead;
+    const window = rest.slice(0, lookahead);
+    const picked: number[] = [];
+    const taken = new Set<number>();
+    let used = 0;
+    const take = (topic: string) => {
+      for (let i = 0; i < window.length && used < room; i++) {
+        const c = window[i]!;
+        if (taken.has(i) || isTallComic(c) || topicOf(c) !== topic) continue;
+        const size = slots(c, textOnly);
+        if (used + size > room) continue;
+        taken.add(i);
+        picked.push(i);
+        used += size;
+      }
+    };
+    take(topicOf(first));
+    // Full of its own topic, the page cannot change: more stories only come
+    // later in the list. A top-up could still give way to its topic.
+    const fullOfTopic = used >= room;
+    for (let i = 0; i < window.length && used < room; i++) {
+      const c = window[i]!;
+      if (!taken.has(i) && !isTallComic(c)) take(topicOf(c));
+    }
+    const last = Math.max(...picked);
+    // Tall comics the page passed, each on a page right after it.
+    const waiting = window.filter((c, i) => i < last && isTallComic(c));
+    const page = picked.map((i) => window[i]!);
+    const gone = new Set([...page, ...waiting]);
+    for (let i = rest.length - 1; i >= 0; i--)
+      if (gone.has(rest[i]!)) rest.splice(i, 1);
+    const fixed = complete || fullOfTopic;
+    push(page, fixed);
+    for (const c of waiting) push([c], fixed);
   }
-  // Whatever is left is the open page, with the comics waiting behind it.
-  const open = page.length > 0 ? pages.length : null;
-  close();
-  return { spreads: pages.map(toSpread), open };
+  return { spreads: pages.map(toSpread), settled };
 }
 
 function toSpread(cards: StoryCard[]): Spread {
@@ -145,33 +200,39 @@ function unpin(
     }
     if (page.length > 0) head.push(toSpread(page));
   }
-  return { head, rest: cards.filter((c) => !used.has(c.id)) };
+  // Tall comics the pinned pages passed keep their page right after them, as
+  // `pack` gave them.
+  let last = -1;
+  cards.forEach((c, i) => {
+    if (used.has(c.id)) last = i;
+  });
+  const passed = cards.filter(
+    (c, i) => i < last && !used.has(c.id) && isTallComic(c),
+  );
+  for (const c of passed) head.push(toSpread([c]));
+  const placed = new Set([...used, ...passed.map((c) => c.id)]);
+  return { head, rest: cards.filter((c) => !placed.has(c.id)) };
 }
 
 /**
- * Packs the list into computer pages. A wide comic takes two slots, any other
- * story one, and a page holds five slots (so at most five stories). A tall
- * comic (h/w > 0.8, or of unknown size) gets a page to itself: the page right
- * after the one filling when it comes up, so it never cuts a page short
- * (feedback 2026-12-15: short pages left the screen empty). Otherwise the
- * list's order is kept. The template is named for the number of stories.
+ * Packs the whole list into pages, by topic (see `pack`). A wide comic takes
+ * two slots, any other story one (a text-only one `textOnlySlots`); a
+ * computer page holds five slots, a phone page three. The template is named
+ * for the number of stories.
  */
 export function packSpreads(
   cards: StoryCard[],
   room: number = PAGE_ROOM,
   opts: PackOptions = {},
 ): Spread[] {
-  const { head, rest } = unpin(cards, opts.pinned ?? []);
-  return [...head, ...pack(rest, room, opts.textOnlySlots).spreads];
+  return settledSpreads(cards, true, room, opts);
 }
 
 /**
- * The pages that can be shown while more stories may still arrive. The open
- * page (not yet full) is closed only by the end of the list, so the next batch
- * would join it: shown, it would reflow under the reader, and once passed its
- * new stories would never be seen or marked. So until the list is `done`, the
- * open page, and the tall comics waiting behind it, are held back. Pages before
- * it never change as stories are added, since packing is greedy from the start.
+ * The pages that can be shown while more stories may still arrive: the
+ * pinned ones, then the settled ones. A page whose window reaches past the
+ * loaded list could still gain stories of its topic, so it would reflow under
+ * the reader, and once passed its new stories would never be seen or marked.
  */
 export function settledSpreads(
   cards: StoryCard[],
@@ -180,7 +241,12 @@ export function settledSpreads(
   opts: PackOptions = {},
 ): Spread[] {
   const { head, rest } = unpin(cards, opts.pinned ?? []);
-  const { spreads, open } = pack(rest, room, opts.textOnlySlots);
-  if (done || open === null) return [...head, ...spreads];
-  return [...head, ...spreads.slice(0, open)];
+  const { spreads, settled } = pack(
+    rest,
+    room,
+    done,
+    opts.textOnlySlots ?? 1,
+    opts.lookahead ?? TOPIC_LOOKAHEAD,
+  );
+  return [...head, ...spreads.slice(0, settled)];
 }

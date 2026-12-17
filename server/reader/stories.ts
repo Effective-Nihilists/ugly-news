@@ -509,6 +509,8 @@ async function listSites(
   ids: string[];
   siteSince: Record<string, number>;
   group: boolean;
+  /** Groups the list covers, for each story's topic (`topicFor`). */
+  topics: string[];
 }> {
   const groupSites = (mySites: string[]): Set<string> => {
     const out = new Set<string>();
@@ -521,19 +523,37 @@ async function listSites(
   };
   // Signed out: the chosen built-in groups, every site in them.
   if (userId === null)
-    return { ids: [...groupSites([])], siteSince: {}, group: true };
+    return {
+      ids: [...groupSites([])],
+      siteSince: {},
+      group: true,
+      topics: groupIds,
+    };
   const prefs = await loadPrefs(db, userId);
-  if (!prefs) return { ids: [], siteSince: {}, group: true };
+  if (!prefs) return { ids: [], siteSince: {}, group: true, topics: groupIds };
   const siteSince = prefs.siteSince ?? {};
   const group = prefs.groupStories !== false;
   const active = activeSiteIds(prefs, catalog.groupById);
-  if (groupIds.length === 0) return { ids: [...active], siteSince, group };
+  if (groupIds.length === 0)
+    return { ids: [...active], siteSince, group, topics: prefs.groups };
   const chosen = groupSites(prefs.mySites);
   return {
     ids: [...active].filter((id) => chosen.has(id)),
     siteSince,
     group,
+    topics: groupIds,
   };
+}
+
+/**
+ * The group a story is paged under: its site's first group, in catalog
+ * order, among the groups the list covers; else the site's first group; a
+ * site the user added is under My sites.
+ */
+export function topicFor(siteId: string, topics: ReadonlySet<string>): string {
+  const site = catalog.siteById.get(siteId);
+  if (!site) return siteId.startsWith('u_') ? MY_SITES_GROUP_ID : siteId;
+  return site.groupIds.find((g) => topics.has(g)) ?? site.groupIds[0] ?? siteId;
 }
 
 function groupingFor(now: number, siteSince: Record<string, number>): Grouping {
@@ -603,10 +623,11 @@ export async function readerStories(
   };
   if (userId === null && input.groupIds.length === 0) return empty;
 
-  const [{ ids: siteIds, siteSince, group }] = await Promise.all([
+  const [{ ids: siteIds, siteSince, group, topics }] = await Promise.all([
     listSites(deps.db, userId, input.groupIds),
     ensureStoryTable(deps.db),
   ]);
+  const topicSet = new Set(topics);
   const grouping = group ? groupingFor(deps.now, siteSince) : null;
   const [readIds, savedIds] = userId
     ? await Promise.all([
@@ -660,8 +681,8 @@ export async function readerStories(
     ...parsed.map((p) => p.s.siteId),
     ...[...members.values()].flatMap((g) => g.map((m) => m.s.siteId)),
   ]);
-  const stories = parsed.map((p) =>
-    cardOf(
+  const stories = parsed.map((p) => ({
+    ...cardOf(
       p.id,
       p.s,
       deps,
@@ -670,7 +691,8 @@ export async function readerStories(
       savedIds.has(p.id),
       othersOf(p, members, names, readIds),
     ),
-  );
+    topic: topicFor(p.s.siteId, topicSet),
+  }));
   const last = rows.at(-1);
   const nextCursor =
     rows.length === limit && last

@@ -8,10 +8,10 @@
 //   UGLY_SQLITE_PATH=local/e2e.db PORT=4391 pnpm run dev
 //   PORT=4391 UGLY_SQLITE_PATH=local/e2e.db pnpm exec playwright test reader-desktop
 //
-// The seed list packs into four pages (packSpreads):
-//   1 e2e_01 02 03 04 (wide comic) · 2 e2e_05 06 08 09 10
-//   3 e2e_07 (tall comic, after the page it came up in) · 4 e2e_11 12
-//   · then the end page (5).
+// The seed list packs into four pages by topic (packSpreads):
+//   1 top news e2e_01 03 06 08 10 · 2 e2e_07 (tall comic, after the page it
+//   came up in) · 3 tech e2e_02 05 09, topped up with the comic 04
+//   · 4 e2e_11 (comic) 12 · then the end page (5).
 import { mkdirSync } from 'node:fs';
 import {
   expect,
@@ -213,14 +213,14 @@ test('each wheel notch moves one page', async ({ browser }) => {
   await measureMouse(page, 'wheel landing -> 1', () => notch(page, 1));
   await expect(story(page, 'e2e_01')).toBeInViewport();
   await notch(page, 2);
-  await expect(story(page, 'e2e_10')).toBeInViewport();
+  await expect(story(page, 'e2e_07')).toBeInViewport();
   await notch(page, 3);
   await measureMouse(page, 'wheel 3 -> 4', () => notch(page, 4));
   await expect(story(page, 'e2e_12')).toBeInViewport();
 
   // And back up one notch.
   await notch(page, 3, -100);
-  await expect(story(page, 'e2e_07')).toBeInViewport();
+  await expect(story(page, 'e2e_05')).toBeInViewport();
   expect(desk.errors).toEqual([]);
   await desk.context.close();
 });
@@ -234,12 +234,13 @@ test('turning a page marks its stories read; with tracking off nothing is', asyn
   await ready(page);
   await notch(page, 1);
   await notch(page, 2);
+  await notch(page, 3);
 
   // Owner, 2026-12-15: "Track read status" in the menu replaced "Keep this
-  // page unread". Turn it off on page 2 (e2e_05 to e2e_10).
+  // page unread". Turn it off on page 3 (tech, e2e_02 to e2e_09).
   await expect(page.locator('[data-id^="keep-page-unread-"]')).toHaveCount(0);
   const menu = page.getByRole('dialog', { name: 'Menu' });
-  await page.locator('[data-id="open-menu-e2e_05"]').click();
+  await page.locator('[data-id="open-menu-e2e_02"]').click();
   const track = menu.locator('[data-id="menu-track-read"]');
   await expect(track).toHaveAttribute('aria-pressed', 'true');
   await track.click();
@@ -247,15 +248,15 @@ test('turning a page marks its stories read; with tracking off nothing is', asyn
   await menu.locator('[data-id="keep-reading"]').click();
   await expect(menu).toBeHidden();
 
-  await notch(page, 3);
   await notch(page, 4);
 
-  // Only page 1 (4 stories) is read; the switch stays off after a reload.
+  // Only pages 1 and 2 (six stories) are read; the switch stays off after a
+  // reload.
   await reopen(desk);
-  await ready(desk.page, '8');
+  await ready(desk.page, '6');
   await notch(desk.page, 1);
   await expect(story(desk.page, 'e2e_05')).toBeInViewport();
-  await desk.page.locator('[data-id="open-menu-e2e_05"]').click();
+  await desk.page.locator('[data-id="open-menu-e2e_02"]').click();
   const menu2 = desk.page.getByRole('dialog', { name: 'Menu' });
   await expect(menu2.locator('[data-id="menu-track-read"]')).toHaveAttribute(
     'aria-pressed',
@@ -322,7 +323,7 @@ test('reader overlay next and previous move through stories', async ({
     async () => {
       await next.focus();
       await page.keyboard.press('Enter');
-      await expect(dialog.locator('h1')).toHaveText(title('e2e_02'));
+      await expect(dialog.locator('h1')).toHaveText(title('e2e_03'));
     },
     () => dialog,
   );
@@ -331,12 +332,12 @@ test('reader overlay next and previous move through stories', async ({
     'click Next',
     async () => {
       await next.click();
-      await expect(dialog.locator('h1')).toHaveText(title('e2e_03'));
+      await expect(dialog.locator('h1')).toHaveText(title('e2e_06'));
     },
     () => dialog,
   );
   await dialog.locator('[data-id="reader-prev"]').click();
-  await expect(dialog.locator('h1')).toHaveText(title('e2e_02'));
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_03'));
 
   // Save from the overlay.
   const save = dialog.locator('[data-id="reader-save"]');
@@ -350,16 +351,19 @@ test('reader overlay next and previous move through stories', async ({
   await expectAt(page, 1);
 
   // Keys page again once the overlay is closed: back up to the landing page
-  // (which marks nothing). Opened e2e_01 and moved forward past e2e_02;
-  // e2e_03 was only arrived at, and leaving it backwards marks nothing.
+  // (which marks nothing). Next follows the pages: opened e2e_01 and moved
+  // forward past e2e_03; e2e_06 was only arrived at, and leaving it
+  // backwards marks nothing.
   await page.keyboard.press('ArrowUp');
   await settled(page, 0);
   await expect(count(page)).toHaveText('10');
   await reopen(desk);
   await ready(desk.page, '10');
   await notch(desk.page, 1);
-  await expect(story(desk.page, 'e2e_03')).toBeInViewport();
+  // Now the newest unread story is tech, so the first page is.
+  await expect(story(desk.page, 'e2e_02')).toBeInViewport();
   await expect(story(desk.page, 'e2e_01')).toHaveCount(0);
+  await expect(story(desk.page, 'e2e_03')).toHaveCount(0);
   expect(desk.errors).toEqual([]);
   await desk.context.close();
 });
@@ -372,7 +376,6 @@ test('outside Studio a preview story offers Ugly Studio and the original', async
   await page.goto('/');
   await ready(page);
   await notch(page, 1);
-  await notch(page, 2);
   await story(page, 'e2e_06').click();
   const dialog = overlay(page);
   await expect(dialog.locator('h1')).toHaveText(title('e2e_06'));
@@ -392,7 +395,7 @@ test('outside Studio a preview story offers Ugly Studio and the original', async
   );
   // A full feed post needs no Studio.
   await dialog.locator('[data-id="reader-prev"]').click();
-  await expect(dialog.locator('h1')).toHaveText(title('e2e_05'));
+  await expect(dialog.locator('h1')).toHaveText(title('e2e_03'));
   await expect(dialog.locator('[data-id^="studio-ad-"]')).toHaveCount(0);
   expect(desk.errors).toEqual([]);
   await desk.context.close();
@@ -443,7 +446,6 @@ test('inside Studio a preview story shows the page read with the user session', 
   await page.goto('/');
   await ready(page);
   await notch(page, 1);
-  await notch(page, 2);
   await story(page, 'e2e_06').click();
   const dialog = overlay(page);
   await expect(dialog.locator('h1')).toHaveText(title('e2e_06'));
@@ -501,7 +503,7 @@ test('the layout follows the window width', async ({ browser }) => {
   await page.setViewportSize({ width: 1000, height: 800 });
   await settled(page, 2);
   await page.waitForTimeout(300);
-  await expect(story(page, 'e2e_05')).toBeInViewport();
+  await expect(story(page, 'e2e_07')).toBeInViewport();
   // Under 900 px: the phone reader.
   await page.setViewportSize({ width: 600, height: 800 });
   await expect(page.locator('[data-reader-pager]')).toBeVisible();
@@ -525,12 +527,13 @@ test('desktop screenshots', async ({ browser }) => {
   await ready(page);
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${dir}/desktop-0-landing.png` });
-  // The seed fills three pages at five stories a page.
-  for (let to = 1; to <= 3; to++) {
+  // The seed fills four pages.
+  for (let to = 1; to <= 4; to++) {
     await notch(page, to);
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${dir}/desktop-${to}-page.png` });
   }
+  await notch(page, 3, -100);
   await notch(page, 2, -100);
   await notch(page, 1, -100);
   await story(page, 'e2e_01').click();

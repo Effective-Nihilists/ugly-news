@@ -142,6 +142,114 @@ describe('settledSpreads', () => {
   });
 });
 
+describe('topic pages', () => {
+  const t = (id: string, topic: string) => card(id, { topic });
+  const pages = (cs: Parameters<typeof packSpreads>[0], room = 5) =>
+    packSpreads(cs, room).map((s) => ids(s.cards));
+
+  // Owner, 2026-12-17: "make each page consistent, showing all politics, or
+  // all auto, as possible".
+  it('fills a page with the first story topic, newest first', () => {
+    const cs = [
+      t('p1', 'politics'),
+      t('c1', 'cars'),
+      t('p2', 'politics'),
+      t('c2', 'cars'),
+      t('p3', 'politics'),
+      t('c3', 'cars'),
+      t('p4', 'politics'),
+      t('p5', 'politics'),
+      t('c4', 'cars'),
+      t('c5', 'cars'),
+    ];
+    expect(pages(cs)).toEqual([
+      ['p1', 'p2', 'p3', 'p4', 'p5'],
+      ['c1', 'c2', 'c3', 'c4', 'c5'],
+    ]);
+  });
+
+  it('tops a short topic up with the next topic, so no page is cut short', () => {
+    const cs = [
+      t('p1', 'politics'),
+      t('c1', 'cars'),
+      t('x1', 'tech'),
+      t('c2', 'cars'),
+      t('p2', 'politics'),
+      t('c3', 'cars'),
+    ];
+    expect(pages(cs)).toEqual([['p1', 'p2', 'c1', 'c2', 'c3'], ['x1']]);
+  });
+
+  it('looks only TOPIC_LOOKAHEAD stories ahead', () => {
+    const cs = [
+      t('p1', 'politics'),
+      ...Array.from({ length: 4 }, (_, i) => t(`c${i}`, 'cars')),
+      t('p2', 'politics'),
+    ];
+    expect(
+      packSpreads(cs, 5, { lookahead: 5 }).map((s) => ids(s.cards)),
+    ).toEqual([['p1', 'c0', 'c1', 'c2', 'c3'], ['p2']]);
+  });
+
+  it('a story with no topic is paged under its site', () => {
+    const cs = [
+      card('a', { siteId: 'one' }),
+      card('b', { siteId: 'two' }),
+      card('c', { siteId: 'one' }),
+    ];
+    expect(pages(cs, 2)).toEqual([['a', 'c'], ['b']]);
+  });
+
+  it('holds a page back until its whole window is loaded', () => {
+    const cs = [t('p1', 'politics'), t('c1', 'cars'), t('c2', 'cars')];
+    // Politics could still fill up from the next batch.
+    expect(
+      settledSpreads(cs, false, 5, { lookahead: 3 }).map((s) => ids(s.cards)),
+    ).toEqual([['p1', 'c1', 'c2']]);
+    expect(settledSpreads(cs, false, 5, { lookahead: 4 })).toEqual([]);
+    expect(
+      settledSpreads(cs, true, 5, { lookahead: 4 }).map((s) => ids(s.cards)),
+    ).toEqual([['p1', 'c1', 'c2']]);
+  });
+
+  it('a tall comic a pinned page passed keeps the page after it', () => {
+    const cs = [
+      t('p1', 'politics'),
+      t('c1', 'cars'),
+      comic('tall', 800, 900),
+      t('p2', 'politics'),
+      t('c2', 'cars'),
+    ];
+    const free = pages(cs, 2);
+    expect(free).toEqual([['p1', 'p2'], ['tall'], ['c1', 'c2']]);
+    expect(
+      packSpreads(cs, 2, { pinned: [['p1', 'p2']] }).map((s) => ids(s.cards)),
+    ).toEqual(free);
+  });
+
+  it('pages shown before more stories arrive never change after', () => {
+    const topics = ['politics', 'cars', 'tech'];
+    const all = Array.from({ length: 60 }, (_, i) =>
+      i % 11 === 5
+        ? comic(`k${i}`, 800, 900)
+        : t(`s${i}`, topics[(i * 7) % 3]!),
+    );
+    for (const cut of [10, 25, 31, 40, 52]) {
+      const before = settledSpreads(all.slice(0, cut), false).map((s) =>
+        ids(s.cards),
+      );
+      const after = settledSpreads(all, true).map((s) => ids(s.cards));
+      expect(after.slice(0, before.length)).toEqual(before);
+    }
+    // Every story is on exactly one page.
+    expect(
+      packSpreads(all)
+        .flatMap((s) => ids(s.cards))
+        .sort(),
+    ).toEqual(ids(all).sort());
+  });
+});
+
 describe('phone pages', () => {
   const phone = (cs: Parameters<typeof packSpreads>[0]) =>
     packSpreads(cs, PHONE_PAGE_ROOM).map((s) => ids(s.cards));

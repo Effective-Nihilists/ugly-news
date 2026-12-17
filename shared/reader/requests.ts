@@ -74,6 +74,7 @@ const StoryCardSchema = z.object({
   read: z.boolean(),
   saved: z.boolean(),
   others: z.array(StoryOtherSchema),
+  topic: z.string().optional(),
 });
 
 const StoryFullSchema = StoryCardSchema.extend({

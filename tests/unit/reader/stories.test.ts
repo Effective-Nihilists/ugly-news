@@ -13,8 +13,10 @@ import {
   readerMarkAllRead,
   readerStories,
   readerStory,
+  topicFor,
   type StoriesDeps,
 } from '../../../server/reader/stories';
+import { catalog } from '../../../shared/reader/catalog';
 
 // The listing is raw SQL, so these tests run it against a real SQLite with the
 // framework's own table layout: the TypedDB below writes through the same
@@ -749,5 +751,14 @@ describe('grouped stories', () => {
     });
     expect(ids(r)).toEqual(['techcrunch_4']);
     expect(r.stories[0]!.others).toEqual([]);
+  });
+});
+
+describe('topicFor', () => {
+  it('pages a catalog site under its group, a user site under My sites', () => {
+    const site = catalog.sites[0]!;
+    expect(topicFor(site.id, new Set())).toBe(site.groupIds[0]);
+    expect(topicFor(site.id, new Set(site.groupIds))).toBe(site.groupIds[0]);
+    expect(topicFor('u_0123456789abcdef', new Set())).toBe('my-sites');
   });
 });

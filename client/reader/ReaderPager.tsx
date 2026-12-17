@@ -1,6 +1,6 @@
 // The reader, on a computer and on a phone: one controlled vertical Pager.
 // Page 0 is the landing page, page p + 1 is spread p (`packSpreads`: up to five
-// stories on a computer, three on a phone), and the last page says what comes
+// stories on a computer, three on a phone, grouped by topic), and the last page says what comes
 // next. A phone turns pages by swiping up and down; a computer turns one page
 // per wheel notch or trackpad flick, and with the arrow keys, Page Up, Page
 // Down and Space. Tapping a story opens it in the reader view. Moving forward
@@ -148,7 +148,7 @@ export function ReaderPager({
     onUnreadCount?.(stories.unreadCount);
   }, [onUnreadCount, stories.unreadCount]);
   const {
-    list,
+    list: loaded,
     markRead,
     markUnread,
     toggleSave,
@@ -157,27 +157,36 @@ export function ReaderPager({
     dropSites,
   } = stories;
 
-  // Only pages that more stories cannot change: the last, partly filled page
-  // waits for the next batch (or the end of the list), so nothing on screen
-  // reflows or slips past unread when a batch arrives.
+  // Only pages that more stories cannot change (`settledSpreads`): a page
+  // that could still gain stories of its topic waits for the next batch (or
+  // the end of the list), so nothing on screen reflows or slips past unread
+  // when a batch arrives.
   // On a phone a page of stories with no pictures holds four. A picture
   // that fails changes how the pages ahead pack, so the pages already reached
   // are pinned: nothing on screen or behind it moves.
   const spreads = useMemo(
     () =>
       phone
-        ? settledSpreads(list, stories.done, PHONE_PAGE_ROOM, {
+        ? settledSpreads(loaded, stories.done, PHONE_PAGE_ROOM, {
             textOnlySlots: PHONE_TEXT_SLOTS,
             pinned,
           })
-        : settledSpreads(list, stories.done, PAGE_ROOM, { pinned }),
-    [list, stories.done, phone, pinned],
+        : settledSpreads(loaded, stories.done, PAGE_ROOM, { pinned }),
+    [loaded, stories.done, phone, pinned],
   );
   useEffect(() => {
     const reached = Math.min(index, spreads.length);
     if (reached <= pinned.length) return;
     setPinned(spreads.slice(0, reached).map((s) => s.cards.map((c) => c.id)));
   }, [index, spreads, pinned.length]);
+  // The list in page order (pages group stories by topic, so they are not in
+  // the loaded order), then the stories still held back: the reader view's
+  // Next, preparing ahead and counting all follow the pages.
+  const list = useMemo(() => {
+    const onPages = spreads.flatMap((s) => s.cards);
+    const placed = new Set(onPages.map((c) => c.id));
+    return [...onPages, ...loaded.filter((c) => !placed.has(c.id))];
+  }, [spreads, loaded]);
   const { trackRead } = session;
   const hidden = tabs ? !tabs.active : false;
   const latest = useRef({ list, spreads, index, openId, trackRead, hidden });
