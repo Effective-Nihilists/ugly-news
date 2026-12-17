@@ -730,3 +730,36 @@ test('turning the phone keeps the reader on its page', async ({ browser }) => {
   expect(phone.errors).toEqual([]);
   await phone.context.close();
 });
+
+// An iPad crosses the 900 px line when it turns: portrait is the phone
+// reader, landscape the computer's. The switch remounts the reader, which
+// used to start over on the landing page with a fresh list. Now the reader
+// arriving opens on the page holding the story that was on screen, with the
+// same list.
+test('turning an iPad across 900 px keeps the place', async ({ browser }) => {
+  const phone = await openPhone(browser);
+  const { page } = phone;
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/');
+  await expect(count(page)).toHaveText('12');
+  await swipeTo(page, 'up', 1);
+  await swipeTo(page, 'up', 2);
+  const anchor = (await pageIds(page, 2))[0]!;
+
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const desktop = page.locator('[data-reader-desktop]');
+  await expect(desktop).toBeVisible();
+  await expect(desktop).not.toHaveAttribute('data-reader-index', '0');
+  await expect(story(page, anchor)).toBeInViewport();
+  await page.waitForTimeout(800);
+  mkdirSync('test-results/phone', { recursive: true });
+  await page.screenshot({ path: 'test-results/phone/ipad-landscape.png' });
+
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(pager(page)).toBeVisible();
+  await expect(pager(page)).not.toHaveAttribute('data-reader-index', '0');
+  await expect(story(page, anchor)).toBeInViewport();
+  await page.screenshot({ path: 'test-results/phone/ipad-portrait.png' });
+  expect(phone.errors).toEqual([]);
+  await phone.context.close();
+});

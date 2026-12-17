@@ -27,6 +27,7 @@ import { useRouter } from '../router';
 import { useReaderApi, useUserId } from './api';
 import { DesktopLanding, PageControls, SpreadPage } from './DesktopPages';
 import { Landing } from './Landing';
+import { handoffFromOtherLayout, registerReader } from './layoutHandoff';
 import { useLoadTrace } from './loadTrace';
 import { desktopMarks, phoneMarks } from './marking';
 import { createStore } from './MenuPopup';
@@ -108,15 +109,25 @@ export function ReaderPager({
   const userId = useUserId();
   const api = useReaderApi();
   const account = useMemo(() => ({ api, userId }), [api, userId]);
+  // Arriving from the other layout (an iPad turned across 900 px): its list,
+  // filter, open story and place (`layoutHandoff`).
+  const [handoff] = useState(() => handoffFromOtherLayout(phone));
   const [index, setIndex] = useState(0);
   /** The story open in the reader view. */
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(
+    () => handoff?.openId ?? null,
+  );
+  /** The story whose page to open on, until its page is packed. */
+  const [restoreId, setRestoreId] = useState<string | null>(
+    () => handoff?.anchorId ?? null,
+  );
 
   /** Each page's layout, kept from when it was first on screen. */
   const frozen = useRef<FrozenLayouts>(new Map());
   /** The pages reached so far, as story ids: they never repack. */
   const [pinned, setPinned] = useState<string[][]>([]);
   const onNewList = useCallback((fromMenu: boolean) => {
+    setRestoreId(null);
     setIndex(fromMenu ? 1 : 0);
     frozen.current = new Map();
     setPinned([]);
@@ -129,6 +140,7 @@ export function ReaderPager({
     [tabs?.openGroups, tabs?.openSettings], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const session = useReaderSession({
+    handoff,
     onNewList,
     menuOptions: phone ? PHONE_MENU_OPTIONS : MENU_OPTIONS,
     ...(tabNav ? { nav: tabNav } : {}),
@@ -187,10 +199,56 @@ export function ReaderPager({
     const placed = new Set(onPages.map((c) => c.id));
     return [...onPages, ...loaded.filter((c) => !placed.has(c.id))];
   }, [spreads, loaded]);
+  // Open on the page that holds the handed-over story, as soon as this
+  // layout has packed it (set during render, so the pager never shows the
+  // landing page first). Setting the index makes no marks.
+  if (restoreId) {
+    const at = spreads.findIndex((sp) =>
+      sp.cards.some((c) => c.id === restoreId),
+    );
+    if (at >= 0) {
+      setRestoreId(null);
+      setIndex(at + 1);
+    } else if (stories.done) {
+      setRestoreId(null);
+    }
+  }
+
   const { trackRead } = session;
   const hidden = tabs ? !tabs.active : false;
   const latest = useRef({ list, spreads, index, openId, trackRead, hidden });
   latest.current = { list, spreads, index, openId, trackRead, hidden };
+
+  // What the other layout's reader takes over if the width crosses 900 px
+  // (`layoutHandoff`): read through refs, so it is current whenever asked.
+  const handoffSource = useRef({
+    filter: session.filter,
+    selected: session.selected,
+    snapshot: stories.snapshot,
+  });
+  handoffSource.current = {
+    filter: session.filter,
+    selected: session.selected,
+    snapshot: stories.snapshot,
+  };
+  useEffect(
+    () =>
+      registerReader({
+        phone,
+        read: () => {
+          const { spreads: s, index: at, openId: open } = latest.current;
+          const src = handoffSource.current;
+          return {
+            filter: src.filter,
+            selected: src.selected,
+            stories: src.snapshot(),
+            anchorId: at >= 1 ? (s[at - 1]?.cards[0]?.id ?? null) : null,
+            openId: open,
+          };
+        },
+      }),
+    [phone],
+  );
 
   // A site turned off or a group unfollowed (site popup, groups page): its
   // stories leave the list at once, except on pages already passed and the
@@ -315,6 +373,7 @@ export function ReaderPager({
         return;
       }
       trace(from, to);
+      setRestoreId(null);
       const { spreads: s, trackRead: track } = latest.current;
       const ids = track ? desktopMarks(from - 1, to - 1, s) : [];
       if (ids.length > 0) markRead(ids);

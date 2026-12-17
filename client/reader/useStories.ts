@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StoryCard } from '../../shared/reader/types';
 import { useReaderApi, useUserId, type PrepareState } from './api';
+import { baseKey } from './layoutHandoff';
 import { createUserOutbox, safeStorage, type Outbox } from './outbox';
 import {
   appendPage,
@@ -49,11 +50,15 @@ export interface UseStories {
   mergePrepared: (states: PrepareState[]) => void;
   /** Takes out these sites' stories, except those in `keep`. */
   dropSites: (siteIds: ReadonlySet<string>, keep: ReadonlySet<string>) => void;
+  /** The list's whole state now, for handing to the other layout. */
+  snapshot: () => StoriesState;
 }
 
 export function useStories(
   filter: StoryFilter,
   groupIds: string[],
+  /** A list handed over by the other layout (`layoutHandoff`): kept, not refetched. */
+  seed?: StoriesState | null,
 ): UseStories {
   const api = useReaderApi();
   const userId = useUserId();
@@ -62,7 +67,13 @@ export function useStories(
   const [generation, setGeneration] = useState(0);
   const key = `${filter}|${[...groupIds].sort().join(',')}#${generation}`;
 
-  const [state, setState] = useState<StoriesState>(() => emptyStories(key));
+  // A handed-over list for this same filter and groups starts as it was.
+  const seeded = useRef(
+    seed && baseKey(seed.key) === baseKey(key) ? { ...seed, key } : null,
+  );
+  const [state, setState] = useState<StoriesState>(
+    () => seeded.current ?? emptyStories(key),
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const stateRef = useRef(state);
@@ -119,6 +130,12 @@ export function useStories(
 
   // A new filter or group set: a fresh list from the first page.
   useEffect(() => {
+    // The first run after a handover keeps the list it was given.
+    if (seeded.current?.key === key) {
+      seeded.current = null;
+      return;
+    }
+    seeded.current = null;
     const fresh = emptyStories(key);
     stateRef.current = fresh;
     setState(fresh);
@@ -202,6 +219,8 @@ export function useStories(
     [],
   );
 
+  const snapshot = useCallback(() => stateRef.current, []);
+
   return {
     list: state.list,
     unreadCount: state.unreadCount,
@@ -216,5 +235,6 @@ export function useStories(
     toggleSave,
     mergePrepared,
     dropSites,
+    snapshot,
   };
 }

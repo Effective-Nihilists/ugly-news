@@ -20,6 +20,7 @@ import { useRouter } from '../router';
 import { useReaderApi, useUserId } from './api';
 import { onPrefsChanged, onRegroup } from './siteDrops';
 import type { FilterModel, ReaderGroup } from './Landing';
+import type { ReaderHandoff } from './layoutHandoff';
 import { createStore, MenuPopup } from './MenuPopup';
 import { readAhead } from './studioArticle';
 import { color } from './theme';
@@ -256,6 +257,8 @@ export function EndPage({
 export interface ReaderSession {
   signedIn: boolean;
   filter: StoryFilter;
+  /** The groups picked in the menu ([] is all groups). */
+  selected: string[];
   stories: UseStories;
   /** What the landing page and the menu show and do. */
   model: FilterModel;
@@ -278,8 +281,11 @@ export function useReaderSession({
   onNewList,
   menuOptions,
   nav,
+  handoff,
 }: {
   onNewList: (fromMenu: boolean) => void;
+  /** The other layout's list and choices, after a switch (`layoutHandoff`). */
+  handoff?: ReaderHandoff | null;
   /** Where the menu sits: the pager's popup options. */
   menuOptions: PopupOptions;
   /**
@@ -294,12 +300,16 @@ export function useReaderSession({
   const { groups, trackRead, setTrackRead } = useReaderGroups(userId);
   const api = useReaderApi();
 
-  const [filter, setFilterState] = useState<StoryFilter>('unread');
-  const [selected, setSelected] = useState<string[]>([]);
+  const [filter, setFilterState] = useState<StoryFilter>(
+    () => handoff?.filter ?? 'unread',
+  );
+  const [selected, setSelected] = useState<string[]>(
+    () => handoff?.selected ?? [],
+  );
 
   // Signed out, "all groups" means every built-in group.
   const groupIds = signedIn || selected.length > 0 ? selected : ALL_BUILT_IN;
-  const stories = useStories(filter, groupIds);
+  const stories = useStories(filter, groupIds, handoff?.stories);
 
   const menuOpen = useRef<PopupHandle | null>(null);
   const onNewListRef = useRef(onNewList);
@@ -430,6 +440,7 @@ export function useReaderSession({
   return {
     signedIn,
     filter,
+    selected,
     stories,
     model,
     openMenu,
