@@ -318,6 +318,26 @@ function StoryCell({
             {ageText(card.publishedAt, Date.now())}
             {card.read ? ', read' : ''}
           </span>
+          {card.others.length > 0 && (
+            <span
+              data-id={`sources-${card.id}`}
+              style={{
+                display: 'inline-block',
+                marginLeft: 6,
+                padding: '0 7px',
+                borderRadius: 9,
+                background: color('chip'),
+                color: color('text'),
+                fontSize: phone ? 12 : 13,
+                fontWeight: 700,
+                lineHeight: '18px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              +{card.others.length}{' '}
+              {card.others.length === 1 ? 'source' : 'sources'}
+            </span>
+          )}
         </span>
         <span
           style={{
@@ -347,6 +367,23 @@ function StoryCell({
             {card.snippet}
           </span>
         )}
+        {/* Room on a large computer cell: the other sites' headlines. */}
+        {!phone &&
+          (kind === 'big' || kind === 'wide') &&
+          card.others.slice(0, 2).map((o) => (
+            <span
+              key={o.id}
+              data-id={`other-headline-${o.id}`}
+              style={{
+                ...clamp(1),
+                marginTop: 8,
+                fontSize: 15,
+                color: color('muted'),
+              }}
+            >
+              <b style={{ color: color('text') }}>{o.siteName}</b> {o.title}
+            </span>
+          ))}
       </span>
     </Pressable>
   );

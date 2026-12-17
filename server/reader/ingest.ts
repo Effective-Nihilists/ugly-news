@@ -5,6 +5,7 @@
 import { dbDefaults } from 'ugly-app/shared';
 import { collections } from '../../shared/collections';
 import type { ReaderFeed, ReaderStory } from '../../shared/reader/types';
+import { siteGroups } from './cluster';
 import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { decodeFeedBytes, parseFeed, type ParsedItem } from './parseFeed';
@@ -81,8 +82,9 @@ function toStory(
   const guidHash = guidHashOf(item.guid);
   const feedHtml = capHtml(sanitizeHtml(item.html, url), MAX_FEED_HTML_CHARS);
   const feedFullText = wordCount(feedHtml) >= FULL_TEXT_WORDS;
+  const id = `${siteId}_${guidHash}`;
   return {
-    _id: `${siteId}_${guidHash}`,
+    _id: id,
     siteId,
     guidHash,
     urlHash: urlHashOf(url),
@@ -99,6 +101,9 @@ function toStory(
     imageH: null,
     imageState: item.imageUrl ? 'todo' : 'none',
     prepareAt: null,
+    // Null: the hourly clustering pass files it (and the list waits for it).
+    // A site that never groups (comics, satire) is its own group at once.
+    clusterId: siteGroups(siteId) ? null : id,
     ...dbDefaults(),
   };
 }

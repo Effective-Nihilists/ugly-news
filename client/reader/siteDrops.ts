@@ -63,3 +63,18 @@ export function onPrefsChanged(listener: PrefsListener): () => void {
 export function announcePrefs(prefs: Prefs): void {
   for (const l of prefsListeners) l(prefs);
 }
+
+// Grouping turned on or off in Settings (saved): the open list is built the
+// old way, so the reader starts a fresh one.
+const regroupListeners = new Set<() => void>();
+
+export function onRegroup(listener: () => void): () => void {
+  regroupListeners.add(listener);
+  return () => {
+    regroupListeners.delete(listener);
+  };
+}
+
+export function announceRegroup(): void {
+  for (const l of regroupListeners) l();
+}

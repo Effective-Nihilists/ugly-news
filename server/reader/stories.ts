@@ -18,7 +18,9 @@ import type {
   StoryCard,
   StoryCardImageState,
   StoryFull,
+  StoryOther,
 } from '../../shared/reader/types';
+import { PENDING_MAX_MS } from './clusterPass';
 import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { readerMark, readerSavedIds, readIdsFor, savedId } from './marks';
@@ -92,6 +94,53 @@ const NOT_A_LATER_COPY = `NOT EXISTS (
       AND (${f('o', 'firstSeenAt')} < ${f('s', 'firstSeenAt')}
         OR (${f('o', 'firstSeenAt')} = ${f('s', 'firstSeenAt')} AND o._id < s._id)))`;
 
+/**
+ * Grouping (the same event from several sites, see clusterPass.ts), as seen by
+ * one reader: only the group's members on the reader's own sites count.
+ * `null` when the reader turned grouping off.
+ */
+interface Grouping {
+  /** Stories still waiting for the clustering pass are listed after this. */
+  pendingBefore: number;
+  siteSince: Record<string, number>;
+}
+
+/** A member of s's group on one of the given sites (params: sites JSON, siteSince JSON). */
+const SAME_GROUP_VISIBLE = `${f('o', 'clusterId')} = ${f('s', 'clusterId')}
+      AND o._id <> s._id
+      AND ${f('o', 'siteId')} ${IN_JSON}
+      AND ${f('o', 'publishedAt')} >= COALESCE(
+        (SELECT value FROM json_each(?) WHERE key = ${f('o', 'siteId')}), 0)`;
+
+/**
+ * The group's card is its earliest version the reader can see: a story is
+ * hidden when a visible member of its group was seen first (ties: smaller id).
+ * Takes the SAME_GROUP_VISIBLE parameters.
+ */
+const NOT_A_LATER_MEMBER = `NOT EXISTS (
+    SELECT 1 FROM "readerStory" o
+    WHERE ${SAME_GROUP_VISIBLE}
+      AND (${f('o', 'firstSeenAt')} < ${f('s', 'firstSeenAt')}
+        OR (${f('o', 'firstSeenAt')} = ${f('s', 'firstSeenAt')} AND o._id < s._id)))`;
+
+/**
+ * A group leaves Unread once any visible member is read, so a version that
+ * arrives after the reader read another is never shown as new.
+ * Takes the SAME_GROUP_VISIBLE parameters, then the read ids as JSON.
+ */
+const NO_MEMBER_READ = `NOT EXISTS (
+    SELECT 1 FROM "readerStory" o
+    WHERE ${SAME_GROUP_VISIBLE}
+      AND o._id ${IN_JSON})`;
+
+/** The earliest read member stands for its group in the Read list. */
+const NOT_A_LATER_READ_MEMBER = `NOT EXISTS (
+    SELECT 1 FROM "readerStory" o
+    WHERE ${SAME_GROUP_VISIBLE}
+      AND o._id ${IN_JSON}
+      AND (${f('o', 'firstSeenAt')} < ${f('s', 'firstSeenAt')}
+        OR (${f('o', 'firstSeenAt')} = ${f('s', 'firstSeenAt')} AND o._id < s._id)))`;
+
 interface Where {
   sql: string;
   params: unknown[];
@@ -115,9 +164,11 @@ function unreadWhere(
   readIds: string[],
   since: number,
   siteSince: Record<string, number> = {},
+  grouping: Grouping | null = null,
 ): Where {
   const sites = JSON.stringify(siteIds);
-  return {
+  const reads = JSON.stringify(readIds);
+  const where: Where = {
     sql: `${f('s', 'siteId')} ${IN_JSON}
       AND ${f('s', 'publishedAt')} >= ?
       AND ${f('s', 'firstSeenAt')} >= ?
@@ -125,24 +176,45 @@ function unreadWhere(
         (SELECT value FROM json_each(?) WHERE key = ${f('s', 'siteId')}), 0)
       AND s._id NOT ${IN_JSON}
       AND ${NOT_A_LATER_COPY}`,
+    params: [sites, since, since, JSON.stringify(siteSince), reads, sites],
+  };
+  if (!grouping) return where;
+  const since2 = JSON.stringify(grouping.siteSince);
+  return {
+    sql: `${where.sql}
+      AND (${f('s', 'clusterId')} IS NOT NULL OR ${f('s', 'firstSeenAt')} < ?)
+      AND ${NOT_A_LATER_MEMBER}
+      AND ${NO_MEMBER_READ}`,
     params: [
+      ...where.params,
+      grouping.pendingBefore,
       sites,
-      since,
-      since,
-      JSON.stringify(siteSince),
-      JSON.stringify(readIds),
+      since2,
       sites,
+      since2,
+      reads,
     ],
   };
 }
 
-function readWhere(siteIds: string[], readIds: string[]): Where {
+function readWhere(
+  siteIds: string[],
+  readIds: string[],
+  grouping: Grouping | null = null,
+): Where {
   const sites = JSON.stringify(siteIds);
-  return {
+  const reads = JSON.stringify(readIds);
+  const where: Where = {
     sql: `${f('s', 'siteId')} ${IN_JSON}
       AND s._id ${IN_JSON}
       AND ${NOT_A_LATER_COPY}`,
-    params: [sites, JSON.stringify(readIds), sites],
+    params: [sites, reads, sites],
+  };
+  if (!grouping) return where;
+  return {
+    sql: `${where.sql}
+      AND ${NOT_A_LATER_READ_MEMBER}`,
+    params: [...where.params, sites, JSON.stringify(grouping.siteSince), reads],
   };
 }
 
@@ -296,6 +368,18 @@ export function cardImageState(
   return state === 'todo' ? 'pending' : state;
 }
 
+function siteNameOf(
+  s: Pick<StoryData, 'siteId' | 'url'>,
+  names: Map<string, string>,
+): string {
+  return (
+    catalog.siteById.get(s.siteId)?.name ??
+    names.get(s.siteId) ??
+    hostOf(s.url) ??
+    s.siteId
+  );
+}
+
 function cardOf(
   id: string,
   s: StoryData,
@@ -303,6 +387,7 @@ function cardOf(
   names: Map<string, string>,
   read: boolean,
   saved: boolean,
+  others: StoryOther[] = [],
 ): StoryCard {
   const site = catalog.siteById.get(s.siteId);
   const image = cardImage(s, deps.imageUrl);
@@ -310,7 +395,7 @@ function cardOf(
   return {
     id,
     siteId: s.siteId,
-    siteName: site?.name ?? names.get(s.siteId) ?? hostOf(s.url) ?? s.siteId,
+    siteName: siteNameOf(s, names),
     title: s.title,
     url: s.url,
     author: s.author,
@@ -325,8 +410,90 @@ function cardOf(
     }),
     read,
     saved,
+    others,
   };
 }
+
+/** Most other versions fetched for one page of cards. */
+const OTHERS_MAX = 400;
+
+interface GroupMember {
+  id: string;
+  s: StoryData;
+}
+
+/**
+ * The other members of these groups on the reader's sites (and inside their
+ * start times), oldest first, by group. Stories still waiting for the pass
+ * have no group, so they never show here.
+ */
+async function groupMembers(
+  sql: SqliteExec,
+  clusterIds: string[],
+  siteIds: string[],
+  siteSince: Record<string, number>,
+): Promise<Map<string, GroupMember[]>> {
+  const out = new Map<string, GroupMember[]>();
+  if (clusterIds.length === 0 || siteIds.length === 0) return out;
+  const rows = await withD1Retry(() =>
+    sql.all(
+      `SELECT o._id AS _id, o.data AS data FROM "readerStory" o
+       WHERE ${f('o', 'clusterId')} ${IN_JSON}
+         AND ${f('o', 'siteId')} ${IN_JSON}
+         AND ${f('o', 'publishedAt')} >= COALESCE(
+           (SELECT value FROM json_each(?) WHERE key = ${f('o', 'siteId')}), 0)
+       ORDER BY ${f('o', 'firstSeenAt')} ASC, o._id ASC
+       LIMIT ?`,
+      [
+        JSON.stringify(clusterIds),
+        JSON.stringify(siteIds),
+        JSON.stringify(siteSince),
+        OTHERS_MAX,
+      ],
+    ),
+  );
+  const seenUrls = new Map<string, Set<string>>();
+  for (const r of rows) {
+    const p = DataRowSchema.safeParse(r);
+    if (!p.success) continue;
+    const s = parseStory(p.data._id, p.data.data);
+    if (!s?.clusterId) continue;
+    // The same link twice in a group (two feeds of one publisher) shows once.
+    const urls = seenUrls.get(s.clusterId) ?? new Set<string>();
+    if (urls.has(s.urlHash)) continue;
+    urls.add(s.urlHash);
+    seenUrls.set(s.clusterId, urls);
+    out.set(s.clusterId, [
+      ...(out.get(s.clusterId) ?? []),
+      { id: p.data._id, s },
+    ]);
+  }
+  return out;
+}
+
+function othersOf(
+  card: { id: string; s: StoryData },
+  members: Map<string, GroupMember[]>,
+  names: Map<string, string>,
+  readIds: Set<string>,
+): StoryOther[] {
+  const group = card.s.clusterId ? members.get(card.s.clusterId) : undefined;
+  if (!group) return [];
+  return group
+    .filter((m) => m.id !== card.id && m.s.urlHash !== card.s.urlHash)
+    .map((m) => ({
+      id: m.id,
+      siteId: m.s.siteId,
+      siteName: siteNameOf(m.s, names),
+      title: m.s.title,
+      url: m.s.url,
+      publishedAt: m.s.publishedAt,
+      snippet: snippetOf(m.s.feedHtml),
+      read: readIds.has(m.id),
+    }));
+}
+
+const DataRowSchema = z.object({ _id: z.string(), data: z.string() });
 
 // ─── Endpoints ───────────────────────────────────────────────────────────────
 
@@ -338,7 +505,11 @@ async function listSites(
   db: ReaderDb,
   userId: string | null,
   groupIds: string[],
-): Promise<{ ids: string[]; siteSince: Record<string, number> }> {
+): Promise<{
+  ids: string[];
+  siteSince: Record<string, number>;
+  group: boolean;
+}> {
   const groupSites = (mySites: string[]): Set<string> => {
     const out = new Set<string>();
     for (const g of groupIds) {
@@ -349,14 +520,24 @@ async function listSites(
     return out;
   };
   // Signed out: the chosen built-in groups, every site in them.
-  if (userId === null) return { ids: [...groupSites([])], siteSince: {} };
+  if (userId === null)
+    return { ids: [...groupSites([])], siteSince: {}, group: true };
   const prefs = await loadPrefs(db, userId);
-  if (!prefs) return { ids: [], siteSince: {} };
+  if (!prefs) return { ids: [], siteSince: {}, group: true };
   const siteSince = prefs.siteSince ?? {};
+  const group = prefs.groupStories !== false;
   const active = activeSiteIds(prefs, catalog.groupById);
-  if (groupIds.length === 0) return { ids: [...active], siteSince };
+  if (groupIds.length === 0) return { ids: [...active], siteSince, group };
   const chosen = groupSites(prefs.mySites);
-  return { ids: [...active].filter((id) => chosen.has(id)), siteSince };
+  return {
+    ids: [...active].filter((id) => chosen.has(id)),
+    siteSince,
+    group,
+  };
+}
+
+function groupingFor(now: number, siteSince: Record<string, number>): Grouping {
+  return { pendingBefore: now - PENDING_MAX_MS, siteSince };
 }
 
 /** Most stories one "Mark all read" marks; the unread window rarely holds more. */
@@ -374,7 +555,7 @@ export async function readerMarkAllRead(
   userId: string,
   input: { groupIds: string[] },
 ): Promise<{ marked: number }> {
-  const [{ ids: siteIds, siteSince }] = await Promise.all([
+  const [{ ids: siteIds, siteSince, group }] = await Promise.all([
     listSites(deps.db, userId, input.groupIds),
     ensureStoryTable(deps.db),
   ]);
@@ -385,6 +566,7 @@ export async function readerMarkAllRead(
     [...readIds],
     deps.now - MARK_TTL_MS,
     siteSince,
+    group ? groupingFor(deps.now, siteSince) : null,
   );
   const rows = await withD1Retry(() =>
     deps.sql.all(
@@ -421,10 +603,11 @@ export async function readerStories(
   };
   if (userId === null && input.groupIds.length === 0) return empty;
 
-  const [{ ids: siteIds, siteSince }] = await Promise.all([
+  const [{ ids: siteIds, siteSince, group }] = await Promise.all([
     listSites(deps.db, userId, input.groupIds),
     ensureStoryTable(deps.db),
   ]);
+  const grouping = group ? groupingFor(deps.now, siteSince) : null;
   const [readIds, savedIds] = userId
     ? await Promise.all([
         readIdsFor(deps.db, userId, deps.now),
@@ -432,7 +615,7 @@ export async function readerStories(
       ])
     : [new Set<string>(), new Set<string>()];
   const since = deps.now - MARK_TTL_MS;
-  const unread = unreadWhere(siteIds, [...readIds], since, siteSince);
+  const unread = unreadWhere(siteIds, [...readIds], since, siteSince, grouping);
   const unreadCount = siteIds.length ? await countRows(deps.sql, unread) : 0;
 
   // Signed out, nothing is read or saved.
@@ -448,7 +631,7 @@ export async function readerStories(
         ? null
         : input.filter === 'read'
           ? readIds.size
-            ? readWhere(siteIds, [...readIds])
+            ? readWhere(siteIds, [...readIds], grouping)
             : null
           : unread;
   if (!where) return { ...empty, unreadCount };
@@ -459,12 +642,34 @@ export async function readerStories(
     const s = parseStory(r._id, r.data);
     if (s) parsed.push({ id: r._id, s });
   }
-  const names = await userSiteNames(
-    deps.db,
-    parsed.map((p) => p.s.siteId),
-  );
-  const stories = parsed.map(({ id, s }) =>
-    cardOf(id, s, deps, names, readIds.has(id), savedIds.has(id)),
+  // Other versions: not on Saved (saves are explicit, one version each).
+  const members =
+    grouping && input.filter !== 'saved'
+      ? await groupMembers(
+          deps.sql,
+          [
+            ...new Set(
+              parsed.flatMap((p) => (p.s.clusterId ? [p.s.clusterId] : [])),
+            ),
+          ],
+          siteIds,
+          siteSince,
+        )
+      : new Map<string, GroupMember[]>();
+  const names = await userSiteNames(deps.db, [
+    ...parsed.map((p) => p.s.siteId),
+    ...[...members.values()].flatMap((g) => g.map((m) => m.s.siteId)),
+  ]);
+  const stories = parsed.map((p) =>
+    cardOf(
+      p.id,
+      p.s,
+      deps,
+      names,
+      readIds.has(p.id),
+      savedIds.has(p.id),
+      othersOf(p, members, names, readIds),
+    ),
   );
   const last = rows.at(-1);
   const nextCursor =
@@ -486,18 +691,41 @@ export async function readerStory(
 
   let read = false;
   let saved = false;
+  let readIds = new Set<string>();
+  let members = new Map<string, GroupMember[]>();
   if (userId) {
-    const [readIds, savedDoc] = await Promise.all([
+    const [reads, savedDoc, sites] = await Promise.all([
       readIdsFor(deps.db, userId, deps.now),
       withD1Retry(() =>
         deps.db.getDoc(collections.readerSaved, savedId(userId, storyId)),
       ),
+      listSites(deps.db, userId, []),
     ]);
+    readIds = reads;
     read = readIds.has(storyId);
     saved = savedDoc !== null;
+    // Signed out, the reader view keeps the list card's versions instead.
+    if (sites.group && s.clusterId)
+      members = await groupMembers(
+        deps.sql,
+        [s.clusterId],
+        sites.ids,
+        sites.siteSince,
+      );
   }
-  const names = await userSiteNames(deps.db, [s.siteId]);
-  const card = cardOf(storyId, s, deps, names, read, saved);
+  const names = await userSiteNames(deps.db, [
+    s.siteId,
+    ...[...members.values()].flatMap((g) => g.map((m) => m.s.siteId)),
+  ]);
+  const card = cardOf(
+    storyId,
+    s,
+    deps,
+    names,
+    read,
+    saved,
+    othersOf({ id: storyId, s }, members, names, readIds),
+  );
 
   // The server never fetches the story's page. A summary-only feed is shown
   // as is; inside Ugly Studio the client reads the page with the user's own

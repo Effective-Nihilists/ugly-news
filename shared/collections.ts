@@ -22,7 +22,9 @@ import {
   ReaderMarkBatchSchema,
   ReaderPrefsSchema,
   ReaderSavedSchema,
+  ReaderClusterSchema,
   ReaderStorySchema,
+  ReaderStoryVecSchema,
   ReaderUserSiteSchema,
 } from './reader/schemas';
 
@@ -139,7 +141,32 @@ export const collections = defineCollections({
       { fields: { siteId: 1, publishedAt: -1 } },
       { fields: { urlHash: 1 } },
       { fields: { publishedAt: 1 } },
+      { fields: { clusterId: 1 } },
     ],
+  },
+  // Story embeddings for the hourly clustering pass, which reads the last 48
+  // hours by publishedAt and prunes past 72 hours.
+  readerStoryVec: {
+    schema: ReaderStoryVecSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+    indexes: [{ fields: { publishedAt: 1 } }],
+  },
+  // Story groups, read by id only; pruned by firstAt with a scan of a small table.
+  readerCluster: {
+    schema: ReaderClusterSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
   },
   // Per-site poll state, read by id only (no index, so no index writes).
   readerFeed: {

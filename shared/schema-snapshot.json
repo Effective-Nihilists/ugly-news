@@ -333,6 +333,11 @@
         "required": true,
         "nullable": true
       },
+      "clusterId": {
+        "type": "string",
+        "required": false,
+        "nullable": true
+      },
       "feedFullText": {
         "type": "boolean",
         "required": true
@@ -422,8 +427,60 @@
         "fields": {
           "publishedAt": 1
         }
+      },
+      {
+        "fields": {
+          "clusterId": 1
+        }
       }
     ]
+  },
+  "readerStoryVec": {
+    "fields": {
+      "clusterId": {
+        "type": "string",
+        "required": true
+      },
+      "publishedAt": {
+        "type": "number",
+        "required": true
+      },
+      "siteId": {
+        "type": "string",
+        "required": true
+      },
+      "template": {
+        "type": "boolean",
+        "required": true
+      },
+      "vec": {
+        "type": "string",
+        "required": true
+      }
+    },
+    "indexes": [
+      {
+        "fields": {
+          "publishedAt": 1
+        }
+      }
+    ]
+  },
+  "readerCluster": {
+    "fields": {
+      "anchor": {
+        "type": "string",
+        "required": true
+      },
+      "firstAt": {
+        "type": "number",
+        "required": true
+      },
+      "members": {
+        "type": "number",
+        "required": true
+      }
+    }
   },
   "readerFeed": {
     "fields": {
@@ -505,6 +562,10 @@
   },
   "readerPrefs": {
     "fields": {
+      "groupStories": {
+        "type": "boolean",
+        "required": false
+      },
       "groups": {
         "type": "array",
         "items": {

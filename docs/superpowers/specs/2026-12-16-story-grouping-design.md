@@ -1,6 +1,17 @@
 # Grouping the same story from different sites
 
-Status: design, not built. 2026-12-16.
+Status: built 2026-12-16. Where the build differs from the design below, the build wins:
+
+- **Model:** OpenAI text-embedding-3-small at 512 dims through ugly-app's existing
+  `embedGen` (no framework change, no bake-off). Input: cleaned title plus the first 60 words.
+- **Thresholds** (tuned on 2,856 real stories from 152 feeds): join at cosine ≥ 0.70 to a
+  member and ≥ 0.62 to the group anchor; a match from the same site needs ≥ 0.90. Two groups
+  bridged by a story merge only if their anchors are ≥ 0.70 and they share no site.
+- **Never grouped:** comics and humor sites, stories under 6 words, near-identical templates.
+- **Storage:** int8 vectors in `readerStoryVec`, groups of 2+ in `readerCluster`, both kept
+  72 h; the pass compares against a 48 h window in memory. No vector database.
+- **Pending:** a story without a `clusterId` is held back from the list for up to 2 h.
+- **Setting:** "Group the same story" in Settings (`groupStories`, on by default).
 
 ## The problem
 

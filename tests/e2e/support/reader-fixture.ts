@@ -181,3 +181,27 @@ export const SEED_STORIES: SeedStory[] = [
     article: 'feed',
   },
 ];
+
+/**
+ * Other sites' versions of SEED_STORIES[0] (the same event), filed into its
+ * group as the clustering pass would. They never show as cards of their own,
+ * so the pages and counts above are unchanged: the lead card carries them.
+ */
+export const SEED_VERSIONS: SeedStory[] = [
+  {
+    id: 'e2e_01_v2',
+    siteId: 'bbc-top-stories',
+    title: 'Downtown to get protected cycle lanes after council vote',
+    paragraphs: longText('Councillors backed eleven miles of separated lanes'),
+    image: null,
+    article: 'feed',
+  },
+  {
+    id: 'e2e_01_v3',
+    siteId: 'the-verge',
+    title: 'The city finally said yes to protected bike lanes',
+    paragraphs: longText('A two-year fight over curbs and parking ends'),
+    image: null,
+    article: 'feed',
+  },
+];

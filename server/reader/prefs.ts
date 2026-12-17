@@ -48,6 +48,7 @@ function prefsData(p: Prefs): Prefs {
     mySites: p.mySites,
     onboarded: p.onboarded,
     ...(p.trackRead === undefined ? {} : { trackRead: p.trackRead }),
+    ...(p.groupStories === undefined ? {} : { groupStories: p.groupStories }),
   };
 }
 

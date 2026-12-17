@@ -1,11 +1,16 @@
 // The reader's worker handler map, shared by the Node entry (server/index.ts)
 // and the Workers entry (server/workers.ts) so cron and queue behave the same
 // on both runtimes.
-import { getAdapter } from 'ugly-app/server/adapter/workers';
+import {
+  createEmbeddingClient,
+  getAdapter,
+} from 'ugly-app/server/adapter/workers';
 import type { WorkerHandlers } from 'ugly-app/shared';
 import { collections } from '../../shared/collections';
 import type { cronTasks } from '../../shared/cron';
 import { catalog } from '../../shared/reader/catalog';
+import { VEC_DIMS } from './cluster';
+import { runClusterPass, type Embed } from './clusterPass';
 import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { describeError, ingestFeed, type Fetcher } from './ingest';
@@ -32,6 +37,8 @@ export const FEED_CONCURRENCY = 4;
  * Must stay below ingest's IN_FLIGHT_LEASE_MS.
  */
 export const DUE_SLACK_MS = 10 * 60_000;
+/** Passes one chain of readerClusterPass runs at most (300 stories each). */
+export const MAX_CLUSTER_ROUNDS = 50;
 /** Ids per readerFeed id read (D1 binds the list as one JSON parameter). */
 const ID_READ_CHUNK = 100;
 
@@ -199,6 +206,23 @@ export interface ReaderWorkerDeps {
   codec?: () => Promise<ImageCodec>;
   /** Per job: the Images binding and storage. Defaults to the adapter's. */
   pictures?: () => Pick<PrepareStoryDeps, 'images' | 'storage'>;
+  /** Text embeddings for grouping. Defaults to ugly.bot's embedGen. */
+  embed?: Embed;
+}
+
+/** ugly.bot's embedGen (text-embedding-3-small), shortened to VEC_DIMS. */
+const defaultEmbed: Embed = (texts) =>
+  createEmbeddingClient().embedBatch(texts, { dimensions: VEC_DIMS });
+
+/** Queue the grouping pass; a failure only delays grouping to the next hour. */
+async function queueClusterPass(round = 1): Promise<void> {
+  try {
+    await enqueueTask('readerClusterPass', { round });
+  } catch (error) {
+    console.error(
+      `[reader] could not queue the clustering pass; new stories wait for the next hour: ${describeError(error)}`,
+    );
+  }
 }
 
 export function createReaderWorkers(
@@ -208,6 +232,7 @@ export function createReaderWorkers(
   const fetcher = deps.fetcher ?? safeFetch;
   const now = deps.now ?? Date.now;
   const codec = deps.codec ?? noCodec;
+  const embed = deps.embed ?? defaultEmbed;
   const pictures =
     deps.pictures ??
     (() => {
@@ -221,6 +246,9 @@ export function createReaderWorkers(
     // (.uglyapp), so a prepare job starts at once on a free one.
     readerHourly: async () => {
       const due = await dueSiteIds(getDb(), now());
+      // No feed chain this hour: nothing queues the pass at its end, so queue
+      // it here for stories a failed pass left waiting.
+      if (due.length === 0) await queueClusterPass();
       for (const chain of chunks(due, FEED_CHAIN_MAX)) {
         await enqueueTask('readerFeedBatch', {
           siteIds: chain.slice(0, FEED_BATCH_SIZE),
@@ -236,7 +264,11 @@ export function createReaderWorkers(
     },
     readerFeedBatch: async ({ siteIds, rest = [] }) => {
       await runFeedBatch(getDb(), siteIds, now(), fetcher);
-      if (rest.length === 0) return;
+      if (rest.length === 0) {
+        // The hour's last batch: group what the chain imported.
+        await queueClusterPass();
+        return;
+      }
       try {
         await enqueueTask('readerFeedBatch', {
           siteIds: rest.slice(0, FEED_BATCH_SIZE),
@@ -249,6 +281,26 @@ export function createReaderWorkers(
           `[reader] could not queue the next feed batch; ${rest.length} sites wait for the next hour: ${describeError(error)}`,
         );
       }
+    },
+    readerClusterPass: async ({ round = 1 }) => {
+      const adapter = getAdapter();
+      const sql = adapter.sqlite;
+      if (!sql) {
+        console.warn('[reader] no D1 binding; clustering pass skipped');
+        return;
+      }
+      const r = await runClusterPass({ db: getDb(), sql, embed, now: now() });
+      console.log(
+        `[reader] clustering pass ${round}: filed ${r.filed}, embedded ${r.embedded}, joined ${r.joined}, merges ${r.merges}`,
+      );
+      if (!r.more) return;
+      if (round >= MAX_CLUSTER_ROUNDS) {
+        console.warn(
+          `[reader] clustering stopped after ${MAX_CLUSTER_ROUNDS} passes with stories waiting; the next hour continues`,
+        );
+        return;
+      }
+      await queueClusterPass(round + 1);
     },
     readerPrepareStory: async ({ storyId }) => {
       const db = getDb();

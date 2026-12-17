@@ -25,6 +25,11 @@ export interface Prefs {
    * yes; the menu turns it off (owner, 2026-12-15).
    */
   trackRead?: boolean | undefined;
+  /**
+   * Whether the same story from several followed sites shows once, as a
+   * group. Missing means yes.
+   */
+  groupStories?: boolean | undefined;
 }
 
 export type PrefsOp =
@@ -32,7 +37,8 @@ export type PrefsOp =
   | { op: 'siteOn' | 'siteOff'; siteId: string }
   | { op: 'removeMySite'; siteId: string }
   | { op: 'onboarded' }
-  | { op: 'trackRead'; on: boolean };
+  | { op: 'trackRead'; on: boolean }
+  | { op: 'groupStories'; on: boolean };
 
 export function emptyPrefs(): Prefs {
   return {
@@ -109,6 +115,8 @@ export function applyPrefsOp<P extends Prefs>(
       return { ...p, onboarded: true };
     case 'trackRead':
       return { ...p, trackRead: op.on };
+    case 'groupStories':
+      return { ...p, groupStories: op.on };
   }
 }
 

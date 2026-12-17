@@ -8,6 +8,7 @@ export const PrefsDataSchema = z.object({
   mySites: z.array(z.string()),
   onboarded: z.boolean(),
   trackRead: z.boolean().optional(),
+  groupStories: z.boolean().optional(),
 });
 
 export const PrefsOpSchema = z.discriminatedUnion('op', [
@@ -25,6 +26,7 @@ export const PrefsOpSchema = z.discriminatedUnion('op', [
   }),
   z.object({ op: z.literal('onboarded') }),
   z.object({ op: z.literal('trackRead'), on: z.boolean() }),
+  z.object({ op: z.literal('groupStories'), on: z.boolean() }),
 ]);
 
 export const UserSiteSchema = z.object({
@@ -38,6 +40,17 @@ const PreviewItemSchema = z.object({
   title: z.string(),
   url: z.string().nullable(),
   publishedAt: z.number().nullable(),
+});
+
+const StoryOtherSchema = z.object({
+  id: z.string(),
+  siteId: z.string(),
+  siteName: z.string(),
+  title: z.string(),
+  url: z.string(),
+  publishedAt: z.number(),
+  snippet: z.string(),
+  read: z.boolean(),
 });
 
 const StoryCardSchema = z.object({
@@ -60,6 +73,7 @@ const StoryCardSchema = z.object({
   layout: z.enum(['comic', 'visual', 'news']),
   read: z.boolean(),
   saved: z.boolean(),
+  others: z.array(StoryOtherSchema),
 });
 
 const StoryFullSchema = StoryCardSchema.extend({

@@ -5,6 +5,7 @@ import { dbDefaults } from 'ugly-app/shared';
 import { collections } from '../../../shared/collections';
 import type { ReaderStory } from '../../../shared/reader/types';
 import type { ReaderDb } from '../../../server/reader/db';
+import { runClusterPass } from '../../../server/reader/clusterPass';
 import { ingestFeed } from '../../../server/reader/ingest';
 import { readerMark, readerSave } from '../../../server/reader/marks';
 import { UNREAD_COUNT_CAP } from '../../../shared/reader/marks';
@@ -64,6 +65,8 @@ function story(
     imageH: null,
     imageState: 'none',
     prepareAt: null,
+    // Filed by the clustering pass as its own group (see the grouping tests).
+    clusterId: `${siteId}_${n}`,
     ...dbDefaults(),
     ...extra,
   };
@@ -79,6 +82,7 @@ async function subscribe(
     mySites?: string[];
     siteOff?: string[];
     siteSince?: Record<string, number>;
+    groupStories?: boolean;
   } = {},
 ): Promise<void> {
   await db.setDoc(collections.readerPrefs, {
@@ -90,6 +94,9 @@ async function subscribe(
     mySites: extra.mySites ?? [],
     onboarded: true,
     ...(extra.siteSince ? { siteSince: extra.siteSince } : {}),
+    ...(extra.groupStories === undefined
+      ? {}
+      : { groupStories: extra.groupStories }),
     ...dbDefaults(),
   });
 }
@@ -320,6 +327,18 @@ describe('readerStories', () => {
       expect(r.saved).toBe(1);
     }
     await subscribe(['tech']);
+    // Fresh imports wait for the clustering pass before they are listed.
+    const before = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(before.stories).toEqual([]);
+    await runClusterPass({
+      db,
+      sql: deps.sql,
+      now: NOW,
+      embed: () => Promise.reject(new Error('too short to embed')),
+    });
     const r = await readerStories(deps, USER, {
       filter: 'unread',
       groupIds: [],
@@ -590,5 +609,145 @@ describe('readerStory', () => {
     const out = await readerStory(deps, USER, 'the-verge_1');
     expect(out!.read).toBe(true);
     expect(out!.saved).toBe(true);
+  });
+});
+
+describe('grouped stories', () => {
+  // One event from four tech sites, first seen in this order. A fifth story
+  // stands alone.
+  const event = (): ReaderStory[] => [
+    story('the-verge', 5, { clusterId: 'the-verge_5' }),
+    story('techcrunch', 4, { clusterId: 'the-verge_5' }),
+    story('ars-technica', 3, { clusterId: 'the-verge_5' }),
+    story('engadget', 2, { clusterId: 'the-verge_5' }),
+    story('wired', 1),
+  ];
+  const unread = () =>
+    readerStories(deps, USER, { filter: 'unread', groupIds: [] });
+
+  it('shows one card per group, led by its earliest version, with the others on it', async () => {
+    await subscribe(['tech']);
+    await put(...event());
+    const r = await unread();
+    expect(ids(r)).toEqual(['wired_1', 'the-verge_5']);
+    expect(r.unreadCount).toBe(2);
+    const card = r.stories[1]!;
+    expect(card.others.map((o) => o.id)).toEqual([
+      'techcrunch_4',
+      'ars-technica_3',
+      'engadget_2',
+    ]);
+    expect(card.others[0]!.siteName).toBe('TechCrunch');
+    expect(r.stories[0]!.others).toEqual([]);
+  });
+
+  it('each reader sees the group through the sites they follow', async () => {
+    await subscribe(['tech'], { siteOff: ['the-verge', 'techcrunch'] });
+    await put(...event());
+    const r = await unread();
+    const card = r.stories.find((c) => c.id === 'ars-technica_3')!;
+    expect(card.others.map((o) => o.id)).toEqual(['engadget_2']);
+    expect(ids(r)).not.toContain('the-verge_5');
+    expect(ids(r)).not.toContain('engadget_2');
+
+    // Down to one followed member: a plain card.
+    await subscribe(['tech'], {
+      siteOff: ['the-verge', 'techcrunch', 'ars-technica'],
+    });
+    const alone = (await unread()).stories.find((c) => c.id === 'engadget_2')!;
+    expect(alone.others).toEqual([]);
+  });
+
+  it('reading any version folds the whole group out of Unread', async () => {
+    await subscribe(['tech']);
+    await put(...event());
+    // The reader opened a later version from the card's other coverage.
+    await readerMark(
+      db,
+      USER,
+      [{ s: 'ars-technica_3', r: true, at: NOW }],
+      NOW,
+    );
+    const r = await unread();
+    expect(ids(r)).toEqual(['wired_1']);
+    expect(r.unreadCount).toBe(1);
+    const read = await readerStories(deps, USER, {
+      filter: 'read',
+      groupIds: [],
+    });
+    expect(ids(read)).toEqual(['ars-technica_3']);
+    // The Read list shows the version read, with the rest of the group on it.
+    expect(read.stories[0]!.others.map((o) => [o.id, o.read])).toEqual([
+      ['the-verge_5', false],
+      ['techcrunch_4', false],
+      ['engadget_2', false],
+    ]);
+  });
+
+  it('a version arriving after the group was read never shows as new', async () => {
+    await subscribe(['tech']);
+    await put(story('the-verge', 5, { clusterId: 'the-verge_5' }));
+    await readerMark(db, USER, [{ s: 'the-verge_5', r: true, at: NOW }], NOW);
+    await put(story('techcrunch', 1, { clusterId: 'the-verge_5' }));
+    expect(ids(await unread())).toEqual([]);
+  });
+
+  it('stories waiting for the clustering pass are held back for two hours at most', async () => {
+    await subscribe(['tech']);
+    await put(
+      story('the-verge', 1, { clusterId: null }),
+      story('techcrunch', 3, { clusterId: null }),
+      // Imported before grouping existed: no clusterId at all.
+      story('wired', 4, { clusterId: undefined }),
+    );
+    expect(ids(await unread())).toEqual(['techcrunch_3', 'wired_4']);
+  });
+
+  it('turned off, every version shows on its own', async () => {
+    await subscribe(['tech'], { groupStories: false });
+    await put(...event(), story('engadget', 0, { clusterId: null }));
+    const r = await unread();
+    expect(ids(r)).toEqual([
+      'engadget_0',
+      'wired_1',
+      'engadget_2',
+      'ars-technica_3',
+      'techcrunch_4',
+      'the-verge_5',
+    ]);
+    expect(r.stories.every((c) => c.others.length === 0)).toBe(true);
+  });
+
+  it('mark all read marks the group cards, and the groups stay read', async () => {
+    await subscribe(['tech']);
+    await put(...event());
+    const { marked } = await readerMarkAllRead(deps, USER, { groupIds: [] });
+    expect(marked).toBe(2);
+    expect(ids(await unread())).toEqual([]);
+  });
+
+  it('the opened story carries its other versions for a signed-in reader', async () => {
+    await subscribe(['tech']);
+    await put(...event());
+    const out = await readerStory(deps, USER, 'techcrunch_4');
+    expect(out!.others.map((o) => o.id)).toEqual([
+      'the-verge_5',
+      'ars-technica_3',
+      'engadget_2',
+    ]);
+    const signedOut = await readerStory(deps, null, 'techcrunch_4');
+    expect(signedOut!.others).toEqual([]);
+  });
+
+  it('saved stories stay one version each', async () => {
+    await subscribe(['tech']);
+    await put(...event());
+    await readerSave(db, USER, 'techcrunch_4', true, NOW);
+    const r = await readerStories(deps, USER, {
+      filter: 'saved',
+      groupIds: [],
+    });
+    expect(ids(r)).toEqual(['techcrunch_4']);
+    expect(r.stories[0]!.others).toEqual([]);
   });
 });

@@ -81,12 +81,19 @@ export function setRead(
 ): StoriesState {
   const want = new Set(ids);
   let flipped = 0;
+  let changed = false;
   const list = s.list.map((c) => {
-    if (!want.has(c.id) || c.read === read) return c;
-    flipped++;
-    return { ...c, read };
+    // Another site's version on the card (its read mark shows there).
+    const others = c.others.some((o) => want.has(o.id) && o.read !== read)
+      ? c.others.map((o) => (want.has(o.id) ? { ...o, read } : o))
+      : c.others;
+    const flip = want.has(c.id) && c.read !== read;
+    if (!flip && others === c.others) return c;
+    changed = true;
+    if (flip) flipped++;
+    return { ...c, others, ...(flip ? { read } : {}) };
   });
-  if (flipped === 0) return s;
+  if (!changed) return s;
   return {
     ...s,
     list,

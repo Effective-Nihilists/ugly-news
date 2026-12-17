@@ -25,6 +25,12 @@ export type StoryFilter = 'unread' | 'read' | 'saved';
 // under another account. Marks made signed out are never queued.
 const userOutbox = createUserOutbox({ storage: safeStorage() });
 
+/** Saving a story that is not a card of the list: its state lives with the caller. */
+export interface SaveOutside {
+  saved: boolean;
+  onChange: (saved: boolean) => void;
+}
+
 export interface UseStories {
   list: StoryCard[];
   /** Null until the first page arrives. Show it with `formatUnreadCount`. */
@@ -39,7 +45,7 @@ export interface UseStories {
   rebuild: () => void;
   markRead: (ids: string[]) => void;
   markUnread: (id: string) => void;
-  toggleSave: (id: string) => void;
+  toggleSave: (id: string, outside?: SaveOutside) => void;
   mergePrepared: (states: PrepareState[]) => void;
   /** Takes out these sites' stories, except those in `keep`. */
   dropSites: (siteIds: ReadonlySet<string>, keep: ReadonlySet<string>) => void;
@@ -130,11 +136,13 @@ export function useStories(
 
   const mark = useCallback((ids: string[], read: boolean) => {
     const at = Date.now();
-    const flip = new Set(
-      stateRef.current.list
-        .filter((c) => ids.includes(c.id) && c.read !== read)
-        .map((c) => c.id),
-    );
+    const flip = new Set<string>();
+    for (const c of stateRef.current.list) {
+      if (ids.includes(c.id) && c.read !== read) flip.add(c.id);
+      // Another site's version of a card's story, opened in the reader view.
+      for (const o of c.others)
+        if (ids.includes(o.id) && o.read !== read) flip.add(o.id);
+    }
     if (flip.size === 0) return;
     setState((s) => setRead(s, [...flip], read));
     for (const s of flip) outboxRef.current?.add({ s, r: read, at });
@@ -154,10 +162,20 @@ export function useStories(
   );
 
   const toggleSave = useCallback(
-    (id: string) => {
+    (id: string, outside?: SaveOutside) => {
       if (!signedIn) return;
       const current = stateRef.current.list.find((c) => c.id === id);
-      if (!current) return;
+      if (!current) {
+        // A version that is not a card of the list (another site's copy).
+        if (!outside) return;
+        const want = !outside.saved;
+        outside.onChange(want);
+        api.save(id, want).then(outside.onChange, (err: unknown) => {
+          console.error('[reader] saving failed', err);
+          outside.onChange(!want);
+        });
+        return;
+      }
       const want = !current.saved;
       setState((s) => setSaved(s, id, want));
       api.save(id, want).then(

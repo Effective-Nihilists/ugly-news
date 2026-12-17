@@ -33,6 +33,8 @@ export async function subscribe(
           { op: 'onboarded' },
           // A test that turns read tracking off must not leave it off.
           { op: 'trackRead', on: true },
+          // Nor grouping.
+          { op: 'groupStories', on: true },
         ],
       },
     },

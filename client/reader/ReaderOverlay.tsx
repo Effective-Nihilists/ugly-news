@@ -14,10 +14,18 @@ import { ageText, pictureMode } from './storyCard';
 import { SiteName, type SiteAccount } from './SitePopup';
 import { usePageRead } from './studioArticle';
 import { color } from './theme';
+import type { Version } from './versions';
 
 export interface OverlayModel {
   card: StoryCard;
   full: StoryFull | undefined;
+  /**
+   * The group's versions (the same story from other followed sites), the list
+   * card's first. Absent or one long: the story stands alone.
+   */
+  versions?: Version[];
+  /** Show another version in place. */
+  showVersion?: (id: string) => void;
   signedIn: boolean;
   hasPrev: boolean;
   hasNext: boolean;
@@ -69,6 +77,145 @@ function Picture({ card }: { card: StoryCard }): React.ReactElement | null {
         ...(w && h ? { aspectRatio: `${w} / ${h}` } : {}),
       }}
     />
+  );
+}
+
+/**
+ * The sources of a grouped story, under its byline: one chip per site, the
+ * one on screen filled. Wraps rather than scrolls, so no sideways gesture
+ * competes with the pages behind (owner, 2026-12-16).
+ */
+function SourceChips({
+  versions,
+  shownId,
+  onShow,
+}: {
+  versions: Version[];
+  shownId: string;
+  onShow: (id: string) => void;
+}): React.ReactElement {
+  return (
+    <div
+      data-id="story-sources"
+      role="group"
+      aria-label={`${versions.length} sources`}
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 8,
+        margin: '0 0 18px',
+      }}
+    >
+      {versions.map((v) => {
+        const on = v.id === shownId;
+        return (
+          <Pressable
+            key={v.id}
+            as="button"
+            data-id={`story-source-${v.id}`}
+            aria-pressed={on}
+            onPress={() => {
+              if (!on) onShow(v.id);
+            }}
+            style={{
+              minHeight: 36,
+              padding: '0 14px',
+              border: 0,
+              borderRadius: 18,
+              font: 'inherit',
+              fontSize: 14,
+              fontWeight: 700,
+              background: on ? color('on') : color('chip'),
+              color: on ? color('onInk') : color('text'),
+            }}
+          >
+            {v.siteName}
+          </Pressable>
+        );
+      })}
+    </div>
+  );
+}
+
+/** After the story: the other sites' versions, each a headline to open. */
+function OtherCoverage({
+  versions,
+  shownId,
+  onShow,
+}: {
+  versions: Version[];
+  shownId: string;
+  onShow: (id: string) => void;
+}): React.ReactElement {
+  const rest = versions.filter((v) => v.id !== shownId);
+  return (
+    <section
+      data-id="other-coverage"
+      aria-label="Other coverage"
+      style={{
+        marginTop: 32,
+        paddingTop: 20,
+        borderTop: `1px solid ${color('line')}`,
+      }}
+    >
+      <h2 style={{ margin: '0 0 12px', fontSize: 18, fontWeight: 800 }}>
+        Other coverage
+      </h2>
+      {rest.map((v) => (
+        <Pressable
+          key={v.id}
+          as="button"
+          data-id={`other-coverage-${v.id}`}
+          onPress={() => {
+            onShow(v.id);
+          }}
+          style={{
+            display: 'block',
+            width: '100%',
+            padding: '10px 0',
+            border: 0,
+            background: 'none',
+            font: 'inherit',
+            color: 'inherit',
+            textAlign: 'start',
+          }}
+        >
+          <span style={{ display: 'block', fontSize: 14 }}>
+            <b>{v.siteName}</b>{' '}
+            <span style={{ color: color('muted') }}>
+              {ageText(v.publishedAt, Date.now())}
+              {v.read ? ', read' : ''}
+            </span>
+          </span>
+          <span
+            style={{
+              display: 'block',
+              fontSize: 18,
+              fontWeight: 800,
+              lineHeight: 1.15,
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {v.title}
+          </span>
+          {v.snippet && (
+            <span
+              style={{
+                display: '-webkit-box',
+                WebkitBoxOrient: 'vertical',
+                WebkitLineClamp: 2,
+                overflow: 'hidden',
+                marginTop: 4,
+                fontSize: 15,
+                color: color('muted'),
+              }}
+            >
+              {v.snippet}
+            </span>
+          )}
+        </Pressable>
+      ))}
+    </section>
   );
 }
 
@@ -352,6 +499,8 @@ export function ReaderOverlay({
   const page = usePageRead(m?.full);
   if (!m) return null;
   const { card } = m;
+  const versions = m.versions && m.versions.length > 1 ? m.versions : null;
+  const showVersion = m.showVersion;
   return (
     <div
       role="dialog"
@@ -413,6 +562,13 @@ export function ReaderOverlay({
             >
               {card.title}
             </h1>
+            {versions && showVersion && (
+              <SourceChips
+                versions={versions}
+                shownId={card.id}
+                onShow={showVersion}
+              />
+            )}
             <Picture card={card} />
             <ReaderView
               card={card}
@@ -423,6 +579,13 @@ export function ReaderOverlay({
               showOriginal={false}
               sidePad={0}
             />
+            {versions && showVersion && (
+              <OtherCoverage
+                versions={versions}
+                shownId={card.id}
+                onShow={showVersion}
+              />
+            )}
           </article>
         </SimpleScrollView>
       </div>

@@ -16,7 +16,15 @@ Everything a human or LLM agent needs to know about the framework is in those tw
 # The simple reader (built 2026-12-14, live 2026-12-15)
 
 Ugly News is being rebuilt as a Feedly/Flipboard-style reader: real posts from catalog sites,
-no AI anywhere. The design is `docs/superpowers/specs/2026-12-14-simple-reader-design.md`.
+no AI except embeddings for grouping. The design is `docs/superpowers/specs/2026-12-14-simple-reader-design.md`.
+
+Story grouping (built 2026-12-16, spec `docs/superpowers/specs/2026-12-16-story-grouping-design.md`):
+an hourly pass (`server/reader/clusterPass.ts`, queued after the last feed batch) embeds new
+stories (OpenAI text-embedding-3-small, 512 dims, via `createEmbeddingClient`; the only AI
+call, enforced by `tests/unit/reader/no-ai.test.ts`) and files them into global clusters
+(`server/reader/cluster.ts`). Each user sees a cluster through their own sites
+(`server/reader/stories.ts`). Tune thresholds with `scripts/reader/cluster-local.ts` on a
+copy of prod stories in `local/`.
 
 - `shared/reader/catalog.json` holds the groups and built-in sites; `shared/reader/catalog.ts`
   turns it into ids (a site is identified by its feed address).

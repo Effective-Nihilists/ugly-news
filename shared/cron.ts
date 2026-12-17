@@ -42,6 +42,15 @@ export const cronTasks = defineWorkers({
     timeout: 180_000,
   }),
 
+  // Group the stories imported since the last pass (the same event from
+  // several sites). Queued by the last feed batch of the hour; queues itself
+  // again while stories are waiting.
+  readerClusterPass: defineWorker({
+    input: z.object({ round: z.number().int().min(1).optional() }),
+    description: 'Group new stories about the same event from several sites',
+    timeout: 120_000,
+  }),
+
   // The next step of a daily clean-up that ran out of its batch budget.
   readerDailyStep: defineWorker({
     input: z.object({ round: z.number().int().min(1) }),

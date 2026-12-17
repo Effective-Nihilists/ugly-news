@@ -40,6 +40,38 @@ export const ReaderStorySchema = z.object({
   imageH: z.number().nullable(),
   imageState: z.enum(readerImageStates),
   prepareAt: z.number().nullable(),
+  /**
+   * The story's group: the same event from several sites (see
+   * server/reader/cluster.ts). Null from import until the hourly clustering
+   * pass sets it (the story's own id when it joined no group); missing on
+   * stories imported before grouping existed. Lists leave a null story out
+   * for its first two hours, so it first appears already grouped.
+   */
+  clusterId: z.string().nullable().optional(),
+});
+
+/**
+ * A story's embedding, kept for the clustering pass's 48-hour window and
+ * pruned after 72 hours. `_id` = the story id. The vector is int8, base64.
+ */
+export const ReaderStoryVecSchema = z.object({
+  siteId: z.string(),
+  publishedAt: z.number(),
+  clusterId: z.string(),
+  vec: z.string(),
+  /** A repeating title on its own site ("Morning Edition"): never a candidate. */
+  template: z.boolean(),
+});
+
+/**
+ * One group of stories about the same event. `_id` = its first story's id.
+ * `anchor` is the mean vector of the first members (int8, base64), frozen
+ * after ANCHOR_MEMBERS so a long story cannot drift. Pruned after 72 hours.
+ */
+export const ReaderClusterSchema = z.object({
+  firstAt: z.number(),
+  members: z.number(),
+  anchor: z.string(),
 });
 
 /** Per-site poll state. `_id = siteId`. Created on the first check. */
@@ -89,6 +121,8 @@ export const ReaderPrefsSchema = z.object({
   siteSince: z.record(z.string(), z.number()).optional(),
   /** Missing means yes: pages and opened stories mark read. */
   trackRead: z.boolean().optional(),
+  /** Missing means yes: the same story from several sites shows once. */
+  groupStories: z.boolean().optional(),
 });
 
 /** One read/unread decision. `at` is the client's time of the action. */

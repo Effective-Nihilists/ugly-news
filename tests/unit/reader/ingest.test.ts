@@ -578,6 +578,7 @@ describe('reader workers', () => {
     clock = NOW + HOUR;
     await workers.readerHourly();
     const ids = enqueued.flatMap((e) => {
+      if (e.name !== 'readerFeedBatch') return [];
       const input = e.input as { siteIds: string[]; rest?: string[] };
       return [...input.siteIds, ...(input.rest ?? [])];
     });

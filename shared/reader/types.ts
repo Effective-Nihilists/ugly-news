@@ -5,8 +5,10 @@ import type {
   ReaderImagesDaySchema,
   ReaderMarkBatchSchema,
   ReaderPrefsSchema,
+  ReaderClusterSchema,
   ReaderSavedSchema,
   ReaderStorySchema,
+  ReaderStoryVecSchema,
   ReaderUserSiteSchema,
 } from './schemas';
 
@@ -17,9 +19,23 @@ export type ReaderPrefs = InferDocType<typeof ReaderPrefsSchema>;
 export type ReaderMarkBatch = InferDocType<typeof ReaderMarkBatchSchema>;
 export type ReaderSaved = InferDocType<typeof ReaderSavedSchema>;
 export type ReaderImagesDay = InferDocType<typeof ReaderImagesDaySchema>;
+export type ReaderStoryVec = InferDocType<typeof ReaderStoryVecSchema>;
+export type ReaderCluster = InferDocType<typeof ReaderClusterSchema>;
 
 /** The picture states a card shows; the importer's `todo` reads as `pending`. */
 export type StoryCardImageState = 'none' | 'pending' | 'ready' | 'failed';
+
+/** Another site's version of a card's story (same group, a site the reader follows). */
+export interface StoryOther {
+  id: string;
+  siteId: string;
+  siteName: string;
+  title: string;
+  url: string;
+  publishedAt: number;
+  snippet: string;
+  read: boolean;
+}
 
 /** One story in a list. */
 export interface StoryCard {
@@ -36,6 +52,8 @@ export interface StoryCard {
   layout: StoryLayout;
   read: boolean;
   saved: boolean;
+  /** Other sites' versions, oldest first; empty when the story stands alone. */
+  others: StoryOther[];
 }
 
 /** One story opened in the reader. */

@@ -18,7 +18,12 @@ import { dbDefaults } from 'ugly-app/shared';
 import { collections } from '../../../shared/collections';
 import { catalog } from '../../../shared/reader/catalog';
 import type { ReaderStory } from '../../../shared/reader/types';
-import { E2E_DB_PATH, SEED_STORIES, type SeedStory } from './reader-fixture';
+import {
+  E2E_DB_PATH,
+  SEED_STORIES,
+  SEED_VERSIONS,
+  type SeedStory,
+} from './reader-fixture';
 
 interface SyncDb {
   prepare(sql: string): {
@@ -69,7 +74,7 @@ await db.getDoc(collections.readerFeed, '');
 // rewritten in place, not deleted first, so the phone and computer specs can
 // seed at the same time (each for its own account) without either one seeing
 // an empty table.
-const ids = SEED_STORIES.map((s) => s.id);
+const ids = [...SEED_STORIES, ...SEED_VERSIONS].map((s) => s.id);
 await sqlite.run(
   `DELETE FROM "readerStory" WHERE _id NOT IN (${ids.map(() => '?').join(',')})`,
   ids,
@@ -86,7 +91,11 @@ await sqlite.run('DELETE FROM "readerPrefs" WHERE _id = ?', [userId]);
 
 const now = Date.now();
 
-function toDoc(s: SeedStory, i: number): ReaderStory {
+function toDoc(
+  s: SeedStory,
+  i: number,
+  group: { clusterId: string; seenAt: number } | null = null,
+): ReaderStory {
   const html = s.paragraphs.map((p) => `<p>${p}</p>`).join('');
   return {
     _id: s.id,
@@ -96,8 +105,8 @@ function toDoc(s: SeedStory, i: number): ReaderStory {
     url: `https://example.com/${s.id}`,
     title: s.title,
     author: s.author ?? null,
-    publishedAt: now - (i + 1) * 60_000,
-    firstSeenAt: now - (i + 1) * 60_000,
+    publishedAt: group ? group.seenAt : now - (i + 1) * 60_000,
+    firstSeenAt: group ? group.seenAt : now - (i + 1) * 60_000,
     feedHtml: html,
     feedFullText: s.article !== 'preview',
     imageSrc: s.image ? s.image.src : null,
@@ -107,12 +116,24 @@ function toDoc(s: SeedStory, i: number): ReaderStory {
     imageState: s.image ? s.image.state : 'none',
     // A pending picture stays pending: it was "just" queued.
     prepareAt: now,
+    // Already grouped, as the hourly clustering pass leaves stories.
+    clusterId: group ? group.clusterId : s.id,
     ...dbDefaults(),
   };
 }
 
 for (const [i, s] of SEED_STORIES.entries()) {
   await db.setDoc(collections.readerStory, toDoc(s, i));
+}
+// The lead (SEED_STORIES[0]) was first seen a minute ago; its versions after.
+for (const [i, s] of SEED_VERSIONS.entries()) {
+  await db.setDoc(
+    collections.readerStory,
+    toDoc(s, i, {
+      clusterId: SEED_STORIES[0]!.id,
+      seenAt: now - 30_000 + i * 1_000,
+    }),
+  );
 }
 
 // A feed an earlier run wrote as failing goes back to never checked, so

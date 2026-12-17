@@ -18,7 +18,7 @@ import { catalog } from '../../shared/reader/catalog';
 import type { StoryFull } from '../../shared/reader/types';
 import { useRouter } from '../router';
 import { useReaderApi, useUserId } from './api';
-import { onPrefsChanged } from './siteDrops';
+import { onPrefsChanged, onRegroup } from './siteDrops';
 import type { FilterModel, ReaderGroup } from './Landing';
 import { createStore, MenuPopup } from './MenuPopup';
 import { readAhead } from './studioArticle';
@@ -335,6 +335,7 @@ export function useReaderSession({
   }, [router]);
 
   const { rebuild } = stories;
+  useEffect(() => onRegroup(rebuild), [rebuild]);
   // The Unread list in view, all read at once; then a fresh list.
   const markAllRead = useCallback(async () => {
     await api.markAllRead(selected);

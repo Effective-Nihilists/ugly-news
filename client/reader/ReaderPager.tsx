@@ -42,6 +42,7 @@ import { onSitesDropped } from './siteDrops';
 import { progressOf } from './storiesState';
 import { color } from './theme';
 import { usePrepareAhead } from './usePrepareAhead';
+import { versionCard, versionsOf } from './versions';
 
 // On a phone the menu button sits at the bottom left, so the menu rises from
 // the bottom (feedback 2026-12-16).
@@ -189,7 +190,21 @@ export function ReaderPager({
   const openAt = openId ? list.findIndex((c) => c.id === openId) : -1;
   const openCard = openAt >= 0 ? list[openAt] : undefined;
   const afterOpen = openAt >= 0 ? list[openAt + 1] : undefined;
-  const { fulls } = useFullStories([openCard?.id, afterOpen?.id], userId);
+  // Another site's version of the open story, picked in the reader view.
+  const [versionId, setVersionId] = useState<string | null>(null);
+  const [versionSaved, setVersionSaved] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    setVersionId(null);
+  }, [openId]);
+  const { fulls } = useFullStories(
+    [openCard?.id, afterOpen?.id, versionId ?? undefined],
+    userId,
+  );
+  const shownCard =
+    openCard && versionId
+      ? (versionCard(openCard, versionId, fulls[versionId], versionSaved) ??
+        openCard)
+      : openCard;
   // Prepare ahead of the open story, or of the page on screen.
   const firstOnPage = useMemo(() => {
     let n = 0;
@@ -342,10 +357,16 @@ export function ReaderPager({
   );
 
   const overlayModel: OverlayModel | null = useMemo(() => {
-    if (!openCard) return null;
+    if (!openCard || !shownCard) return null;
+    const lead = shownCard.id === openCard.id;
     return {
-      card: openCard,
-      full: fulls[openCard.id],
+      card: shownCard,
+      full: fulls[shownCard.id],
+      versions: versionsOf(openCard),
+      showVersion: (id: string) => {
+        if (latest.current.trackRead) markRead([id]);
+        setVersionId(id === openCard.id ? null : id);
+      },
       signedIn,
       hasPrev: openAt > 0,
       hasNext: openAt + 1 < list.length,
@@ -359,11 +380,18 @@ export function ReaderPager({
         overlay.current?.hide();
       },
       toggleSave: () => {
-        toggleSave(openCard.id);
+        if (lead) toggleSave(openCard.id);
+        else
+          toggleSave(shownCard.id, {
+            saved: shownCard.saved,
+            onChange: (saved) => {
+              setVersionSaved((m) => ({ ...m, [shownCard.id]: saved }));
+            },
+          });
       },
       toggleRead: () => {
-        if (openCard.read) markUnread(openCard.id);
-        else markRead([openCard.id]);
+        if (shownCard.read) markUnread(shownCard.id);
+        else markRead([shownCard.id]);
       },
       signIn: session.signIn,
       account,
@@ -373,6 +401,7 @@ export function ReaderPager({
     account,
     phone,
     openCard,
+    shownCard,
     openAt,
     fulls,
     signedIn,

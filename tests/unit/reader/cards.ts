@@ -16,6 +16,7 @@ export function card(id: string, over: Partial<StoryCard> = {}): StoryCard {
     layout: 'news',
     read: false,
     saved: false,
+    others: [],
     ...over,
   };
 }

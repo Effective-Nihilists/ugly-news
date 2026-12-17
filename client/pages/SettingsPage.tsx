@@ -20,6 +20,7 @@ import { activeSiteIds } from '../../shared/reader/subscriptions';
 import type { StoryCard, StoryFull } from '../../shared/reader/types';
 import { useReaderApi, useUserId } from '../reader/api';
 import { createStore } from '../reader/MenuPopup';
+import { announceRegroup } from '../reader/siteDrops';
 import { ReaderOverlay, type OverlayModel } from '../reader/ReaderOverlay';
 import { ageText } from '../reader/storyCard';
 import { color, installTheme } from '../reader/theme';
@@ -92,6 +93,83 @@ const row: React.CSSProperties = {
   gap: 12,
   flexWrap: 'wrap',
 };
+
+/** A setting that is on or off: the title, a note under it, and a switch. */
+function SwitchRow({
+  dataId,
+  on,
+  title,
+  note,
+  onToggle,
+}: {
+  dataId: string;
+  on: boolean;
+  title: string;
+  note: string;
+  onToggle: () => void;
+}): React.ReactElement {
+  return (
+    <Pressable
+      as="button"
+      aria-pressed={on}
+      data-id={dataId}
+      onPress={onToggle}
+      style={{
+        ...row,
+        width: '100%',
+        minHeight: 52,
+        border: 0,
+        borderTop: `1px solid ${color('line')}`,
+        background: 'none',
+        color: 'inherit',
+        font: 'inherit',
+        fontWeight: 700,
+        textAlign: 'start',
+        justifyContent: 'space-between',
+        flexWrap: 'nowrap',
+      }}
+    >
+      <span>
+        {title}
+        <span
+          style={{
+            display: 'block',
+            fontWeight: 400,
+            fontSize: 14,
+            color: color('muted'),
+          }}
+        >
+          {note}
+        </span>
+      </span>
+      <span
+        aria-hidden="true"
+        style={{
+          flex: 'none',
+          width: 46,
+          height: 28,
+          borderRadius: 14,
+          background: on ? color('bg') : color('line'),
+          position: 'relative',
+          transition: 'background 0.15s',
+        }}
+      >
+        <span
+          style={{
+            position: 'absolute',
+            top: 3,
+            left: on ? 21 : 3,
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            background: '#fff',
+            transition: 'left 0.15s',
+          }}
+        />
+      </span>
+    </Pressable>
+  );
+}
 
 /** Saved stories: newest saved first, a page at a time. */
 function useSaved(signedIn: boolean): {
@@ -177,6 +255,7 @@ export default function SettingsPage({
   const showSettings = !tabbed || tabbed.show === 'settings';
   const saved = useSaved(m.signedIn && showSaved);
   const trackRead = m.prefs.trackRead !== false;
+  const groupStories = m.prefs.groupStories !== false;
   const active = useMemo(
     () => activeSiteIds(m.prefs, catalog.groupById),
     [m.prefs],
@@ -443,67 +522,28 @@ export default function SettingsPage({
               )}
               {showSettings && (
                 <Section title="Reading">
-                  <Pressable
-                    as="button"
-                    aria-pressed={trackRead}
-                    data-id="settings-track-read"
-                    onPress={() => {
+                  <SwitchRow
+                    dataId="settings-track-read"
+                    on={trackRead}
+                    title="Track read status"
+                    note="Stories you pass or open leave the Unread list."
+                    onToggle={() => {
                       void m.change([{ op: 'trackRead', on: !trackRead }]);
                     }}
-                    style={{
-                      ...row,
-                      width: '100%',
-                      minHeight: 52,
-                      border: 0,
-                      borderTop: `1px solid ${color('line')}`,
-                      background: 'none',
-                      color: 'inherit',
-                      font: 'inherit',
-                      fontWeight: 700,
-                      textAlign: 'start',
-                      justifyContent: 'space-between',
-                      flexWrap: 'nowrap',
+                  />
+                  <SwitchRow
+                    dataId="settings-group-stories"
+                    on={groupStories}
+                    title="Group the same story"
+                    note="When several sites you follow report one story, it shows once, with the other sites a tap away."
+                    onToggle={() => {
+                      void m
+                        .change([{ op: 'groupStories', on: !groupStories }])
+                        .then((ok) => {
+                          if (ok) announceRegroup();
+                        });
                     }}
-                  >
-                    <span>
-                      Track read status
-                      <span
-                        style={{
-                          display: 'block',
-                          fontWeight: 400,
-                          fontSize: 14,
-                          color: color('muted'),
-                        }}
-                      >
-                        Stories you pass or open leave the Unread list.
-                      </span>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        flex: 'none',
-                        width: 46,
-                        height: 28,
-                        borderRadius: 14,
-                        background: trackRead ? color('bg') : color('line'),
-                        position: 'relative',
-                        transition: 'background 0.15s',
-                      }}
-                    >
-                      <span
-                        style={{
-                          position: 'absolute',
-                          top: 3,
-                          left: trackRead ? 21 : 3,
-                          width: 22,
-                          height: 22,
-                          borderRadius: 11,
-                          background: '#fff',
-                          transition: 'left 0.15s',
-                        }}
-                      />
-                    </span>
-                  </Pressable>
+                  />
                 </Section>
               )}
               {showSettings && (

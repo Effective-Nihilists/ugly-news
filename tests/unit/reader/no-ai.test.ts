@@ -2,8 +2,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// The reader never calls AI. Nothing under server/ or shared/ may import an
-// AI helper or reach into the retired server/news/ai module.
+// The reader never generates text or pictures with AI. The one AI use is text
+// embeddings for grouping the same story from several sites (owner,
+// 2026-12-16), and only server/reader/workers.ts may create the client.
+// Nothing under server/ or shared/ may import any other AI helper or reach
+// into the retired server/news/ai module.
 const root = resolve(__dirname, '../../..');
 const FORBIDDEN =
   /\b(textGen|imageGen|embed|vectorize|franc)\b|\/news\/ai|(^|\/)ai$/;
@@ -42,5 +45,16 @@ describe('no AI in the reader', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it('only the reader workers create an embedding client', () => {
+    const users: string[] = [];
+    for (const dir of ['server', 'shared', 'client']) {
+      for (const file of walk(join(root, dir))) {
+        if (/\bcreateEmbeddingClient\b/.test(readFileSync(file, 'utf8')))
+          users.push(file.slice(root.length + 1));
+      }
+    }
+    expect(users).toEqual(['server/reader/workers.ts']);
   });
 });
