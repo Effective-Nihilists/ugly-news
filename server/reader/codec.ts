@@ -22,7 +22,7 @@ export type ConvertResult =
 
 /**
  * Turns a fetched lead picture into a WebP at most `maxWidth` wide (never upscaled).
- * GIFs and animated pictures stay as they are. The header is read first, so a
+ * GIFs, AVIFs and animated pictures stay as they are. The header is read first, so a
  * picture over MAX_PIXELS is rejected without ever being decoded.
  */
 export async function convertPicture(
@@ -32,7 +32,10 @@ export async function convertPicture(
 ): Promise<ConvertResult> {
   const info = imageSize(bytes);
   if (!info) return { kind: 'reject', reason: 'unknown-type' };
-  if (info.type === 'gif' || info.animated)
+  // The codec has no AVIF decoder: an AVIF is shown from the publisher, as
+  // phones and browsers read it (feedback 2026-12-17: every picture from The
+  // Nation failed, leaving its stories blank, once the Images cap was spent).
+  if (info.type === 'gif' || info.type === 'avif' || info.animated)
     return { kind: 'original', width: info.width, height: info.height };
   if (info.width * info.height > MAX_PIXELS)
     return { kind: 'reject', reason: 'too-large' };

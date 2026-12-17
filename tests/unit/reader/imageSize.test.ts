@@ -46,6 +46,23 @@ describe('imageSize', () => {
     });
   });
 
+  it('reads an avif size from its ispe property', () => {
+    expect(imageSize(fixture('small.avif'))).toEqual({
+      type: 'avif',
+      width: 40,
+      height: 24,
+      animated: false,
+    });
+    // Another ISO media file (an MP4) is not a picture.
+    const mp4 = fixture('small.avif').slice();
+    mp4.set(utf8('isom'), 8);
+    mp4.set(utf8('mp41'), 16);
+    mp4.set(utf8('mp42'), 20);
+    mp4.set(utf8('mif1'), 24);
+    mp4.set(utf8('miaf'), 28);
+    expect(imageSize(mp4)).toBeNull();
+  });
+
   it('flags an animated gif', () => {
     expect(imageSize(fixture('animated.gif'))).toEqual({
       type: 'gif',

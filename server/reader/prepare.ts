@@ -336,7 +336,7 @@ async function preparePicture(
     if (result.kind === 'webp')
       return await store(storyId, s.publishedAt, result, deps);
     if (result.kind === 'original') {
-      // A still GIF without the binding: shown from the publisher.
+      // A still GIF or an AVIF without the binding: shown from the publisher.
       return {
         imageState: 'ready',
         imageKey: null,

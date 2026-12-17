@@ -141,6 +141,16 @@ describe('convertPicture', () => {
     expect(codec.decode).not.toHaveBeenCalled();
   });
 
+  it('keeps an avif as the original: the codec cannot decode it', async () => {
+    const codec = fakeCodec();
+    expect(await convertPicture(codec, fixture('small.avif'), opts)).toEqual({
+      kind: 'original',
+      width: 40,
+      height: 24,
+    });
+    expect(codec.decode).not.toHaveBeenCalled();
+  });
+
   it('rejects bytes that are not a picture', async () => {
     const codec = fakeCodec();
     const r = await convertPicture(

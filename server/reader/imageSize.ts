@@ -1,4 +1,4 @@
-export type ImageType = 'jpeg' | 'png' | 'webp' | 'gif';
+export type ImageType = 'jpeg' | 'png' | 'webp' | 'gif' | 'avif';
 
 export interface ImageInfo {
   type: ImageType;
@@ -9,8 +9,8 @@ export interface ImageInfo {
 
 /**
  * Reads a picture's type and size from its header bytes, without decoding it.
- * Returns null for anything that is not a JPEG, PNG, WebP or GIF (an HTML error
- * page served as an image, a truncated file, an SVG).
+ * Returns null for anything that is not a JPEG, PNG, WebP, GIF or AVIF (an HTML
+ * error page served as an image, a truncated file, an SVG).
  */
 export function imageSize(bytes: Uint8Array): ImageInfo | null {
   const info = readHeader(bytes);
@@ -25,6 +25,7 @@ function readHeader(b: Uint8Array): ImageInfo | null {
     return png(b);
   if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP') return webp(b);
   if (ascii(b, 0, 6) === 'GIF87a' || ascii(b, 0, 6) === 'GIF89a') return gif(b);
+  if (ascii(b, 4, 4) === 'ftyp') return avif(b);
   return null;
 }
 
@@ -157,6 +158,42 @@ function webp(b: Uint8Array): ImageInfo | null {
       };
     }
     return null;
+  });
+}
+
+/** How far into an AVIF its size is looked for: the meta box comes first. */
+const AVIF_HEADER_BYTES = 64 * 1024;
+
+/**
+ * An AVIF (an ISO media file with an avif/avis brand). Its size is in the
+ * `ispe` properties; a grid picture has one per tile and one for the whole,
+ * so the largest is the picture's. Some publishers (The Nation) serve AVIF
+ * whatever the request accepts.
+ */
+function avif(b: Uint8Array): ImageInfo | null {
+  return safely(() => {
+    const ftypSize = u32be(b, 0);
+    const brands: string[] = [ascii(b, 8, 4)];
+    for (let at = 16; at + 4 <= Math.min(ftypSize, b.length); at += 4)
+      brands.push(ascii(b, at, 4));
+    const still = brands.includes('avif');
+    const sequence = brands.includes('avis');
+    if (!still && !sequence) return null;
+    let width = 0;
+    let height = 0;
+    const end = Math.min(b.length, AVIF_HEADER_BYTES) - 16;
+    for (let at = 4; at <= end; at++) {
+      // 'ispe': a full box, version and flags, then 32-bit width and height.
+      if (b[at] !== 0x69 || ascii(b, at, 4) !== 'ispe') continue;
+      const w = u32be(b, at + 8);
+      const h = u32be(b, at + 12);
+      if (w * h > width * height) {
+        width = w;
+        height = h;
+      }
+    }
+    if (width === 0) return null;
+    return { type: 'avif', width, height, animated: sequence && !still };
   });
 }
 
