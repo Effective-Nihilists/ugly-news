@@ -12,6 +12,7 @@ import {
   ensureNewsletters,
   isListMail,
   isSignUpMail,
+  isWelcomeMail,
   issueItem,
   issuePicture,
   newsletterIdOf,
@@ -79,9 +80,31 @@ function deps(db: ReaderDb, over: Record<string, unknown> = {}) {
     now: NOW,
     confirm: vi.fn(async () => ({ ok: true, detail: 'HTTP 200 from x' })),
     forward: vi.fn(async () => {}),
+    // The model: two stories, the first with the email's link and picture.
+    read: vi.fn(async (_system: string, _user: string) =>
+      JSON.stringify(NEWS_ANSWER),
+    ),
     ...over,
   };
 }
+
+const NEWS_ANSWER = {
+  kind: 'news',
+  stories: [
+    {
+      title: 'Markets slide as rates rise',
+      text: 'Stocks fell on Tuesday.\n\nBonds rallied.',
+      link: 'L1',
+      image: 'I1',
+    },
+    {
+      title: 'Oil steady',
+      text: 'Crude held at $80.',
+      link: null,
+      image: null,
+    },
+  ],
+};
 
 /** A newsletter site, as the registry makes it. */
 const SITE: CatalogSite = {
@@ -262,7 +285,14 @@ describe('helpers', () => {
     expect(isSignUpMail({ subject: 'Please confirm your subscription' })).toBe(
       true,
     );
-    expect(isSignUpMail({ subject: 'Welcome to Morning Brew!' })).toBe(true);
+    expect(isSignUpMail({ subject: 'Welcome to Morning Brew!' })).toBe(false);
+    expect(isWelcomeMail({ subject: 'Welcome to Morning Brew!' })).toBe(true);
+    expect(
+      isWelcomeMail({ subject: 'Your free resources (and a 60-second setup)' }),
+    ).toBe(true);
+    expect(isWelcomeMail({ subject: 'Markets slide as rates rise' })).toBe(
+      false,
+    );
     expect(isSignUpMail({ subject: 'Markets slide as rates rise' })).toBe(
       false,
     );
@@ -274,14 +304,20 @@ describe('receiveNewsletter', () => {
     resetNewsletterRegistry();
   });
 
-  it('makes a site for a new sender and files each issue once', async () => {
+  it('makes a site for a new sender and files each story once', async () => {
     const { db, stored, made } = fakeDb();
     const d = deps(db);
     const r1 = await receiveNewsletter(d, mail());
     const r2 = await receiveNewsletter(d, mail());
     const id = newsletterIdOf('from:crew@morningbrew.com');
-    expect(r1).toMatchObject({ kind: 'story', siteId: id, saved: true });
-    expect(r2).toMatchObject({ kind: 'story', siteId: id, saved: false });
+    expect(r1).toMatchObject({ kind: 'stories', siteId: id, saved: 2 });
+    expect(r2).toMatchObject({ kind: 'stories', siteId: id, saved: 0 });
+    // The model saw the email as text, links and pictures by id.
+    const prompt = d.read.mock.calls[0]![1];
+    expect(prompt).toContain('Subject: Markets slide as rates rise');
+    expect(prompt).toContain('[View in browser](L1)');
+    expect(prompt).toContain('[image I1]');
+    expect(prompt).not.toContain('logo.png');
     expect(made).toHaveLength(1);
     expect(made[0]).toMatchObject({
       _id: id,
@@ -289,15 +325,66 @@ describe('receiveNewsletter', () => {
       siteUrl: 'https://morningbrew.com/',
     });
     expect(catalog.siteById.get(id)?.groupIds).toEqual(['newsletters']);
-    expect(stored).toHaveLength(1);
+    expect(stored).toHaveLength(2);
     expect(stored[0]).toMatchObject({
       siteId: id,
       title: 'Markets slide as rates rise',
+      url: 'https://www.morningbrew.com/daily/issues/1',
+      imageSrc: 'https://img.example/lead.jpg',
       imageState: 'todo',
       firstSeenAt: NOW,
     });
-    expect(stored[0]!.feedHtml).toContain('Good morning');
+    expect(stored[0]!.feedHtml).toContain('<p>Stocks fell on Tuesday.</p>');
+    expect(stored[0]!.feedHtml).toContain('Read the whole Morning Brew issue');
+    expect(stored[1]).toMatchObject({ title: 'Oil steady', imageSrc: null });
+    expect(stored[1]!.feedHtml).toContain('Crude held at $80.');
     expect(d.forward).not.toHaveBeenCalled();
+  });
+
+  it('skips welcome and promotional mail the model says is not news', async () => {
+    const { db, stored, made } = fakeDb();
+    const d = deps(db, {
+      read: vi.fn(async () => '```json\n{"kind":"other","stories":[]}\n```'),
+    });
+    const r = await receiveNewsletter(
+      d,
+      mail({ subject: 'Your free resources (and a 60-second setup)' }),
+    );
+    expect(r).toEqual({ kind: 'skipped', reason: 'not news' });
+    expect(stored).toHaveLength(0);
+    expect(made).toHaveLength(0);
+    expect(d.forward).not.toHaveBeenCalled();
+  });
+
+  it('confirms when the model says it is a sign-up', async () => {
+    const { db } = fakeDb();
+    const d = deps(db, {
+      read: vi.fn(async () => '{"kind":"sign-up","stories":[]}'),
+    });
+    const r = await receiveNewsletter(
+      d,
+      mail({
+        subject: 'One more step',
+        html: '<a href="https://x.example/yes">Yes, sign me up</a>',
+      }),
+    );
+    expect(r).toEqual({ kind: 'sign-up', confirmed: true });
+    expect(d.confirm).toHaveBeenCalledWith('https://x.example/yes');
+  });
+
+  it('without the model, files the whole issue but never a welcome', async () => {
+    const { db, stored } = fakeDb();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const d = deps(db, { read: vi.fn(async () => 'Sorry, I cannot help.') });
+    const welcome = await receiveNewsletter(
+      d,
+      mail({ subject: 'Welcome to Morning Brew!' }),
+    );
+    expect(welcome).toMatchObject({ kind: 'skipped' });
+    const issue = await receiveNewsletter(d, mail());
+    expect(issue).toMatchObject({ kind: 'stories', saved: 1 });
+    expect(stored[0]!.feedHtml).toContain('Good morning');
+    error.mockRestore();
   });
 
   it('loads stored newsletters into the catalog', async () => {
@@ -345,7 +432,7 @@ describe('receiveNewsletter', () => {
     });
     const noLink = await receiveNewsletter(
       d,
-      mail({ subject: 'Welcome aboard', html: '<p>Hi</p>' }),
+      mail({ subject: 'Please confirm', html: '<p>Hi</p>' }),
     );
     expect(noLink).toEqual({ kind: 'sign-up', confirmed: false });
     expect(d.forward.mock.calls[0]![0]).toMatch(/no confirm link found/);

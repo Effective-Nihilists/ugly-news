@@ -22,14 +22,30 @@ import type { ReaderNewsletter } from '../../shared/reader/types';
 import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { describeError, toStory } from './ingest';
+import type { ReadEmail } from './newsletterAi';
+import {
+  digestEmail,
+  parseReading,
+  READ_SYSTEM,
+  readPrompt,
+  type IssueReading,
+  type ReadStory,
+} from './newsletterRead';
 import { usableImage, type ParsedItem } from './parseFeed';
 import { loadFragment } from './sanitize';
 import { safeFetch } from './safeFetch';
 import { guidHashOf, stableHash } from './select';
 
-/** Sign-up mail: confirm, verify, activate, welcome. Not a story. */
+/** Sign-up mail by its subject: confirm, verify, activate. Not a story. */
 const SIGN_UP =
-  /\b(confirm|confirmation|verify|verification|activate|double opt-?in|welcome|you're in|you are in|subscribed)\b/i;
+  /\b(confirm|confirmation|verify|verification|activate|double opt-?in)\b/i;
+
+/**
+ * Welcome and onboarding mail by its subject, for when the model cannot be
+ * asked: skipped, never a story.
+ */
+const WELCOME =
+  /\b(welcome|you're in|you are in|you're subscribed|thanks for (subscribing|signing up|joining)|getting started|get started|free resources|your (free )?(gift|guide|download|bonus))\b/i;
 
 /** A confirm link, by its text or its address. */
 const CONFIRM =
@@ -49,7 +65,8 @@ const MIN_PICTURE_WIDTH = 300;
 const REGISTRY_TTL_MS = 60_000;
 
 export type NewsletterResult =
-  | { kind: 'story'; siteId: string; storyId: string; saved: boolean }
+  | { kind: 'stories'; siteId: string; storyIds: string[]; saved: number }
+  | { kind: 'skipped'; reason: string }
   | { kind: 'sign-up'; confirmed: boolean }
   | { kind: 'not-a-newsletter' }
   | { kind: 'unknown-address' };
@@ -65,6 +82,8 @@ export interface NewsletterDeps {
   now: number;
   /** Opens a confirm link (GET, public hosts only). */
   confirm: (url: string) => Promise<ConfirmResult>;
+  /** Asks the text model (newsletterAi.ts); its answer is checked here. */
+  read: ReadEmail;
   /** Sends the mail on to the owner, with a note on top. */
   forward: (note: string, mail: ReceivedEmail) => Promise<void>;
 }
@@ -372,7 +391,105 @@ export function issueItem(
   };
 }
 
-/** Files one received email: a story, a sign-up to confirm, or a forward. */
+export function isWelcomeMail(mail: Pick<ReceivedEmail, 'subject'>): boolean {
+  return WELCOME.test(mail.subject);
+}
+
+/** What the model makes of the email; null when it could not be asked or answered badly. */
+async function readIssue(
+  deps: NewsletterDeps,
+  mail: ReceivedEmail,
+): Promise<IssueReading | null> {
+  const digest = digestEmail(mail.html, mail.text);
+  try {
+    const raw = await deps.read(READ_SYSTEM, readPrompt(mail, digest));
+    const reading = parseReading(raw, digest);
+    if (!reading)
+      console.error(
+        `[newsletter] the model's answer for "${mail.subject}" was not the JSON asked for: ${raw.slice(0, 300)}`,
+      );
+    return reading;
+  } catch (error) {
+    console.error(
+      `[newsletter] could not read "${mail.subject}" with the model: ${describeError(error)}`,
+    );
+    return null;
+  }
+}
+
+function escapeText(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * One story of an issue as a feed item: the email's own words, a link to the
+ * item's source (else the issue's web version, else the site with the
+ * issue's and the item's hash), and the item's picture.
+ */
+export function storyItem(
+  site: CatalogSite,
+  mail: ReceivedEmail,
+  story: ReadStory,
+  index: number,
+  now: number,
+): ParsedItem {
+  const base =
+    mail.messageId ?? `${mail.subject}|${mail.date ?? ''}|${mail.from}`;
+  const guid = `${base}#${index}`;
+  const web = mail.html ? webVersionUrl(mail.html) : null;
+  const fallback = new URL(site.siteUrl);
+  fallback.searchParams.set('issue', guidHashOf(guid));
+  const body = story.paragraphs.map((p) => `<p>${escapeText(p)}</p>`);
+  if (web)
+    body.push(
+      `<p><a href="${escapeText(web)}">Read the whole ${escapeText(site.name)} issue</a></p>`,
+    );
+  return {
+    guid,
+    url: story.url ?? web ?? fallback.toString(),
+    title: story.title,
+    author: mail.fromName || null,
+    publishedAt: mail.date === null ? null : Math.min(mail.date, now),
+    html: body.join('\n'),
+    imageUrl: story.imageUrl,
+  };
+}
+
+async function fileItems(
+  deps: NewsletterDeps,
+  mail: ReceivedEmail,
+  items: (site: CatalogSite) => ParsedItem[],
+): Promise<NewsletterResult> {
+  await ensureNewsletters(deps.db, deps.now);
+  const site = await newsletterFor(deps, mail);
+  const storyIds: string[] = [];
+  let saved = 0;
+  for (const item of items(site)) {
+    const story = toStory(site.id, item, item.url!, deps.now);
+    const made = await withD1Retry(() =>
+      deps.db.setDoc(collections.readerStory, story, { skipIfExists: true }),
+    );
+    storyIds.push(story._id);
+    if (made) saved++;
+    console.log(
+      `[newsletter] ${made ? 'filed' : 'already had'} ${site.id}: ${story.title}`,
+    );
+  }
+  return { kind: 'stories', siteId: site.id, storyIds, saved };
+}
+
+function skip(mail: ReceivedEmail, reason: string): NewsletterResult {
+  console.log(
+    `[newsletter] skipped "${mail.subject}" from ${mail.from}: ${reason}`,
+  );
+  return { kind: 'skipped', reason };
+}
+
+/**
+ * Files one received email. Sign-up mail is confirmed; mail from a person is
+ * forwarded; list mail is read by the model: welcome, promotions and the like
+ * are skipped, and news becomes one story per item.
+ */
 export async function receiveNewsletter(
   deps: NewsletterDeps,
   mail: ReceivedEmail,
@@ -392,15 +509,16 @@ export async function receiveNewsletter(
     );
     return { kind: 'not-a-newsletter' };
   }
-  await ensureNewsletters(deps.db, deps.now);
-  const site = await newsletterFor(deps, mail);
-  const item = issueItem(site, mail, deps.now);
-  const story = toStory(site.id, item, item.url!, deps.now);
-  const saved = await withD1Retry(() =>
-    deps.db.setDoc(collections.readerStory, story, { skipIfExists: true }),
+  const reading = await readIssue(deps, mail);
+  if (!reading) {
+    // The model failed: never lose an issue, but never post a welcome.
+    if (isWelcomeMail(mail)) return skip(mail, 'welcome mail (by subject)');
+    return fileItems(deps, mail, (site) => [issueItem(site, mail, deps.now)]);
+  }
+  if (reading.kind === 'sign-up') return signUp(deps, mail);
+  if (reading.kind === 'other') return skip(mail, 'not news');
+  if (reading.stories.length === 0) return skip(mail, 'no news items');
+  return fileItems(deps, mail, (site) =>
+    reading.stories.map((s, i) => storyItem(site, mail, s, i, deps.now)),
   );
-  console.log(
-    `[newsletter] ${saved ? 'filed' : 'already had'} ${site.id}: ${story.title}`,
-  );
-  return { kind: 'story', siteId: site.id, storyId: story._id, saved };
 }

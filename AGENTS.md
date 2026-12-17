@@ -21,7 +21,7 @@ no AI except embeddings for grouping. The design is `docs/superpowers/specs/2026
 Story grouping (built 2026-12-16, spec `docs/superpowers/specs/2026-12-16-story-grouping-design.md`):
 an hourly pass (`server/reader/clusterPass.ts`, queued after the last feed batch) embeds new
 stories (OpenAI text-embedding-3-small, 512 dims, via `createEmbeddingClient`; the only AI
-call, enforced by `tests/unit/reader/no-ai.test.ts`) and files them into global clusters
+call apart from newsletters below, enforced by `tests/unit/reader/no-ai.test.ts`) and files them into global clusters
 (`server/reader/cluster.ts`). Each user sees a cluster through their own sites
 (`server/reader/stories.ts`). Tune thresholds with `scripts/reader/cluster-local.ts` on a
 copy of prod stories in `local/`.
@@ -55,3 +55,16 @@ Checks, all from the repo root (they fetch from publishers, 8 at a time):
 - `pnpm run reader:live-check`: imports the six sites the owner named into
   `local/live-check.db` and checks for recent stories and full-width xkcd pictures.
 - `pnpm exec tsx scripts/reader/ingest-local.ts [siteId ...]`: one import into a local file.
+
+## Newsletters (2026-12-17)
+
+Every newsletter is sent to one address, inbox@news.ugly.bot (`shared/inboundEmail.ts`).
+`server/reader/newsletter.ts` files each email: sign-up mail is confirmed by opening its
+link; mail from a person is forwarded to the owner; list mail is read by Claude Haiku 5.5
+(`server/reader/newsletterRead.ts` builds the prompt and checks the JSON answer;
+`newsletterAi.ts` is the only text-model call in the app, owner's decision "AI for
+newsletters only"). Welcome, onboarding and promotional mail is skipped; news is split into
+one story per item, in the email's own words, with the item's own link and picture. If the
+model fails, the whole issue is filed as one story (never a welcome, by subject). Each
+sender becomes a site in the Newsletters group (`readerNewsletter`, ids `n_<hash>`).
+

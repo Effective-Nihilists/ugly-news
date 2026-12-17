@@ -2,9 +2,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// The reader never generates text or pictures with AI. The one AI use is text
-// embeddings for grouping the same story from several sites (owner,
-// 2026-12-16), and only server/reader/workers.ts may create the client.
+// The reader never generates pictures with AI, and text only in one place.
+// The AI uses are text embeddings for grouping the same story from several
+// sites (owner, 2026-12-16; only server/reader/workers.ts creates the client),
+// and reading newsletter emails (owner, 2026-12-17: "AI for newsletters
+// only"; only server/reader/newsletterAi.ts creates a text model client).
 // Nothing under server/ or shared/ may import any other AI helper or reach
 // into the retired server/news/ai module.
 const root = resolve(__dirname, '../../..');
@@ -56,5 +58,16 @@ describe('no AI in the reader', () => {
       }
     }
     expect(users).toEqual(['server/reader/workers.ts']);
+  });
+
+  it('only the newsletter reader creates a text model client', () => {
+    const users: string[] = [];
+    for (const dir of ['server', 'shared', 'client']) {
+      for (const file of walk(join(root, dir))) {
+        if (/\bcreateTextGen(Client)?\b/.test(readFileSync(file, 'utf8')))
+          users.push(file.slice(root.length + 1));
+      }
+    }
+    expect(users).toEqual(['server/reader/newsletterAi.ts']);
   });
 });

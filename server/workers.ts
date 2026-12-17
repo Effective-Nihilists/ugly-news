@@ -34,6 +34,7 @@ import {
   openConfirmLink,
   receiveNewsletter,
 } from './reader/newsletter';
+import { readEmailWithAi } from './reader/newsletterAi';
 import { resolveUserEmail } from './reader/userEmail';
 import { d1Migrations } from './migrations-d1';
 
@@ -102,6 +103,7 @@ onInboundEmail(async (mail) => {
       db: wdb(),
       now: Date.now(),
       confirm: (url) => openConfirmLink(url),
+      read: readEmailWithAi,
       forward: async (note, m) => {
         // A custom secret is on the Worker env, not mirrored to process.env.
         const env = getAppContext().env as Record<string, unknown> | null;
