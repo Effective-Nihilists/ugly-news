@@ -11,7 +11,9 @@ export default defineConfig({
     dataSourcePlugin(),
     staticAssetsPlugin(),
     audioWorkletsPlugin(),
-    react(),
+    // React Compiler: memoizes components and hooks at build time. Requires
+    // React 19. Opt a component out with a 'use no memo' directive.
+    react({ babel: { plugins: ['babel-plugin-react-compiler'] } }),
   ],
   root: 'client',
   base: process.env.VITE_CDN_BASE || '/',
