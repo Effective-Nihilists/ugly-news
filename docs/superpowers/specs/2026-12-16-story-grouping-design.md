@@ -26,7 +26,8 @@ publisher's.
    story into one global group ("cluster") once. Each user's feed shows, per cluster,
    only the members from sites that user follows. No per-user writes, no per-user
    clustering, and no AI cost per user: AI cost scales with stories imported, not readers.
-3. **Stories are still written once.** The cluster is chosen before the story is saved.
+3. **Story rows are rewritten at most once more.** Import saves a story as its own group;
+   the clustering pass rewrites `clusterId` only when it joins another group.
 
 ## 1. Grouping method
 
@@ -39,65 +40,71 @@ apart by their branding. Instruction-aware models (Qwen3) get the instruction "I
 the news event this article reports", which pulls same-event stories together more
 than same-topic ones.
 
-Vectors live in a Vectorize index through the framework's d1 + `vector:` collection
-support:
+Vectors are stored as int8 (512 bytes each) in D1, not in a vector database:
 
 ```
-readerStoryVec { storyId, clusterId, siteId, publishedAt }
-  vector: { dimensions: 512, filterable: ['publishedAt'] }
-  _id = storyId; pruned after 72 hours
+readerStoryVec { siteId, publishedAt, clusterId, vec (base64 int8) }
+  _id = storyId; index (publishedAt); pruned after 72 hours
 ```
 
 512 dimensions: Qwen3, OpenAI v3, Voyage 4 and Gemini all support shortened vectors
-(Matryoshka), at almost no loss for this task, and it halves Vectorize cost against 1024.
+(Matryoshka), at almost no loss for this task. int8 keeps cosine order within rounding.
+
+### The clustering pass: brute force, in memory, no vector search
+
+Grouping does not run per story at import, and not per reader request. It runs as one
+**pass every 10 minutes** (cron), over every story imported since the last pass:
+
+1. Embed the new stories (one batched call).
+2. Load the last 48 hours of vectors: ~12k rows, ~8 MB.
+3. Compare each new story with all of them, and with each other, in memory: ~40 new
+   stories × 12k × 512 ≈ 250M multiply-adds, well under a second of Worker CPU.
+4. Write `clusterId` for the stories that joined a group, and update `readerCluster`.
+
+A vector database is not needed: the window is small (48 hours) and the pass sees all new
+stories at once, so a full scan is cheaper and simpler than an index, and same-minute
+stories from two sites meet each other in the same pass.
+
+**Why not group per reader request** (load the reader's latest ~10k stories and group
+them before returning)? Every page of every reader would redo the same comparisons on the
+same stories, and the result would not be stable:
+
+- The list pages 40 at a time with a cursor. Grouping per request means grouping the
+  whole window again for every page, or pages disagree on which story leads which group.
+- The unread window is 30 days, not 48 hours, so a heavy reader's backlog is larger than
+  10k, and the cut changes which groups form.
+- "Read one version, the others fold" needs the same groups tomorrow as today. Groups
+  recomputed from a different input set (a site followed, a story expired) can split or
+  regroup, so a read story stops hiding its sibling.
+- Per request it is ~8 MB of D1 reads and seconds of CPU on the hot path, against once
+  every 10 minutes for everyone.
+
+The groups are still per user: the clustering is global, and what each user sees is the
+projection onto the sites they follow (section 2). Only the similarity work is shared.
 
 ### Deciding
 
-Query the 10 nearest stories published in the last 48 hours, then group the hits by
-cluster. For the best cluster, with `s` the similarity to its nearest member:
+For each new story, find its most similar story in the window. With `s` that similarity:
 
-| Similarity | Action |
-|---|---|
-| `s` ≥ high (start 0.85) and ≥ low against the cluster's anchor | join |
-| low (start 0.72) ≤ `s` < high | ask the judge |
-| `s` < low | new cluster |
+- `s` ≥ threshold (start 0.85) and ≥ 0.75 against that story's cluster **anchor**: join.
+- otherwise: the story stays its own group.
+
+No borderline check for now (owner, 2026-12-16): near misses stay apart, which shows a
+duplicate rather than hiding a story. The shadow run measures how many near misses there
+are; if they matter, a cheap judge can be added later (bge-reranker-base on Workers AI at
+~$0.01 a month, or GLM 5.3 Flash at ~$0.08, both for ~17k pairs at ~120 tokens).
 
 The **anchor** is the mean vector of a cluster's first 3 members, then frozen (stored on
 `readerCluster`), so a long-running story cannot drift from "Fed decision" to "markets"
-to "the election". A story from a site already in the cluster needs the high bar plus
-the judge (a site's own follow-up is a different story more often than not).
-
-The **judge** settles the gray band only, expected to be ~10% of stories (~17k pairs a
-month; the shadow run measures the real share). To keep it cheap it sees little: both
-cleaned titles and each story's first sentence, about 120 tokens a pair, and answers
-with one token. Candidates, cheapest first (input/output per 1M tokens as listed in
-ugly-bot's catalog or on Workers AI):
-
-| Judge | Kind | $ per 1M in / out | $ per month |
-|---|---|---|---|
-| none | gray band stays apart | | 0 |
-| bge-reranker-base, Workers AI | cross-encoder: scores a pair, no text out | 0.003 / – | 0.01 |
-| GLM 5.3 Flash, OpenRouter | small LLM, yes/no | 0.037 / 0.077 | 0.08 |
-| Gemma 4 26B, DeepInfra | small LLM, yes/no | 0.08 / 0.35 | 0.17 |
-| Claude Haiku 5.5 | small LLM, yes/no | 0.10 / 0.50 | 0.21 |
-| gpt-oss-120b, DeepInfra | reasoning model, its thinking tokens bill as output | 0.04 / 0.19 | ~0.40 |
-
-Batch APIs (half price) are ruled out: a group that forms hours late is no use.
-
-Default: **GLM 5.3 Flash**, unless the bake-off shows the reranker is as accurate (it was
-trained for search relevance, not "same event", so it may not be), or that the judge
-adds too little to keep at all. Haiku 5.5 is run in the bake-off only as the accuracy
-reference.
+to "the election". A story from a site already in the cluster needs 0.92 (a site's own
+follow-up is a different story more often than not).
 
 Thresholds are starting values for the tuning step in Rollout.
 
 ### Merges
 
-If a story joins one cluster and also clears the high bar for a second one whose anchor
-matches the first's, the smaller cluster is merged into the larger: its members'
-`clusterId` is rewritten. Rare, and the only time a story row is rewritten. The hourly
-cron also compares anchors of clusters started in the last 2 hours, which catches two
-sites' versions imported in the same minute before either could see the other.
+If a new story clears the bar for two clusters whose anchors also match each other, the
+smaller cluster is merged into the larger: its members' `clusterId` is rewritten. Rare.
 
 ### What never groups
 
@@ -110,9 +117,10 @@ sites' versions imported in the same minute before either could see the other.
 ### Storage
 
 ```
-readerStory    + clusterId (indexed)
-readerCluster  { anchor (512 floats), memberCount, firstAt }   _id = first story id
-readerStoryVec as above (Vectorize)
+readerStory    + clusterId (indexed). Import writes clusterId = the story's own id;
+               the pass rewrites it once if the story joins a group.
+readerCluster  { anchor (512 int8), memberCount, firstAt }   _id = first story id
+readerStoryVec as above
 ```
 
 Existing stories are backfilled with `clusterId = _id` (30-day retention, so this retires
@@ -128,7 +136,7 @@ price trackers; the starred ones came from a single aggregator and need checking
 |---|---|---|---|---|
 | EmbeddingGemma 2* | Workers AI | 0.0017 | 0.03 | launched 2026-11-12, unverified |
 | Qwen3-Embedding-8B | DeepInfra | 0.01 | 0.18 | strong on MTEB, instruction-aware; ugly-bot already uses DeepInfra |
-| Qwen3-Embedding-0.6B | Workers AI | 0.012 | 0.21 | runs inside Cloudflare, next to D1 and Vectorize |
+| Qwen3-Embedding-0.6B | Workers AI | 0.012 | 0.21 | runs inside Cloudflare, next to D1 |
 | bge-m3 | Workers AI | 0.012 | 0.21 | older; fixed 1024 dims |
 | text-embedding-3-small | OpenAI | 0.02 | 0.35 | **what ugly-app's `embedGen` uses today** |
 | voyage-4-lite* | Voyage | 0.02 | 0.35 | |
@@ -154,22 +162,20 @@ ugly-app's embedding client, published as new versions (never a patch in ugly-ne
 
 ### Total running cost
 
-Per month, at today's volume, with Qwen3-8B at 512 dims:
+Per month, at today's volume, with Qwen3-8B at 512 dims and no borderline check:
 
 | Item | Cost |
 |---|---|
 | Embeddings, 17.5M tokens | $0.18 |
-| Vectorize queries: 175k × 512 dims = 90M queried dims, 50M included | $0.40 |
-| Vectorize storage: 72 h ≈ 17k vectors × 512 = 9M dims, 10M included | $0 |
-| Judge, GLM 5.3 Flash: ~17k gray-band pairs × ~120 tokens | $0.08 |
-| D1: one `clusterId` field and a few `readerCluster` writes | ~$0 |
-| **Total** | **~$0.66** |
+| D1 reads: 144 passes a day × ~12k vector rows ≈ 52M rows | ~$0.05 |
+| D1 writes: ~5,800 vector rows a day, plus clusterId for joiners | ~$0.30 |
+| Vector database | none |
+| **Total** | **~$0.55** |
 
-Ranges: the cheapest embedding with no judge is about $0.45 (nearly all of it Vectorize
-queries); Gemini Embedding 2 at 1024 dims with Haiku judging 20% of stories is about $5. The Vectorize included amounts are shared
-across the whole Cloudflare account, so other apps' use can push queries into paid usage
-(still $0.01 per 1M dims). Cost grows linearly with stories imported (adding sites), not
-with readers.
+D1's Workers Paid allowance (25 billion rows read, 50 million written a month, shared
+by the account) likely covers the D1 lines, so the real bill is about the embeddings.
+The most expensive embedding model (Gemini Embedding 2) brings the total to ~$3.70. Cost
+grows linearly with stories imported (adding sites), not with readers.
 
 ## 2. How grouping varies per user, and as stories arrive
 
@@ -206,11 +212,13 @@ third site they don't follow.
 ### As stories arrive
 
 - **A arrives:** its own cluster; every follower sees a plain card.
-- **B (another site, same event) arrives an hour later:** joins A's cluster.
-  - A unread: A's card now says "2 sources" on the next refresh. B never shows alone.
+- **B (another site, same event) arrives an hour later:** joins A's cluster at the next
+  pass, within 10 minutes. Until then B shows as its own card; if the user opens it in
+  that gap, it simply counts as reading the group.
+  - A unread: A's card now says "2 sources" on the next refresh.
     A stays in its place in the list, because the lead is the earliest member and B is
     newer.
-  - A already read: B is **folded**, never shown in Unread. It appears in the Read list
+  - A already read: B is **folded**, gone from Unread after the pass. It appears in the Read list
     inside A's group. The point is not to see the event twice.
   - The user doesn't follow A's site: B is the lead and shows normally.
 - **A late story with real news** ("death toll rises to 40") usually differs enough in
@@ -255,13 +263,13 @@ its group.
 
 ## Rollout
 
-1. **Shadow mode.** Import embeds, writes `clusterId`, `readerStoryVec` and
-   `readerCluster`, and logs each judge call; the list is unchanged. A script, `pnpm run reader:clusters`, prints the last 24 hours of
+1. **Shadow mode.** The pass embeds, writes `clusterId`, `readerStoryVec` and
+   `readerCluster`, and logs near misses (similarity just under the threshold); the list
+   is unchanged. A script, `pnpm run reader:clusters`, prints the last 24 hours of
    groups with 2+ members for review.
 2. **Label and bake off.** Label ~300 pairs from two days of real stories (same event /
    not, weighted toward near misses), run the embedding bake-off, pick the model, set
-   both thresholds for 95%+ precision, and keep the pairs as test fixtures. The judge's
-   own accuracy is measured on the same pairs, for each judge in the table.
+   both thresholds for 95%+ precision, and keep the pairs as test fixtures.
 3. **Turn on the list projection** behind the setting.
 4. **Ship the card and reader UI.**
 
@@ -269,7 +277,7 @@ its group.
 
 - Unit: title cleaning, the decision table with fake vectors, template-title detection,
   merge rules. No real model calls in unit tests.
-- Evaluation script (not CI): precision and recall of the chosen model and judge on the
+- Evaluation script (not CI): precision and recall of the chosen model on the
   labelled pairs, rerun when the model or thresholds change.
 - SQL (local SQLite, like the existing stories tests): two users with different sites
   get different leads and counts from one cluster; folding after a read; unfollowing the
