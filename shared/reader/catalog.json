@@ -48,6 +48,16 @@
         {
           "name": "BBC Top Stories",
           "feed": "https://feeds.bbci.co.uk/news/rss.xml"
+        },
+        {
+          "name": "1440 Daily Digest",
+          "email": "1440",
+          "site": "https://join1440.com"
+        },
+        {
+          "name": "Axios AM",
+          "email": "axios-am",
+          "site": "https://www.axios.com/newsletters/axios-am"
         }
       ]
     },
@@ -386,6 +396,16 @@
         {
           "name": "Modern Retail",
           "feed": "https://www.modernretail.co/feed/"
+        },
+        {
+          "name": "Morning Brew",
+          "email": "morning-brew",
+          "site": "https://www.morningbrew.com/daily"
+        },
+        {
+          "name": "Money Stuff",
+          "email": "money-stuff",
+          "site": "https://www.bloomberg.com/account/newsletters/money-stuff"
         }
       ]
     },
@@ -1147,6 +1167,11 @@
         {
           "name": "Pixel Envy",
           "feed": "https://pxlnv.com/feed/"
+        },
+        {
+          "name": "TLDR",
+          "email": "tldr",
+          "site": "https://tldr.tech"
         }
       ]
     },
@@ -1323,6 +1348,11 @@
         {
           "name": "TechCrunch AI",
           "feed": "https://techcrunch.com/category/artificial-intelligence/feed/"
+        },
+        {
+          "name": "The Rundown AI",
+          "email": "the-rundown-ai",
+          "site": "https://www.therundown.ai"
         }
       ]
     },

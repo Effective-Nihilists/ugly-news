@@ -11,6 +11,9 @@ import { ingestFeed } from '../../../server/reader/ingest';
 import type { SafeFetchResult } from '../../../server/reader/safeFetch';
 import { createReaderWorkers } from '../../../server/reader/workers';
 import type { ReaderDb } from '../../../server/reader/db';
+
+/** Catalog sites with a feed to check (newsletters arrive by email). */
+const FEED_SITES = catalog.sites.filter((s) => !s.email);
 import { catalog } from '../../../shared/reader/catalog';
 
 const NOW = Date.UTC(2026, 11, 14, 12);
@@ -474,7 +477,7 @@ describe('ingestFeed', () => {
 });
 
 describe('reader workers', () => {
-  const [a, b, c] = catalog.sites;
+  const [a, b, c] = FEED_SITES;
 
   it('a broken feed does not stop the batch', async () => {
     const m = memDb({ failGetDocFor: b!.id });
@@ -521,7 +524,7 @@ describe('reader workers', () => {
     };
     expect(siteIds).toHaveLength(10);
     const ids = [...siteIds, ...rest];
-    expect(ids).toHaveLength(catalog.sites.length - 1);
+    expect(ids).toHaveLength(FEED_SITES.length - 1);
     expect(ids).not.toContain(a!.id);
   });
 
@@ -557,9 +560,9 @@ describe('reader workers', () => {
       'readerPrepareStories',
       'readerFeedBatch',
     ]);
-    expect(new Set(checked)).toEqual(new Set(catalog.sites.map((s) => s.id)));
+    expect(new Set(checked)).toEqual(new Set(FEED_SITES.map((s) => s.id)));
     expect(order.filter((n) => n === 'readerFeedBatch')).toHaveLength(
-      Math.ceil(catalog.sites.length / 10),
+      Math.ceil(FEED_SITES.length / 10),
     );
   });
 

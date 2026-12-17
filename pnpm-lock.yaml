@@ -42,8 +42,8 @@ importers:
         specifier: ^0.183.2
         version: 0.183.2
       ugly-app:
-        specifier: 0.1.1159
-        version: 0.1.1159(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.183.2)(typescript@5.9.3)(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)(y-protocols@1.0.7(yjs@13.6.31))(yjs@13.6.31)
+        specifier: 0.1.1161
+        version: 0.1.1161(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.183.2)(typescript@5.9.3)(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)(y-protocols@1.0.7(yjs@13.6.31))(yjs@13.6.31)
       yjs:
         specifier: ^13.6.30
         version: 13.6.31
@@ -3908,6 +3908,10 @@ packages:
     resolution: {integrity: sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg==}
     engines: {node: '>= 0.4'}
 
+  postal-mime@4.2.1:
+    resolution: {integrity: sha512-uFQnu6TPJe5IGzj3ZIjzAYCk7qnVYM3KFvo0JpRFftJKtxJcUSMgTaWsIXDakTKfN71fUULhjNNVbNonim5f0Q==}
+    engines: {node: '>=20'}
+
   postcss-value-parser@4.2.0:
     resolution: {integrity: sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==}
 
@@ -4459,8 +4463,8 @@ packages:
     engines: {node: '>=0.8.0'}
     hasBin: true
 
-  ugly-app@0.1.1159:
-    resolution: {integrity: sha512-zMOBKkWtTa71sJtTZLv+3Ro/mmtbLU6AsbV56F03JiPU3NgqrKyrV4ClE7JEEgwQ0V55wA7HdpFZNBIWkg8kmg==}
+  ugly-app@0.1.1161:
+    resolution: {integrity: sha512-XIZpkMK6NtsEkWQbG5lHgVLZxZxd/LL6dxP5CnYRUVNw+aDj4jPCGdK7dCZbtWJriGO7jAVzeWbapO+5ZJ6bmw==}
     engines: {node: '>=22.12'}
     hasBin: true
     peerDependencies:
@@ -9314,6 +9318,8 @@ snapshots:
 
   possible-typed-array-names@1.1.0: {}
 
+  postal-mime@4.2.1: {}
+
   postcss-value-parser@4.2.0: {}
 
   postcss@8.5.15:
@@ -9982,7 +9988,7 @@ snapshots:
   uglify-js@3.19.3:
     optional: true
 
-  ugly-app@0.1.1159(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.183.2)(typescript@5.9.3)(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)(y-protocols@1.0.7(yjs@13.6.31))(yjs@13.6.31):
+  ugly-app@0.1.1161(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.183.2)(typescript@5.9.3)(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)(y-protocols@1.0.7(yjs@13.6.31))(yjs@13.6.31):
     dependencies:
       '@aws-sdk/client-s3': 3.1192.0
       '@aws-sdk/s3-request-presigner': 3.1192.0
@@ -10031,6 +10037,7 @@ snapshots:
       nanoid: 6.0.2
       node-diff3: 4.0.0
       pg: 8.23.1
+      postal-mime: 4.2.1
       prosemirror-commands: 1.7.2
       prosemirror-history: 1.5.3
       prosemirror-inputrules: 1.7.0

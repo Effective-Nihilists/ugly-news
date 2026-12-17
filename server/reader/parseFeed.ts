@@ -198,7 +198,7 @@ function looksLikeImage(media: Rec): boolean {
   return /\.(jpe?g|png|gif|webp|avif)(\?|$)/i.test(attr(media, 'url') ?? '');
 }
 
-function usableImage(
+export function usableImage(
   raw: string | undefined,
   base: string,
   width?: string,

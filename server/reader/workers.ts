@@ -83,7 +83,8 @@ export async function dueSiteIds(db: ReaderDb, now: number): Promise<string[]> {
     return out;
   };
 
-  const builtIn = catalog.sites.map((s) => s.id);
+  // Newsletters have no feed: their issues arrive by email.
+  const builtIn = catalog.sites.flatMap((s) => (s.email ? [] : [s.id]));
   const builtFeeds = await readFeeds(builtIn);
   const due = builtIn.filter((_, i) => isDue(builtFeeds[i]!));
 

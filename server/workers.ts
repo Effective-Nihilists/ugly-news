@@ -8,7 +8,9 @@ import {
   CollectionDO,
   SessionDO,
   createWorkersApp,
+  emailSend,
   getAppContext,
+  onInboundEmail,
 } from 'ugly-app/server/adapter/workers';
 import { messages, requests } from '../shared/api';
 import { collections } from '../shared/collections';
@@ -26,6 +28,8 @@ import {
 } from './reader/stories';
 import { wasmCodec } from './reader/codec-wasm';
 import { createReaderWorkers } from './reader/workers';
+import { receiveNewsletter } from './reader/newsletter';
+import { resolveUserEmail } from './reader/userEmail';
 import { d1Migrations } from './migrations-d1';
 
 // The request-scoped TypedDB: each Worker invocation binds the adapter and db
@@ -69,6 +73,46 @@ const app = createWorkersApp(
 setReaderPush((input) =>
   app.pushSend(input as Parameters<typeof app.pushSend>[0]),
 );
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Newsletter issues by email (shared/inboundEmail.ts). Sign-up mail goes on to
+// the owner (the first id in the ADMIN_USER_IDS secret), who confirms by hand.
+onInboundEmail(async (mail) => {
+  await receiveNewsletter(
+    {
+      db: wdb(),
+      now: Date.now(),
+      forward: async (site, m) => {
+        // A custom secret is on the Worker env, not mirrored to process.env.
+        const env = getAppContext().env as Record<string, unknown> | null;
+        const ids = env?.ADMIN_USER_IDS;
+        const owner =
+          typeof ids === 'string' ? ids.split(',')[0]?.trim() : undefined;
+        const to = owner ? await resolveUserEmail(owner) : null;
+        if (!owner || !to) {
+          console.error(
+            `[newsletter] no owner address to forward ${site.id} sign-up mail to`,
+          );
+          return;
+        }
+        await emailSend({
+          userId: owner,
+          to,
+          transactional: true,
+          subject: `[Ugly News newsletter] ${site.name}: ${m.subject}`,
+          html:
+            `<p>Sign-up mail for <b>${site.name}</b> arrived at ${m.to}` +
+            ` from ${m.from}. Click its link to confirm the subscription.</p><hr>` +
+            (m.html ?? `<pre>${escapeHtml(m.text ?? '')}</pre>`),
+        });
+      },
+    },
+    mail,
+  );
+});
 
 export default app;
 export { CollectionDO, SessionDO };

@@ -48,7 +48,7 @@ const sites = ids.length
       if (!site) throw new Error(`unknown site ${id}`);
       return site;
     })
-  : catalog.sites;
+  : catalog.sites.filter((s) => !s.email); // newsletters: no feed
 
 const now = Date.now();
 for (const site of sites) {

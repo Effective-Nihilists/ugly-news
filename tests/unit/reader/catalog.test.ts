@@ -5,8 +5,9 @@ import { catalog } from '../../../shared/reader/catalog';
 const HTTP_ONLY_ALLOWLIST = new Set(['scientific-american']);
 
 describe('catalog', () => {
-  it('has 726 sites in 63 groups', () => {
-    expect(catalog.sites).toHaveLength(726);
+  it('has 732 sites (6 of them newsletters) in 63 groups', () => {
+    expect(catalog.sites).toHaveLength(732);
+    expect(catalog.sites.filter((s) => s.email)).toHaveLength(6);
     expect(catalog.groups).toHaveLength(63);
   });
 
@@ -51,6 +52,10 @@ describe('catalog', () => {
   it('only https feed urls (except the commented allowlist)', () => {
     for (const s of catalog.sites) {
       if (HTTP_ONLY_ALLOWLIST.has(s.id)) continue;
+      if (s.email) {
+        expect(s.feedUrl, s.id).toBe(`mailto:${s.email}@news.ugly.bot`);
+        continue;
+      }
       expect(s.feedUrl, s.id).toMatch(/^https:\/\//);
     }
   });

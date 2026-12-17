@@ -73,7 +73,7 @@ function freshFeed(site: { feedUrl: string }, now: number): ReaderFeed {
   };
 }
 
-function toStory(
+export function toStory(
   siteId: string,
   item: ParsedItem,
   url: string,

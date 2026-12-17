@@ -74,7 +74,7 @@ async function check(site: CatalogSite, now: number): Promise<Problem | null> {
 
 async function main(): Promise<void> {
   const now = Date.now();
-  const sites = catalog.sites;
+  const sites = catalog.sites.filter((s) => !s.email); // newsletters: no feed
   const problems: Problem[] = [];
   let next = 0;
   let done = 0;
