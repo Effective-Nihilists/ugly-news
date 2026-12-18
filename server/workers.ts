@@ -42,8 +42,12 @@ import {
   readerInboxMail,
 } from './reader/inbox';
 import { catalog } from '../shared/reader/catalog';
-import { resolveUserEmail } from './reader/userEmail';
 import { d1Migrations } from './migrations-d1';
+
+// Owner alerts and the daily digest go to this address (ugly-app's
+// getAdminEmail reads ADMIN_EMAIL). ugly.bot no longer gives apps a user's
+// email, so the admin address is hard-coded here instead of looked up.
+process.env.ADMIN_EMAIL ??= 'justin.mann@gmail.com';
 
 // The request-scoped TypedDB: each Worker invocation binds the adapter and db
 // to its own `env`, so there is no module singleton here.
@@ -120,7 +124,7 @@ function escapeHtml(s: string): string {
 
 // Newsletter issues by email, all to inbox@news.ugly.bot
 // (shared/inboundEmail.ts). Sign-up mail is confirmed here, and a copy goes to
-// the owner (the first id in the ADMIN_USER_IDS secret) with the outcome.
+// the owner (the hard-coded ADMIN_EMAIL below) with the outcome.
 onInboundEmail(async (mail) => {
   const now = Date.now();
   let result: Parameters<typeof logInboxMail>[2];
@@ -132,20 +136,16 @@ onInboundEmail(async (mail) => {
         confirm: (url) => openConfirmLink(url),
         read: readEmailWithAi,
         forward: async (note, m) => {
-          // A custom secret is on the Worker env, not mirrored to process.env.
-          const env = getAppContext().env as Record<string, unknown> | null;
-          const ids = env?.ADMIN_USER_IDS;
-          const owner =
-            typeof ids === 'string' ? ids.split(',')[0]?.trim() : undefined;
-          const to = owner ? await resolveUserEmail(owner) : null;
-          if (!owner || !to) {
+          // ugly.bot never gives an app a user's email, so the owner's
+          // address is the hard-coded admin one, not looked up.
+          const to = process.env.ADMIN_EMAIL;
+          if (!to) {
             console.error(
               `[newsletter] no owner address to forward mail from ${m.from} to`,
             );
             return;
           }
           await emailSend({
-            userId: owner,
             to,
             transactional: true,
             subject: `[Ugly News inbox] ${m.fromName ?? m.from}: ${m.subject}`,
