@@ -1,9 +1,9 @@
 import {
   createApp,
-  emailSend,
   flushPerf,
   recordFeedback,
   recordPerf,
+  sendEmailToUser,
   uglyBotRequest,
   type AppConfigurator,
   type InboundEmail,
@@ -15,7 +15,6 @@ import { dbDefaults } from 'ugly-app/shared';
 import { messages, requests } from '../shared/api';
 import type { Todo } from '../shared/collections';
 import { collections } from '../shared/collections';
-import { resolveUserEmail } from './reader/userEmail';
 import { readerDb, readerPush, setReaderDb, setReaderPush } from './reader/db';
 import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
@@ -185,13 +184,25 @@ const app = createApp(
       return { ok: true };
     },
 
-    sendTestEmail: async (_userId, { userId, subject, html, id }) => {
-      // Resolve the recipient (centralized userId→email proxy was removed) then
-      // send by `to` address via Cloudflare Email Sending.
-      const to = await resolveUserEmail(userId);
-      if (!to) return { ok: false };
-      await emailSend({ to, subject, html, id });
-      return { ok: true };
+    sendTestEmail: async (callerId, { userId, subject, html, id }) => {
+      // A test mail goes only to the caller: any signed-in user naming any
+      // user id would make this a way to mail strangers from ugly.bot.
+      if (userId !== callerId) return { ok: false };
+      // ugly.bot resolves the recipient, renders the mail from plain text and
+      // sends; the app never sees the address. `ok` means ugly.bot accepted
+      // the mail, not that it arrived.
+      const text = html
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/p>/gi, '\n\n')
+        .replace(/<[^>]*>/g, '')
+        .trim();
+      const result = await sendEmailToUser(userId, {
+        subject,
+        text: text || subject,
+        transactional: true,
+        ...(id ? { category: id } : {}),
+      });
+      return { ok: result.accepted };
     },
   } satisfies RequestHandlers<typeof requests>,
   collections,
