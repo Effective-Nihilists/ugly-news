@@ -2,7 +2,6 @@
 // once, changed at once on screen (the same rules as the server), then saved.
 // Signed out, every change asks to sign in instead.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { startUglyBotLogin } from 'ugly-app/client';
 import { catalog } from '../../shared/reader/catalog';
 import {
   applyPrefsOp,
@@ -10,6 +9,7 @@ import {
   type Prefs,
   type PrefsOp,
 } from '../../shared/reader/subscriptions';
+import { signInAfterPaint } from './signIn';
 import { useReaderApi, useUserId, type PrefsInfo, type ReaderApi } from './api';
 import { createPrefsQueue } from './prefsQueue';
 import {
@@ -86,7 +86,7 @@ export function usePrefs(from?: {
   }, [api, userId, nonce]);
 
   const signIn = useCallback(() => {
-    startUglyBotLogin();
+    signInAfterPaint();
   }, []);
 
   const reload = useCallback(() => {

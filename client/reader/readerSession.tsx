@@ -10,7 +10,6 @@ import React, {
 } from 'react';
 import {
   Pressable,
-  startUglyBotLogin,
   type PopupHandle,
   type PopupOptions,
 } from 'ugly-app/client';
@@ -18,6 +17,7 @@ import { catalog } from '../../shared/reader/catalog';
 import type { StoryFull } from '../../shared/reader/types';
 import { useRouter } from '../router';
 import { useReaderApi, useUserId } from './api';
+import { signInAfterPaint } from './signIn';
 import { onPrefsChanged, onRegroup } from './siteDrops';
 import type { FilterModel, ReaderGroup } from './Landing';
 import type { ReaderHandoff } from './layoutHandoff';
@@ -327,7 +327,7 @@ export function useReaderSession({
   );
 
   const signIn = useCallback(() => {
-    startUglyBotLogin();
+    signInAfterPaint();
   }, []);
 
   // The groups and settings pages: close the menu first, if it is open.
