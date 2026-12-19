@@ -15,6 +15,7 @@ import {
 import { messages, requests } from '../shared/api';
 import { collections } from '../shared/collections';
 import { cronTasks } from '../shared/cron';
+import { newsReadGuard } from './readGuard';
 import { setReaderPush, type ReaderDb } from './reader/db';
 import type { RequestHandlers } from 'ugly-app';
 import { readerMark, readerSave } from './reader/marks';
@@ -109,6 +110,8 @@ const app = createWorkersApp(
   (cfg) => {
     cfg.setWorkers(cronTasks, createReaderWorkers(wdb, { codec: wasmCodec }));
     cfg.setD1Migrations(d1Migrations);
+    // Generic reads: public content collections only (server/readGuard.ts).
+    cfg.setReadAccessGuard(newsReadGuard);
   },
 );
 
