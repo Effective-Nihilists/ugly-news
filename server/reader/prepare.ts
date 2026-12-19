@@ -13,7 +13,7 @@ import type {
   StoryCard,
   StoryCardImageState,
 } from '../../shared/reader/types';
-import { convertPicture, type ImageCodec } from './codec';
+import { convertPicture, MAX_PIXELS, type ImageCodec } from './codec';
 import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { imageSize } from './imageSize';
@@ -308,7 +308,15 @@ async function preparePicture(
     const comic = catalog.siteById.get(s.siteId)?.comic ?? false;
     const quality = comic ? COMIC_QUALITY : PICTURE_QUALITY;
 
-    if (deps.images && (await mayUseBinding(storyId, deps))) {
+    // The fallback codec rejects a picture over MAX_PIXELS, so past the daily
+    // cap such a picture still goes to the binding (about 15 a day; before
+    // 2026-12-19 they all failed as "too-large" once the cap was spent).
+    const tooBigForCodec =
+      info !== null && info.width * info.height > MAX_PIXELS;
+    if (
+      deps.images &&
+      ((await mayUseBinding(storyId, deps)) || tooBigForCodec)
+    ) {
       let webp: Awaited<ReturnType<ImagesAdapter['toWebp']>> | null = null;
       try {
         webp = await deps.images.toWebp(bytes, {

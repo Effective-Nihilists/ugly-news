@@ -85,4 +85,18 @@ describe('articleFromHtml', () => {
       articleFromHtml('<html><body><div></div></body></html>', PAGE_URL),
     ).toBeNull();
   });
+
+  it('takes template quotes off a picture address (thisiswhyimbroke, 2026-12-18)', () => {
+    const html = articleFromHtml(
+      page(
+        `<p><img src="'https://cdn.example/big.jpg'" alt="Big"></p>` +
+          `<p><img src="{{::item.image}}" alt="Unrendered"></p>` +
+          paragraphs(12),
+      ),
+      PAGE_URL,
+    )!;
+    expect(html).toContain('src="https://cdn.example/big.jpg"');
+    expect(html).not.toContain('%27');
+    expect(html).not.toContain('{{');
+  });
 });

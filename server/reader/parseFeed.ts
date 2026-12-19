@@ -3,6 +3,7 @@
 // a picture, a link post with only a title, a two-line wire story. Nothing here
 // judges content; the importer decides what to store.
 import { XMLParser } from 'fast-xml-parser';
+import { cleanAddress } from '../../shared/reader/address';
 import {
   isShareLink,
   isTrackingImage,
@@ -99,7 +100,7 @@ function nonEmpty(s: string | undefined): string | undefined {
 // ── field readers ──────────────────────────────────────────────────────────
 
 function httpUrl(raw: string | undefined, base: string): string | null {
-  const value = nonEmpty(raw);
+  const value = cleanAddress(raw ?? '');
   if (!value) return null;
   try {
     const u = new URL(value, base);

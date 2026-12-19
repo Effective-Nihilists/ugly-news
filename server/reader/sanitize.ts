@@ -4,6 +4,7 @@
 // free of Node-only code so it runs in the Worker.
 import { load } from 'cheerio/slim';
 import type { CheerioAPI } from 'cheerio/slim';
+import { cleanAddress } from '../../shared/reader/address';
 
 /** Elements removed together with everything inside them. */
 const DROP = new Set([
@@ -151,7 +152,7 @@ export function isTrackingImage(
 }
 
 function resolve(raw: string, baseUrl: string): URL | null {
-  const value = raw.trim();
+  const value = cleanAddress(raw);
   if (!value) return null;
   try {
     return new URL(value, baseUrl);

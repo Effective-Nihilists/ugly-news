@@ -3,24 +3,14 @@
 import { useEffect, useRef } from 'react';
 import type { StoryCard } from '../../shared/reader/types';
 import { useReaderApi, type PrepareState } from './api';
-import { nextToPrepare, stillPending } from './storiesState';
+import { PrepareQueue } from './prepareQueue';
+import { nextToPrepare } from './storiesState';
+
+export { PREPARE_POLL_DELAYS_MS } from './prepareQueue';
 
 /**
- * The waits before each re-ask about stories still being made: quick at first
- * (a quiet queue answers in seconds), then every 15 s, about 2.5 minutes in
- * all. On Workers a preparation job can wait behind the feed batch running
- * when it was queued (up to about a minute) plus the other stories queued
- * before it. Past the server's 2-minute retry window a re-ask also queues a
- * story whose job was lost.
- */
-export const PREPARE_POLL_DELAYS_MS: readonly number[] = [
-  2_000, 2_000, 2_000, 3_000, 3_000, 5_000, 5_000, 8_000, 10_000, 15_000,
-  15_000, 15_000, 15_000, 15_000, 15_000, 15_000,
-];
-
-/**
- * Asks `readerPrepare` for the next 10 stories not yet requested from `index`
- * on, re-asks about pending ones on the PREPARE_POLL_DELAYS_MS schedule, and
+ * Queues the next 10 stories not yet requested from `index` on. One
+ * PrepareQueue per screen makes the calls, re-asks about pending stories and
  * hands each answer to `merge` (from `useStories`).
  */
 export function usePrepareAhead(
@@ -30,23 +20,35 @@ export function usePrepareAhead(
 ): void {
   const api = useReaderApi();
   const requested = useRef(new Set<string>());
-  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
-  const live = useRef(true);
+  const queue = useRef<PrepareQueue | null>(null);
   const firstId = list[0]?.id;
   const mergeRef = useRef(merge);
   mergeRef.current = merge;
 
-  // Polls outlive list changes (each merge makes a new list); only leaving
-  // the screen stops them.
+  // The queue outlives list changes (each merge makes a new list); only
+  // leaving the screen stops it.
   useEffect(() => {
-    live.current = true;
-    const pending = timers.current;
+    const q = new PrepareQueue({
+      prepare: (ids) => api.prepare(ids),
+      onStates: (states) => {
+        mergeRef.current(states);
+      },
+      now: () => Date.now(),
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (t) => {
+        clearTimeout(t as ReturnType<typeof setTimeout>);
+      },
+      onError: (err) => {
+        console.warn('[reader] preparing stories failed', err);
+      },
+    });
+    queue.current = q;
     return () => {
-      live.current = false;
-      for (const t of pending) clearTimeout(t);
-      pending.clear();
+      q.stop();
+      queue.current = null;
+      requested.current = new Set();
     };
-  }, []);
+  }, [api]);
 
   // A new list (filter change) starts over.
   useEffect(() => {
@@ -57,26 +59,6 @@ export function usePrepareAhead(
     const ids = nextToPrepare(list, index, requested.current);
     if (ids.length === 0) return;
     for (const id of ids) requested.current.add(id);
-
-    const ask = (askIds: string[], attempt: number) => {
-      api.prepare(askIds).then(
-        (states) => {
-          if (!live.current) return;
-          mergeRef.current(states);
-          const pending = stillPending(states);
-          const wait = PREPARE_POLL_DELAYS_MS[attempt];
-          if (pending.length === 0 || wait === undefined) return;
-          const t = setTimeout(() => {
-            timers.current.delete(t);
-            ask(pending, attempt + 1);
-          }, wait);
-          timers.current.add(t);
-        },
-        (err: unknown) => {
-          console.error('[reader] preparing stories failed', err);
-        },
-      );
-    };
-    ask(ids, 0);
-  }, [api, list, index]);
+    queue.current?.add(ids);
+  }, [list, index]);
 }

@@ -658,6 +658,17 @@ describe('the daily Images cap', () => {
     expect((await get('the-verge_1')).imageState).toBe('ready');
   });
 
+  it('over the cap a picture too big for the codec still uses the binding', async () => {
+    await put(story('the-verge', 1, pictureOnly));
+    const images = fakeImages();
+    const t = storyDeps(response(jpegHeader(4000, 3000)), images);
+    t.deps.allowImages = () => Promise.resolve(false);
+    await prepareStory(db, 'the-verge_1', t.deps);
+    expect(images.toWebp).toHaveBeenCalledTimes(1);
+    expect(t.codec.factory).not.toHaveBeenCalled();
+    expect((await get('the-verge_1')).imageState).toBe('ready');
+  });
+
   it('a cap that cannot be read uses the codec', async () => {
     await put(story('the-verge', 1, pictureOnly));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
