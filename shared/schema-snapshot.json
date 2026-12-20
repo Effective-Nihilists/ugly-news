@@ -854,6 +854,22 @@
       }
     }
   },
+  "readerShown": {
+    "fields": {
+      "sites": {
+        "type": "record",
+        "valueType": {
+          "type": "number",
+          "required": true
+        },
+        "required": true
+      },
+      "userId": {
+        "type": "string",
+        "required": true
+      }
+    }
+  },
   "readerEngageDay": {
     "fields": {
       "counts": {

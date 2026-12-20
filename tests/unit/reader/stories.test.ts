@@ -800,7 +800,71 @@ describe('the ranked Unread list', () => {
     });
   }
   const ranked = (extra: { exclude?: string[]; batch?: number } = {}) =>
-    readerStories(deps, USER, { filter: 'unread', groupIds: [], ...extra });
+    readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+      batch: 1,
+      ...extra,
+    });
+
+  it('a client that does not ask for batches gets the plain list (review I4)', async () => {
+    await subscribe(['tech'], { rankFeed: true });
+    await put(story('the-verge', 1));
+    const r = await readerStories(deps, USER, {
+      filter: 'unread',
+      groupIds: [],
+    });
+    expect(r.ranked).toBe(false);
+  });
+
+  it('a full batch still offers more when only older stories are left (review I1)', async () => {
+    await subscribe(['tech'], { rankFeed: true, batchSize: 20 });
+    const sites = [
+      'the-verge',
+      'techcrunch',
+      'ars-technica',
+      'engadget',
+      'wired',
+    ];
+    await put(
+      ...Array.from({ length: 20 }, (_, i) => story(sites[i % 5]!, i + 1)),
+      story('wired', 80),
+    );
+    const r = await ranked();
+    expect(r.stories).toHaveLength(20);
+    expect(r.more).toBe(true);
+  });
+
+  it('reads full story rows only for the stories it returns (review I2)', async () => {
+    await subscribe(['tech'], { rankFeed: true, batchSize: 20 });
+    const sites = [
+      'the-verge',
+      'techcrunch',
+      'ars-technica',
+      'engadget',
+      'wired',
+    ];
+    await put(
+      ...Array.from({ length: 45 }, (_, i) => story(sites[i % 5]!, i + 1)),
+    );
+    let biggest = 0;
+    const inner = deps.sql;
+    const spy = {
+      ...inner,
+      all: async <T>(q: string, p?: readonly unknown[]) => {
+        const rows = await inner.all<T>(q, p);
+        if (/s\.data AS data/.test(q)) biggest = Math.max(biggest, rows.length);
+        return rows;
+      },
+    };
+    const r = await readerStories({ ...deps, sql: spy }, USER, {
+      filter: 'unread',
+      groupIds: [],
+      batch: 1,
+    });
+    expect(r.stories).toHaveLength(20);
+    expect(biggest).toBeLessThanOrEqual(20);
+  });
 
   it('cold start: a story many of your sites carry comes first, with why', async () => {
     await subscribe(['tech'], { rankFeed: true });
@@ -889,14 +953,16 @@ describe('the ranked Unread list', () => {
     expect(r.stories[0]!.why).not.toEqual({ kind: 'older' });
   });
 
-  it('counts what it showed, for the site prior and the day counters', async () => {
+  it('counts what it showed without writing the taste row (review I3, I5)', async () => {
     await subscribe(['tech'], { rankFeed: true });
-    await put(story('the-verge', 1), story('wired', 2));
+    await put(story('the-verge', 1), story('wired', 2), story('engadget', 70));
     await ranked();
+    // The taste row belongs to readerEngage alone, so the two never race.
+    expect(await db.getDoc(collections.readerTaste, USER)).toBeNull();
     const t = await loadTaste(db, USER);
     expect(t.sites['wired']).toEqual({ shown: 1, engaged: 0 });
     const day = await db.getDoc(collections.readerEngageDay, dayId(USER, NOW));
-    expect(day?.counts).toEqual({ shown_b1: 2 });
+    expect(day?.counts).toEqual({ shown_b1: 2, shown_b0: 1 });
   });
 
   it('rank off, read and signed out keep the plain list', async () => {

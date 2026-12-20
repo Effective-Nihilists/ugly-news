@@ -117,11 +117,15 @@ export function useStories(
             groupIds: groupsRef.current,
             limit: STORIES_PAGE_SIZE,
             ...(from.cursor ? { cursor: from.cursor } : {}),
-            // The next ranked batch leaves out every story already shown.
-            ...(from.ranked
+            // Unread without a cursor asks for a ranked batch (the server
+            // decides from the reader's prefs); the next one leaves out every
+            // story already shown.
+            ...(filter === 'unread' && !from.cursor
               ? {
-                  exclude: from.list.map((c) => c.id).slice(-3000),
                   batch: from.batch + 1,
+                  ...(from.list.length > 0
+                    ? { exclude: from.list.map((c) => c.id).slice(-3000) }
+                    : {}),
                 }
               : {}),
           }),

@@ -33,10 +33,10 @@ import {
   bucketOf,
   bumpDay,
   loadTaste,
-  saveTaste,
+  countShownSites,
   storyVectors,
 } from './engage';
-import { countShown, rankBatch, type Candidate } from './taste';
+import { rankBatch, type Candidate } from './taste';
 import { plainText, wordCount } from './sanitize';
 
 /** The pseudo group holding the sites a user added by address. */
@@ -705,6 +705,76 @@ function narrowed(
  * with the reader's taste (taste.ts), best `size` first; topped up with older
  * unread stories, newest first, when too few are left. Counts what it showed.
  */
+const CandRowSchema = z.object({
+  _id: z.string(),
+  publishedAt: z.number(),
+  siteId: z.string(),
+  clusterId: z.string().nullable(),
+});
+type CandRow = z.infer<typeof CandRowSchema>;
+
+/**
+ * The few fields scoring needs, newest first: never the story's data (its
+ * feed text can run to hundreds of KB), which is read only for the stories
+ * a batch returns (`rowsByIds`).
+ */
+async function candidateRows(
+  sql: SqliteExec,
+  where: Where,
+  limit: number,
+): Promise<CandRow[]> {
+  const rows = await withD1Retry(() =>
+    sql.all(
+      `SELECT s._id AS _id, ${f('s', 'publishedAt')} AS publishedAt,
+              ${f('s', 'siteId')} AS siteId, ${f('s', 'clusterId')} AS clusterId
+       FROM "readerStory" s
+       WHERE ${where.sql}
+       ORDER BY ${f('s', 'publishedAt')} DESC, s._id DESC
+       LIMIT ?`,
+      [...where.params, limit],
+    ),
+  );
+  const out: CandRow[] = [];
+  for (const r of rows) {
+    const p = CandRowSchema.safeParse(r);
+    if (p.success) out.push(p.data);
+    else console.error('[reader/stories] bad candidate row', p.error.message);
+  }
+  return out;
+}
+
+/** Full rows for these ids, in the order given. */
+async function rowsByIds(
+  sql: SqliteExec,
+  ids: string[],
+): Promise<z.infer<typeof ListRowSchema>[]> {
+  if (ids.length === 0) return [];
+  const rows = await withD1Retry(() =>
+    sql.all(
+      `SELECT s._id AS _id, s.data AS data, ${f('s', 'publishedAt')} AS publishedAt
+       FROM "readerStory" s WHERE s._id ${IN_JSON}`,
+      [JSON.stringify(ids)],
+    ),
+  );
+  const byId = new Map<string, z.infer<typeof ListRowSchema>>();
+  for (const r of rows) {
+    const p = ListRowSchema.safeParse(r);
+    if (p.success) byId.set(p.data._id, p.data);
+    else console.error('[reader/stories] bad list row', p.error.message);
+  }
+  return ids.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [row] : [];
+  });
+}
+
+/**
+ * One ranked batch: the unread stories of the last RANK_WINDOW_MS, scored
+ * with the reader's taste (taste.ts), best `size` first; topped up with older
+ * unread stories, newest first, when too few are left. Counts what it showed
+ * in the shown row and the day counters, never in the taste row, which only
+ * readerEngage writes (so the two never overwrite each other).
+ */
 async function rankedRows(
   deps: StoriesDeps,
   userId: string,
@@ -723,18 +793,12 @@ async function rankedRows(
 }> {
   const cut = deps.now - RANK_WINDOW_MS;
   const exclude = o.exclude.slice(0, 3000);
-  const recent = await listRows(
+  const recent = await candidateRows(
     deps.sql,
     narrowed(unread, exclude, 'since', cut),
-    undefined,
     RANK_CANDIDATES,
   );
-  const stories = new Map<string, StoryData>();
-  for (const r of recent) {
-    const s = parseStory(r._id, r.data);
-    if (s) stories.set(r._id, s);
-  }
-  const ids = [...stories.keys()];
+  const ids = recent.map((r) => r._id);
   const [vecs, sizes, taste] = await Promise.all([
     ensureVecTable(deps.db).then(() => storyVectors(deps.sql, ids)),
     o.grouping
@@ -742,9 +806,7 @@ async function rankedRows(
           deps.sql,
           [
             ...new Set(
-              [...stories.values()].flatMap((s) =>
-                s.clusterId ? [s.clusterId] : [],
-              ),
+              recent.flatMap((r) => (r.clusterId ? [r.clusterId] : [])),
             ),
           ],
           o.siteIds,
@@ -752,51 +814,49 @@ async function rankedRows(
       : Promise.resolve(new Map<string, number>()),
     loadTaste(deps.db, userId),
   ]);
-  const cands: Candidate[] = ids.map((id) => {
-    const s = stories.get(id)!;
-    return {
-      id,
-      siteId: s.siteId,
-      publishedAt: s.publishedAt,
-      vec: vecs.get(id) ?? null,
-      groupSize: s.clusterId ? (sizes.get(s.clusterId) ?? 1) : 1,
-      pending: !s.clusterId,
-    };
-  });
+  const cands: Candidate[] = recent.map((r) => ({
+    id: r._id,
+    siteId: r.siteId,
+    publishedAt: r.publishedAt,
+    vec: vecs.get(r._id) ?? null,
+    groupSize: r.clusterId ? (sizes.get(r.clusterId) ?? 1) : 1,
+    pending: !r.clusterId,
+  }));
   const ranked = rankBatch(taste, cands, o.size, deps.now);
   const picks = new Map<string, RankPick>(
     ranked.map((r) => [r.id, { topic: r.topic, why: r.why }]),
   );
-  const byId = new Map(recent.map((r) => [r._id, r]));
-  const rows = ranked.flatMap((r) => {
-    const row = byId.get(r.id);
-    return row ? [row] : [];
-  });
-  let more = recent.length > rows.length;
-  const room = o.size - rows.length;
-  if (room > 0) {
-    const older = await listRows(
-      deps.sql,
-      narrowed(unread, exclude, 'before', cut),
-      undefined,
-      room + 1,
+  const order = ranked.map((r) => r.id);
+  let more = recent.length > ranked.length;
+  const room = o.size - ranked.length;
+  // Older unread stories: to fill a short batch, or (one row) to know any are left.
+  const older = await candidateRows(
+    deps.sql,
+    narrowed(unread, exclude, 'before', cut),
+    room > 0 ? room + 1 : more ? 0 : 1,
+  );
+  more = more || older.length > room;
+  const olderShown = older.slice(0, Math.max(room, 0));
+  for (const r of olderShown) {
+    order.push(r._id);
+    picks.set(r._id, { topic: null, why: { kind: 'older' } });
+  }
+  const rows = await rowsByIds(deps.sql, order);
+  const bySite = new Map(recent.map((r) => [r._id, r.siteId]));
+  if (ranked.length > 0)
+    await countShownSites(
+      deps.db,
+      userId,
+      ranked.flatMap((r) => {
+        const site = bySite.get(r.id);
+        return site ? [site] : [];
+      }),
+      deps.now,
     );
-    more = more || older.length > room;
-    for (const r of older.slice(0, room)) {
-      rows.push(r);
-      picks.set(r._id, { topic: null, why: { kind: 'older' } });
-    }
-  }
-  if (ranked.length > 0) {
-    const shownSites = ranked.flatMap((r) => {
-      const s = stories.get(r.id);
-      return s ? [s.siteId] : [];
-    });
-    await saveTaste(deps.db, userId, countShown(taste, shownSites, deps.now));
-    await bumpDay(deps.db, userId, deps.now, {
-      [`shown_b${bucketOf(o.batch)}`]: ranked.length,
-    });
-  }
+  const counts: Record<string, number> = {};
+  if (ranked.length > 0) counts[`shown_b${bucketOf(o.batch)}`] = ranked.length;
+  if (olderShown.length > 0) counts[`shown_b${bucketOf(0)}`] = olderShown.length;
+  await bumpDay(deps.db, userId, deps.now, counts);
   return { rows, picks, more };
 }
 
@@ -858,6 +918,8 @@ export async function readerStories(
     userId !== null &&
     input.filter === 'unread' &&
     batchSize !== null &&
+    // Only a client that asks for batches (an older one pages by cursor).
+    input.batch !== undefined &&
     !input.cursor;
   let rows: z.infer<typeof ListRowSchema>[];
   let picks: Map<string, RankPick> | null = null;

@@ -5,7 +5,7 @@ import {
   nextBatch,
   storiesTotal,
 } from '../../../client/reader/storiesState';
-import { whyText } from '../../../client/reader/storyCard';
+import { engageBatch, whyText } from '../../../client/reader/storyCard';
 import { card } from './cards';
 
 const ranked = (ids: string[], more: boolean) => ({
@@ -66,5 +66,18 @@ describe('whyText', () => {
     );
     expect(whyText({ kind: 'explore' })).toBe('Outside your usual');
     expect(whyText({ kind: 'older' })).toBe('Older');
+  });
+});
+
+describe('engageBatch (review I5)', () => {
+  it('a ranked card reports its batch; an older one and a plain one report none', () => {
+    expect(
+      engageBatch({ ...card('a'), batch: 2, why: { kind: 'explore' } }),
+    ).toBe(2);
+    expect(engageBatch({ ...card('b'), batch: 2 })).toBe(2);
+    expect(
+      engageBatch({ ...card('c'), batch: 2, why: { kind: 'older' } }),
+    ).toBeUndefined();
+    expect(engageBatch(card('d'))).toBeUndefined();
   });
 });

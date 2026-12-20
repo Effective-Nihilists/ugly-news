@@ -30,6 +30,7 @@ import {
   ReaderNewsletterSchema,
   ReaderTasteSchema,
   ReaderEngageDaySchema,
+  ReaderShownSchema,
 } from './reader/schemas';
 
 // ─── Schemas & Types ─────────────────────────────────────────────────────────
@@ -231,6 +232,17 @@ export const collections = defineCollections({
   // A reader's taste for the ranked feed, read by id (the user id) only.
   readerTaste: {
     schema: ReaderTasteSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+  },
+  // Per-site shown counts for the ranked feed, read by id (the user id) only.
+  readerShown: {
+    schema: ReaderShownSchema,
     meta: {
       db: d1,
       cache: false,

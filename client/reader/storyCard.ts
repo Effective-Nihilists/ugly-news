@@ -35,3 +35,12 @@ export function whyText(why: Why): string {
       return 'Older';
   }
 }
+
+/**
+ * The batch an engagement event reports for a card: its ranked batch, or
+ * none for an "Older" top-up story or a plain list, so the day counters keep
+ * ranked and older stories apart.
+ */
+export function engageBatch(card: StoryCard): number | undefined {
+  return card.why?.kind === 'older' ? undefined : card.batch;
+}

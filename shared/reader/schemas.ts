@@ -229,6 +229,16 @@ export const ReaderTasteSchema = z.object({
 });
 
 /**
+ * Stories each site had in the reader's ranked batches, `_id = userId`, for
+ * the site prior. Written by the list, never by readerEngage, so neither
+ * overwrites the other's row (the taste row is readerEngage's alone).
+ */
+export const ReaderShownSchema = z.object({
+  userId: z.string(),
+  sites: z.record(z.string(), z.number()),
+});
+
+/**
  * Plain counters for measuring the ranking, `_id = ${userId}_${YYYY-MM-DD}`
  * (UTC): `${kind}_b${bucket}` and `shown_b${bucket}`, bucket 1, 2, 3 (3 and
  * later) or 0 (not ranked).

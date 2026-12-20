@@ -43,6 +43,7 @@ import {
 import { ReaderOverlay, type OverlayModel } from './ReaderOverlay';
 import { onSitesDropped } from './siteDrops';
 import { progressOf } from './storiesState';
+import { engageBatch } from './storyCard';
 import { color } from './theme';
 import { usePrepareAhead } from './usePrepareAhead';
 import { versionCard, versionsOf } from './versions';
@@ -384,7 +385,7 @@ export function ReaderPager({
         for (let p = Math.max(from - 1, 0); p < to - 1 && p < s.length; p++)
           for (const c of s[p]!.cards)
             if (c.batch && c.why?.kind !== 'older' && !opened.current.has(c.id))
-              engage(c.id, 'skip', c.batch);
+              engage(c.id, 'skip', engageBatch(c));
       const ids = track ? desktopMarks(from - 1, to - 1, s) : [];
       if (ids.length > 0) markRead(ids);
       setIndex(to);
@@ -444,7 +445,10 @@ export function ReaderPager({
       if (latest.current.trackRead) markRead([id]);
       setOpenId(id);
       opened.current.add(id);
-      engage(id, 'open', latest.current.list.find((c) => c.id === id)?.batch);
+      {
+        const c = latest.current.list.find((x) => x.id === id);
+        engage(id, 'open', c ? engageBatch(c) : undefined);
+      }
       if (overlay.current) return;
       overlay.current = router.openPopup(
         <ReaderOverlay store={overlayStore} />,
@@ -475,7 +479,7 @@ export function ReaderPager({
       const next = l[to]!;
       setOpenId(next.id);
       opened.current.add(next.id);
-      engage(next.id, 'open', next.batch);
+      engage(next.id, 'open', engageBatch(next));
     },
     [markRead, engage],
   );
@@ -505,7 +509,8 @@ export function ReaderPager({
         overlay.current?.hide();
       },
       toggleSave: () => {
-        if (!shownCard.saved) engage(shownCard.id, 'save', shownCard.batch);
+        if (!shownCard.saved)
+          engage(shownCard.id, 'save', engageBatch(shownCard));
         if (lead) toggleSave(openCard.id);
         else
           toggleSave(shownCard.id, {
@@ -520,10 +525,10 @@ export function ReaderPager({
         else markRead([shownCard.id]);
       },
       onOriginal: () => {
-        engage(shownCard.id, 'original', shownCard.batch);
+        engage(shownCard.id, 'original', engageBatch(shownCard));
       },
       lessLikeThis: () => {
-        engage(shownCard.id, 'less', shownCard.batch);
+        engage(shownCard.id, 'less', engageBatch(shownCard));
         markRead([shownCard.id]);
         overlay.current?.hide();
       },
@@ -549,7 +554,7 @@ export function ReaderPager({
   ]);
   // A story kept open in the reader view for READ_AFTER_MS was read.
   const readingId = openId === null ? null : (shownCard?.id ?? null);
-  const readingBatch = shownCard?.batch;
+  const readingBatch = shownCard ? engageBatch(shownCard) : undefined;
   useEffect(() => {
     if (!readingId) return;
     const t = setTimeout(() => {

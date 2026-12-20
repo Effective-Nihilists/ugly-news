@@ -24,18 +24,53 @@ export function bucketOf(b: number | undefined): number {
   return b ? Math.min(b, 3) : 0;
 }
 
+/**
+ * The reader's taste, with each site's shown count from the shown row (the
+ * taste row keeps only what readerEngage learns).
+ */
 export async function loadTaste(db: ReaderDb, userId: string): Promise<Taste> {
+  const [doc, shown] = await Promise.all([
+    withD1Retry(() => db.getDoc(collections.readerTaste, userId)),
+    withD1Retry(() => db.getDoc(collections.readerShown, userId)),
+  ]);
+  const t = doc
+    ? {
+        interests: doc.interests,
+        dislikes: doc.dislikes,
+        sites: doc.sites,
+        positives: doc.positives,
+        updatedAt: doc.updatedAt,
+      }
+    : emptyTaste();
+  const sites: Taste['sites'] = {};
+  for (const [id, s] of Object.entries(t.sites))
+    sites[id] = { shown: 0, engaged: s.engaged };
+  for (const [id, n] of Object.entries(shown?.sites ?? {}))
+    sites[id] = { shown: n, engaged: sites[id]?.engaged ?? 0 };
+  return { ...t, sites };
+}
+
+/** Adds stories shown in a ranked batch to their sites' counts. */
+export async function countShownSites(
+  db: ReaderDb,
+  userId: string,
+  siteIds: string[],
+  _now: number,
+): Promise<void> {
+  if (siteIds.length === 0) return;
   const doc = await withD1Retry(() =>
-    db.getDoc(collections.readerTaste, userId),
+    db.getDoc(collections.readerShown, userId),
   );
-  if (!doc) return emptyTaste();
-  return {
-    interests: doc.interests,
-    dislikes: doc.dislikes,
-    sites: doc.sites,
-    positives: doc.positives,
-    updatedAt: doc.updatedAt,
-  };
+  const sites = { ...(doc?.sites ?? {}) };
+  for (const id of siteIds) sites[id] = (sites[id] ?? 0) + 1;
+  await withD1Retry(() =>
+    db.setDoc(collections.readerShown, {
+      _id: userId,
+      userId,
+      sites,
+      ...dbDefaults(),
+    }),
+  );
 }
 
 export async function saveTaste(
@@ -184,6 +219,11 @@ export async function readerTasteReset(
   db: ReaderDb,
   userId: string,
 ): Promise<{ ok: true }> {
-  await withD1Retry(() => db.deleteDoc(collections.readerTaste, userId));
+  await withD1Retry(() =>
+    Promise.all([
+      db.deleteDoc(collections.readerTaste, userId),
+      db.deleteDoc(collections.readerShown, userId),
+    ]),
+  );
   return { ok: true };
 }

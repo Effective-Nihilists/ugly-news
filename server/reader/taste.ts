@@ -213,16 +213,6 @@ export function foldEvent(t: Taste, e: FoldInput, now: number): Taste {
   };
 }
 
-/** Counts stories shown in a ranked batch, per site, for the site prior. */
-export function countShown(t: Taste, siteIds: string[], now: number): Taste {
-  const sites = { ...t.sites };
-  for (const id of siteIds) {
-    const s = sites[id] ?? { shown: 0, engaged: 0 };
-    sites[id] = { ...s, shown: s.shown + 1 };
-  }
-  return { ...t, sites, updatedAt: now };
-}
-
 // ─── Ranking ─────────────────────────────────────────────────────────────────
 
 export interface Candidate {
