@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T17:28:41.958Z",
+  "generatedAt": "2026-12-20T17:44:49.372Z",
   "source": "shared/collections.ts",
   "collections": {
     "authMagicLink": {
@@ -1079,6 +1079,34 @@
           },
           "updatedAt": {
             "type": "number",
+            "required": true
+          },
+          "userId": {
+            "type": "string",
+            "required": true
+          }
+        }
+      },
+      "meta": {
+        "db": {
+          "kind": "d1"
+        },
+        "cache": false,
+        "trackable": false,
+        "public": false,
+        "cascadeFrom": null
+      }
+    },
+    "readerShown": {
+      "name": "readerShown",
+      "schema": {
+        "fields": {
+          "sites": {
+            "type": "record",
+            "valueType": {
+              "type": "number",
+              "required": true
+            },
             "required": true
           },
           "userId": {
