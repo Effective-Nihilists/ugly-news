@@ -153,6 +153,7 @@ export const BatchSizeSchema = z.union([
   z.literal(20),
   z.literal(30),
   z.literal(50),
+  z.literal(100),
 ]);
 
 export const ReaderPrefsSchema = z.object({
@@ -174,7 +175,7 @@ export const ReaderPrefsSchema = z.object({
   groupStories: z.boolean().optional(),
   /** Missing means yes: the Unread list is ranked for the reader. */
   rankFeed: z.boolean().optional(),
-  /** Stories per ranked batch; missing means DEFAULT_BATCH (30). */
+  /** Stories per ranked batch; missing means DEFAULT_BATCH (100). */
   batchSize: BatchSizeSchema.optional(),
   /** Missing means yes: cards say why they are there. */
   showWhy: z.boolean().optional(),

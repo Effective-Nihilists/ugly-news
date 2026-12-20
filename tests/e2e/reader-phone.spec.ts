@@ -666,7 +666,8 @@ test('the tab bar switches screens and Feed keeps its page', async ({
   const { page } = phone;
   await page.goto('/');
   await expect(count(page)).toHaveText('12');
-  await expect(page.locator('[data-tab-badge="feed"]')).toHaveText('12');
+  // Owner, 2026-12-20: no count bubble on the Feed tab.
+  await expect(page.locator('[data-tab-badge]')).toHaveCount(0);
   await swipeTo(page, 'up', 1);
   await swipeTo(page, 'up', 2);
   const second = await pageIds(page, 2);

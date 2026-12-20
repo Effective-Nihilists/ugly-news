@@ -38,10 +38,10 @@ export interface Prefs {
   showWhy?: boolean | undefined;
 }
 
-export const BATCH_SIZES = [20, 30, 50] as const;
+export const BATCH_SIZES = [20, 30, 50, 100] as const;
 export type BatchSize = (typeof BATCH_SIZES)[number];
 /** Stories in a ranked batch when the reader has not chosen. */
-export const DEFAULT_BATCH: BatchSize = 30;
+export const DEFAULT_BATCH: BatchSize = 100;
 
 export type PrefsOp =
   | { op: 'subscribe' | 'unsubscribe'; groupId: string }

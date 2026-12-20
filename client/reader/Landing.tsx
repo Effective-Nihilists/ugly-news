@@ -160,10 +160,6 @@ export function Filters({
         {VIEWS.map((v) => {
           const on = v.filter === model.filter;
           const locked = !model.signedIn && v.filter !== 'unread';
-          const n =
-            v.filter === 'unread' && model.unreadCount !== null
-              ? ` ${formatUnreadCount(model.unreadCount)}`
-              : '';
           return (
             <Pressable
               key={v.filter}
@@ -183,7 +179,6 @@ export function Filters({
               }}
             >
               {v.name}
-              {n}
             </Pressable>
           );
         })}

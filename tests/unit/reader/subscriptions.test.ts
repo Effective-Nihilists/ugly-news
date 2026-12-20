@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BATCH_SIZES,
   DEFAULT_BATCH,
   MAX_USER_SITES,
   activeSiteIds,
@@ -166,8 +167,13 @@ describe('the ranking ops', () => {
     ).toBe(false);
   });
 
-  it('batchSize sets 20, 30 or 50; missing means DEFAULT_BATCH', () => {
-    expect(DEFAULT_BATCH).toBe(30);
+  it('batchSize sets 20, 30, 50 or 100; missing means DEFAULT_BATCH (100)', () => {
+    // Owner, 2026-12-20: batches of 100.
+    expect(DEFAULT_BATCH).toBe(100);
+    expect(BATCH_SIZES).toEqual([20, 30, 50, 100]);
+    expect(
+      applyPrefsOp(P({}), { op: 'batchSize', size: 100 }, groups).batchSize,
+    ).toBe(100);
     const p = applyPrefsOp(P({}), { op: 'batchSize', size: 50 }, groups);
     expect(p.batchSize).toBe(50);
   });

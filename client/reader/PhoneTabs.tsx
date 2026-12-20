@@ -29,7 +29,6 @@ const ABOVE_BAR = {
 
 export function PhoneTabs(): React.ReactElement {
   const [tab, setTab] = useState<PhoneTab>('feed');
-  const [unread, setUnread] = useState<number | null>(null);
   const reader = useRef<ReaderHandle | null>(null);
   // A group followed or a site added while away: the feed starts over.
   const stale = useRef(false);
@@ -69,7 +68,6 @@ export function PhoneTabs(): React.ReactElement {
   const tabs = {
     active: tab === 'feed',
     handle: reader,
-    onUnreadCount: setUnread,
     openGroups,
     openSettings,
   };
@@ -112,7 +110,7 @@ export function PhoneTabs(): React.ReactElement {
           </div>
         )}
       </div>
-      <PhoneTabBar active={tab} onSelect={select} badges={{ feed: unread }} />
+      <PhoneTabBar active={tab} onSelect={select} />
     </div>
   );
 }

@@ -102,7 +102,7 @@ export function ReaderPager({
   tabs?: {
     active: boolean;
     handle: React.RefObject<ReaderHandle | null>;
-    onUnreadCount: (n: number | null) => void;
+    onUnreadCount?: (n: number | null) => void;
     openGroups: () => void;
     openSettings: () => void;
   };
