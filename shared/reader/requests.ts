@@ -1,5 +1,10 @@
 import { authReq, req, z } from 'ugly-app/shared';
-import { InboxOutcomeSchema, MarkOpSchema } from './schemas';
+import {
+  BatchSizeSchema,
+  EngageEventSchema,
+  InboxOutcomeSchema,
+  MarkOpSchema,
+} from './schemas';
 
 export const PrefsDataSchema = z.object({
   groups: z.array(z.string()),
@@ -9,6 +14,9 @@ export const PrefsDataSchema = z.object({
   onboarded: z.boolean(),
   trackRead: z.boolean().optional(),
   groupStories: z.boolean().optional(),
+  rankFeed: z.boolean().optional(),
+  batchSize: BatchSizeSchema.optional(),
+  showWhy: z.boolean().optional(),
 });
 
 export const PrefsOpSchema = z.discriminatedUnion('op', [
@@ -27,6 +35,9 @@ export const PrefsOpSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('onboarded') }),
   z.object({ op: z.literal('trackRead'), on: z.boolean() }),
   z.object({ op: z.literal('groupStories'), on: z.boolean() }),
+  z.object({ op: z.literal('rankFeed'), on: z.boolean() }),
+  z.object({ op: z.literal('showWhy'), on: z.boolean() }),
+  z.object({ op: z.literal('batchSize'), size: BatchSizeSchema }),
 ]);
 
 export const UserSiteSchema = z.object({
@@ -75,6 +86,14 @@ const StoryCardSchema = z.object({
   saved: z.boolean(),
   others: z.array(StoryOtherSchema),
   topic: z.string().optional(),
+  why: z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('sites'), n: z.number() }),
+      z.object({ kind: z.literal('interest'), title: z.string() }),
+      z.object({ kind: z.literal('explore') }),
+      z.object({ kind: z.literal('older') }),
+    ])
+    .optional(),
 });
 
 const StoryFullSchema = StoryCardSchema.extend({
@@ -178,6 +197,20 @@ export const readerRequests = {
     rateLimit: { max: 60, window: 60 },
   }),
 
+  /** What the reader did with stories, for the ranked feed's taste. */
+  readerEngage: authReq({
+    input: z.object({ events: z.array(EngageEventSchema).min(1).max(200) }),
+    output: z.object({ ok: z.literal(true) }),
+    rateLimit: { max: 60, window: 60 },
+  }),
+
+  /** Settings' "Reset what the feed has learned". */
+  readerTasteReset: authReq({
+    input: z.object({}),
+    output: z.object({ ok: z.literal(true) }),
+    rateLimit: { max: 10, window: 60 },
+  }),
+
   /** The menu's "Mark all read": every story the Unread list has now. */
   readerMarkAllRead: authReq({
     input: z.object({
@@ -203,11 +236,15 @@ export const readerRequests = {
       groupIds: z.array(z.string().min(1).max(200)).max(200),
       cursor: StoryCursorSchema.optional(),
       limit: z.number().int().min(1).max(60).optional(),
+      exclude: z.array(z.string().min(1).max(200)).max(3000).optional(),
+      batch: z.number().int().min(1).max(1000).optional(),
     }),
     output: z.object({
       stories: z.array(StoryCardSchema),
       nextCursor: StoryCursorSchema.nullable(),
       unreadCount: z.number(),
+      ranked: z.boolean(),
+      more: z.boolean(),
     }),
     rateLimit: { max: 120, window: 60 },
   }),

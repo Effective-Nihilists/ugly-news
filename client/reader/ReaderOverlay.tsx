@@ -39,6 +39,10 @@ export interface OverlayModel {
   account: SiteAccount;
   /** The phone layout: one row, no Previous and Next. */
   phone: boolean;
+  /** See original was pressed (for the ranked feed's taste). */
+  onOriginal?: () => void;
+  /** "Less like this": learn it, mark the story read, close. */
+  lessLikeThis?: () => void;
 }
 
 const barButton: React.CSSProperties = {
@@ -316,6 +320,7 @@ function ComputerBar({ m }: { m: OverlayModel }): React.ReactElement {
         target="_blank"
         rel="noopener noreferrer"
         data-id="reader-original"
+        onClick={m.onOriginal}
         style={{
           marginLeft: 'auto',
           minHeight: 44,
@@ -474,6 +479,7 @@ function PhoneBar({ m }: { m: OverlayModel }): React.ReactElement {
         target="_blank"
         rel="noopener noreferrer"
         data-id="reader-original"
+        onClick={m.onOriginal}
         style={{
           minHeight: 44,
           display: 'grid',
@@ -578,6 +584,7 @@ export function ReaderOverlay({
               onSignIn={m.signIn}
               showOriginal={false}
               sidePad={0}
+              {...(m.lessLikeThis ? { onLess: m.lessLikeThis } : {})}
               leadShown={pictureMode(card, false) === 'picture'}
             />
             {versions && showVersion && (

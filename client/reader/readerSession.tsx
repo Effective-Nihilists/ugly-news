@@ -22,6 +22,7 @@ import { onPrefsChanged, onRegroup } from './siteDrops';
 import type { FilterModel, ReaderGroup } from './Landing';
 import type { ReaderHandoff } from './layoutHandoff';
 import { createStore, MenuPopup } from './MenuPopup';
+import { setShowWhy } from './showWhy';
 import { readAhead } from './studioArticle';
 import { color } from './theme';
 import { useStories, type StoryFilter, type UseStories } from './useStories';
@@ -61,6 +62,7 @@ function useReaderGroups(userId: string | null): {
         if (prefs.mySites.length > 0) ids.push(MY_SITES_GROUP_ID);
         setMine(ids.map((id) => ({ id, name: groupName(id) })));
         setTrack(prefs.trackRead !== false);
+        setShowWhy(prefs.showWhy !== false);
       },
       (err: unknown) => {
         console.error('[reader] loading groups failed', err);
@@ -79,6 +81,7 @@ function useReaderGroups(userId: string | null): {
         if (prefs.mySites.length > 0) ids.push(MY_SITES_GROUP_ID);
         setMine(ids.map((id) => ({ id, name: groupName(id) })));
         setTrack(prefs.trackRead !== false);
+        setShowWhy(prefs.showWhy !== false);
       }),
     [userId],
   );
@@ -159,7 +162,10 @@ export function EndPage({
   onRetry,
   onHome,
   wide = false,
+  nextBatch,
 }: {
+  /** Ranked and more left: the end of a batch, with "Show the next N". */
+  nextBatch?: { size: number; onNext: () => void } | undefined;
   /** The computer's end page: bigger type, and copy for a mouse. */
   wide?: boolean;
   filter: StoryFilter;
@@ -179,6 +185,11 @@ export function EndPage({
   } else if (!done || loading) {
     title = 'Loading';
     text = 'More stories are on the way.';
+  } else if (filter === 'unread' && nextBatch) {
+    title = `That's the best ${nextBatch.size}`;
+    text = unreadLeft
+      ? `${unreadLeft} more unread.`
+      : 'More unread stories are waiting.';
   } else if (filter === 'unread') {
     title = unreadLeft ? 'Done here' : 'All caught up';
     text = unreadLeft
@@ -229,8 +240,10 @@ export function EndPage({
       <div style={{ flex: 1 }} />
       <Pressable
         as="button"
-        data-id={error ? 'retry-stories' : 'back-to-start'}
-        onPress={error ? onRetry : onHome}
+        data-id={
+          error ? 'retry-stories' : nextBatch ? 'next-batch' : 'back-to-start'
+        }
+        onPress={error ? onRetry : (nextBatch?.onNext ?? onHome)}
         style={{
           minHeight: wide ? 62 : 58,
           borderRadius: wide ? 31 : 29,
@@ -246,9 +259,11 @@ export function EndPage({
       >
         {error
           ? 'Try again'
-          : wide
-            ? 'Back to the start, all unread'
-            : 'Back to the start'}
+          : nextBatch
+            ? `Show the next ${nextBatch.size}`
+            : wide
+              ? 'Back to the start, all unread'
+              : 'Back to the start'}
       </Pressable>
     </div>
   );

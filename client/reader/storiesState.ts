@@ -25,6 +25,12 @@ export interface StoriesState {
    * many stories the whole list holds (it pages through exactly that set).
    */
   startCount: number | null;
+  /** The list is the ranked feed, served in batches (`nextBatch`). */
+  ranked: boolean;
+  /** Ranked: unread stories are left after the last batch. */
+  more: boolean;
+  /** Ranked: batches loaded so far. */
+  batch: number;
 }
 
 export function emptyStories(key: string): StoriesState {
@@ -35,12 +41,18 @@ export function emptyStories(key: string): StoriesState {
     done: false,
     unreadCount: null,
     startCount: null,
+    ranked: false,
+    more: false,
+    batch: 0,
   };
 }
 
 export function appendPage(s: StoriesState, page: StoriesPage): StoriesState {
   const seen = new Set(s.list.map((c) => c.id));
-  const fresh = page.stories.filter((c) => !seen.has(c.id));
+  const batch = page.ranked ? s.batch + 1 : s.batch;
+  const fresh = page.stories
+    .filter((c) => !seen.has(c.id))
+    .map((c) => (page.ranked ? { ...c, batch } : c));
   return {
     ...s,
     list: fresh.length ? [...s.list, ...fresh] : s.list,
@@ -48,7 +60,16 @@ export function appendPage(s: StoriesState, page: StoriesPage): StoriesState {
     done: page.nextCursor === null,
     unreadCount: page.unreadCount,
     startCount: s.startCount ?? page.unreadCount,
+    ranked: page.ranked,
+    more: page.ranked && page.more,
+    batch,
   };
+}
+
+/** "Show the next 30": a ranked list that has more opens again for one batch. */
+export function nextBatch(s: StoriesState): StoriesState {
+  if (!s.ranked || !s.more || !s.done) return s;
+  return { ...s, done: false };
 }
 
 /**
@@ -58,7 +79,12 @@ export function appendPage(s: StoriesState, page: StoriesPage): StoriesState {
  * when it started; otherwise what has loaded. Never less than what is loaded.
  */
 export function storiesTotal(s: StoriesState): number {
-  if (s.done || s.startCount === null || !s.key.startsWith('unread|'))
+  if (
+    s.done ||
+    s.ranked ||
+    s.startCount === null ||
+    !s.key.startsWith('unread|')
+  )
     return s.list.length;
   return Math.max(s.startCount, s.list.length);
 }

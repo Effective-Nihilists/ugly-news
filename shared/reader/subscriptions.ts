@@ -30,7 +30,18 @@ export interface Prefs {
    * group. Missing means yes.
    */
   groupStories?: boolean | undefined;
+  /** Whether the Unread list is ranked for the reader. Missing means yes. */
+  rankFeed?: boolean | undefined;
+  /** Stories per ranked batch. Missing means DEFAULT_BATCH. */
+  batchSize?: BatchSize | undefined;
+  /** Whether cards say why they are there. Missing means yes. */
+  showWhy?: boolean | undefined;
 }
+
+export const BATCH_SIZES = [20, 30, 50] as const;
+export type BatchSize = (typeof BATCH_SIZES)[number];
+/** Stories in a ranked batch when the reader has not chosen. */
+export const DEFAULT_BATCH: BatchSize = 30;
 
 export type PrefsOp =
   | { op: 'subscribe' | 'unsubscribe'; groupId: string }
@@ -38,7 +49,10 @@ export type PrefsOp =
   | { op: 'removeMySite'; siteId: string }
   | { op: 'onboarded' }
   | { op: 'trackRead'; on: boolean }
-  | { op: 'groupStories'; on: boolean };
+  | { op: 'groupStories'; on: boolean }
+  | { op: 'rankFeed'; on: boolean }
+  | { op: 'showWhy'; on: boolean }
+  | { op: 'batchSize'; size: BatchSize };
 
 export function emptyPrefs(): Prefs {
   return {
@@ -117,6 +131,12 @@ export function applyPrefsOp<P extends Prefs>(
       return { ...p, trackRead: op.on };
     case 'groupStories':
       return { ...p, groupStories: op.on };
+    case 'rankFeed':
+      return { ...p, rankFeed: op.on };
+    case 'showWhy':
+      return { ...p, showWhy: op.on };
+    case 'batchSize':
+      return { ...p, batchSize: op.size };
   }
 }
 

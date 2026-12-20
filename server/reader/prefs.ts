@@ -49,6 +49,9 @@ function prefsData(p: Prefs): Prefs {
     onboarded: p.onboarded,
     ...(p.trackRead === undefined ? {} : { trackRead: p.trackRead }),
     ...(p.groupStories === undefined ? {} : { groupStories: p.groupStories }),
+    ...(p.rankFeed === undefined ? {} : { rankFeed: p.rankFeed }),
+    ...(p.batchSize === undefined ? {} : { batchSize: p.batchSize }),
+    ...(p.showWhy === undefined ? {} : { showWhy: p.showWhy }),
   };
 }
 

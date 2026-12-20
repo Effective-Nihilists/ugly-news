@@ -305,7 +305,8 @@ test('subscribing to Comics shows xkcd stories', async ({ browser }) => {
     groupIds: [],
   })) as { stories?: { id: string; siteId: string }[] };
   const list = body.stories ?? [];
-  expect(list.map((s) => s.id)).toEqual(['e2e_04', 'e2e_07', 'e2e_11']);
+  // Which stories, not their order: the list is ranked by default.
+  expect(list.map((s) => s.id).sort()).toEqual(['e2e_04', 'e2e_07', 'e2e_11']);
   expect(new Set(list.map((s) => s.siteId))).toEqual(new Set(['xkcd', 'smbc']));
   expect(errors).toEqual([]);
   await context.close();

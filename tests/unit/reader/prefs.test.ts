@@ -77,6 +77,19 @@ describe('readerPrefsGet / Set', () => {
     expect(m.writes).toEqual([]);
   });
 
+  it('keeps the ranking prefs', async () => {
+    const m = memDb();
+    await readerPrefsSet(m.db, 'u1', [
+      { op: 'rankFeed', on: false },
+      { op: 'showWhy', on: false },
+      { op: 'batchSize', size: 20 },
+    ]);
+    const r = await readerPrefsGet(m.db, 'u1', NOW);
+    expect(r.prefs.rankFeed).toBe(false);
+    expect(r.prefs.showWhy).toBe(false);
+    expect(r.prefs.batchSize).toBe(20);
+  });
+
   it('applies ops and persists them', async () => {
     const m = memDb();
     const r = await readerPrefsSet(m.db, 'u1', [

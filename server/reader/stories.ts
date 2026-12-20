@@ -13,18 +13,30 @@ import { catalog } from '../../shared/reader/catalog';
 import { MARK_TTL_MS, UNREAD_COUNT_CAP } from '../../shared/reader/marks';
 import { storyLayout } from '../../shared/reader/layout';
 import { ReaderStorySchema } from '../../shared/reader/schemas';
-import { activeSiteIds } from '../../shared/reader/subscriptions';
+import {
+  activeSiteIds,
+  DEFAULT_BATCH,
+} from '../../shared/reader/subscriptions';
 import type {
   StoryCard,
   StoryCardImageState,
   StoryFull,
   StoryOther,
+  Why,
 } from '../../shared/reader/types';
 import { PENDING_MAX_MS } from './clusterPass';
 import { withD1Retry } from './d1-retry';
 import type { ReaderDb } from './db';
 import { readerMark, readerSavedIds, readIdsFor, savedId } from './marks';
 import { loadPrefs } from './prefs';
+import {
+  bucketOf,
+  bumpDay,
+  loadTaste,
+  countShownSites,
+  storyVectors,
+} from './engage';
+import { rankBatch, type Candidate } from './taste';
 import { plainText, wordCount } from './sanitize';
 
 /** The pseudo group holding the sites a user added by address. */
@@ -64,13 +76,26 @@ export interface StoriesInput {
   groupIds: string[];
   cursor?: StoryCursor | undefined;
   limit?: number | undefined;
+  /** Ranked list: ids already shown this session, left out of the next batch. */
+  exclude?: string[] | undefined;
+  /** Ranked list: which batch this is, 1 first (for the day counters). */
+  batch?: number | undefined;
 }
 
 export interface StoriesResult {
   stories: StoryCard[];
   nextCursor: StoryCursor | null;
   unreadCount: number;
+  /** The list is the reader's ranked feed, served in batches. */
+  ranked: boolean;
+  /** Ranked: more unread stories are left after this batch. */
+  more: boolean;
 }
+
+/** The ranked list scores unread stories this new; older ones top a batch up. */
+export const RANK_WINDOW_MS = 48 * 3_600_000;
+/** Most stories scored for one batch. */
+export const RANK_CANDIDATES = 2000;
 
 // ─── SQL ─────────────────────────────────────────────────────────────────────
 
@@ -511,6 +536,8 @@ async function listSites(
   group: boolean;
   /** Groups the list covers, for each story's topic (`topicFor`). */
   topics: string[];
+  /** Stories per ranked batch; null when the list is not ranked. */
+  rankBatch: number | null;
 }> {
   const groupSites = (mySites: string[]): Set<string> => {
     const out = new Set<string>();
@@ -528,20 +555,37 @@ async function listSites(
       siteSince: {},
       group: true,
       topics: groupIds,
+      rankBatch: null,
     };
   const prefs = await loadPrefs(db, userId);
-  if (!prefs) return { ids: [], siteSince: {}, group: true, topics: groupIds };
+  if (!prefs)
+    return {
+      ids: [],
+      siteSince: {},
+      group: true,
+      topics: groupIds,
+      rankBatch: null,
+    };
+  const rank =
+    prefs.rankFeed === false ? null : (prefs.batchSize ?? DEFAULT_BATCH);
   const siteSince = prefs.siteSince ?? {};
   const group = prefs.groupStories !== false;
   const active = activeSiteIds(prefs, catalog.groupById);
   if (groupIds.length === 0)
-    return { ids: [...active], siteSince, group, topics: prefs.groups };
+    return {
+      ids: [...active],
+      siteSince,
+      group,
+      topics: prefs.groups,
+      rankBatch: rank,
+    };
   const chosen = groupSites(prefs.mySites);
   return {
     ids: [...active].filter((id) => chosen.has(id)),
     siteSince,
     group,
     topics: groupIds,
+    rankBatch: rank,
   };
 }
 
@@ -610,6 +654,216 @@ export async function readerMarkAllRead(
   return { marked: ids.length };
 }
 
+interface RankPick {
+  topic: string | null;
+  why: Why | null;
+}
+
+const GroupCountRowSchema = z.object({ c: z.string(), n: z.number() });
+
+/** Members of each group on the reader's sites (itself included). */
+async function groupSizes(
+  sql: SqliteExec,
+  clusterIds: string[],
+  siteIds: string[],
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (clusterIds.length === 0) return out;
+  const rows = await withD1Retry(() =>
+    sql.all(
+      `SELECT ${f('o', 'clusterId')} AS c, COUNT(*) AS n FROM "readerStory" o
+       WHERE ${f('o', 'clusterId')} ${IN_JSON}
+         AND ${f('o', 'siteId')} ${IN_JSON}
+       GROUP BY ${f('o', 'clusterId')}`,
+      [JSON.stringify(clusterIds), JSON.stringify(siteIds)],
+    ),
+  );
+  for (const r of rows) {
+    const p = GroupCountRowSchema.safeParse(r);
+    if (p.success) out.set(p.data.c, p.data.n);
+  }
+  return out;
+}
+
+/** `where`, limited to stories not yet shown and on one side of a time. */
+function narrowed(
+  where: Where,
+  exclude: string[],
+  side: 'since' | 'before',
+  at: number,
+): Where {
+  return {
+    sql: `${where.sql}
+      AND ${f('s', 'publishedAt')} ${side === 'since' ? '>=' : '<'} ?
+      AND s._id NOT ${IN_JSON}`,
+    params: [...where.params, at, JSON.stringify(exclude)],
+  };
+}
+
+/**
+ * One ranked batch: the unread stories of the last RANK_WINDOW_MS, scored
+ * with the reader's taste (taste.ts), best `size` first; topped up with older
+ * unread stories, newest first, when too few are left. Counts what it showed.
+ */
+const CandRowSchema = z.object({
+  _id: z.string(),
+  publishedAt: z.number(),
+  siteId: z.string(),
+  clusterId: z.string().nullable(),
+});
+type CandRow = z.infer<typeof CandRowSchema>;
+
+/**
+ * The few fields scoring needs, newest first: never the story's data (its
+ * feed text can run to hundreds of KB), which is read only for the stories
+ * a batch returns (`rowsByIds`).
+ */
+async function candidateRows(
+  sql: SqliteExec,
+  where: Where,
+  limit: number,
+): Promise<CandRow[]> {
+  const rows = await withD1Retry(() =>
+    sql.all(
+      `SELECT s._id AS _id, ${f('s', 'publishedAt')} AS publishedAt,
+              ${f('s', 'siteId')} AS siteId, ${f('s', 'clusterId')} AS clusterId
+       FROM "readerStory" s
+       WHERE ${where.sql}
+       ORDER BY ${f('s', 'publishedAt')} DESC, s._id DESC
+       LIMIT ?`,
+      [...where.params, limit],
+    ),
+  );
+  const out: CandRow[] = [];
+  for (const r of rows) {
+    const p = CandRowSchema.safeParse(r);
+    if (p.success) out.push(p.data);
+    else console.error('[reader/stories] bad candidate row', p.error.message);
+  }
+  return out;
+}
+
+/** Full rows for these ids, in the order given. */
+async function rowsByIds(
+  sql: SqliteExec,
+  ids: string[],
+): Promise<z.infer<typeof ListRowSchema>[]> {
+  if (ids.length === 0) return [];
+  const rows = await withD1Retry(() =>
+    sql.all(
+      `SELECT s._id AS _id, s.data AS data, ${f('s', 'publishedAt')} AS publishedAt
+       FROM "readerStory" s WHERE s._id ${IN_JSON}`,
+      [JSON.stringify(ids)],
+    ),
+  );
+  const byId = new Map<string, z.infer<typeof ListRowSchema>>();
+  for (const r of rows) {
+    const p = ListRowSchema.safeParse(r);
+    if (p.success) byId.set(p.data._id, p.data);
+    else console.error('[reader/stories] bad list row', p.error.message);
+  }
+  return ids.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [row] : [];
+  });
+}
+
+/**
+ * One ranked batch: the unread stories of the last RANK_WINDOW_MS, scored
+ * with the reader's taste (taste.ts), best `size` first; topped up with older
+ * unread stories, newest first, when too few are left. Counts what it showed
+ * in the shown row and the day counters, never in the taste row, which only
+ * readerEngage writes (so the two never overwrite each other).
+ */
+async function rankedRows(
+  deps: StoriesDeps,
+  userId: string,
+  unread: Where,
+  o: {
+    siteIds: string[];
+    grouping: boolean;
+    size: number;
+    exclude: string[];
+    batch: number;
+  },
+): Promise<{
+  rows: z.infer<typeof ListRowSchema>[];
+  picks: Map<string, RankPick>;
+  more: boolean;
+}> {
+  const cut = deps.now - RANK_WINDOW_MS;
+  const exclude = o.exclude.slice(0, 3000);
+  const recent = await candidateRows(
+    deps.sql,
+    narrowed(unread, exclude, 'since', cut),
+    RANK_CANDIDATES,
+  );
+  const ids = recent.map((r) => r._id);
+  const [vecs, sizes, taste] = await Promise.all([
+    ensureVecTable(deps.db).then(() => storyVectors(deps.sql, ids)),
+    o.grouping
+      ? groupSizes(
+          deps.sql,
+          [
+            ...new Set(
+              recent.flatMap((r) => (r.clusterId ? [r.clusterId] : [])),
+            ),
+          ],
+          o.siteIds,
+        )
+      : Promise.resolve(new Map<string, number>()),
+    loadTaste(deps.db, userId),
+  ]);
+  const cands: Candidate[] = recent.map((r) => ({
+    id: r._id,
+    siteId: r.siteId,
+    publishedAt: r.publishedAt,
+    vec: vecs.get(r._id) ?? null,
+    groupSize: r.clusterId ? (sizes.get(r.clusterId) ?? 1) : 1,
+    pending: !r.clusterId,
+  }));
+  const ranked = rankBatch(taste, cands, o.size, deps.now);
+  const picks = new Map<string, RankPick>(
+    ranked.map((r) => [r.id, { topic: r.topic, why: r.why }]),
+  );
+  const order = ranked.map((r) => r.id);
+  let more = recent.length > ranked.length;
+  const room = o.size - ranked.length;
+  // Older unread stories: to fill a short batch, or (one row) to know any are left.
+  const older = await candidateRows(
+    deps.sql,
+    narrowed(unread, exclude, 'before', cut),
+    room > 0 ? room + 1 : more ? 0 : 1,
+  );
+  more = more || older.length > room;
+  const olderShown = older.slice(0, Math.max(room, 0));
+  for (const r of olderShown) {
+    order.push(r._id);
+    picks.set(r._id, { topic: null, why: { kind: 'older' } });
+  }
+  const rows = await rowsByIds(deps.sql, order);
+  const bySite = new Map(recent.map((r) => [r._id, r.siteId]));
+  if (ranked.length > 0)
+    await countShownSites(
+      deps.db,
+      userId,
+      ranked.flatMap((r) => {
+        const site = bySite.get(r.id);
+        return site ? [site] : [];
+      }),
+      deps.now,
+    );
+  const counts: Record<string, number> = {};
+  if (ranked.length > 0) counts[`shown_b${bucketOf(o.batch)}`] = ranked.length;
+  if (olderShown.length > 0) counts[`shown_b${bucketOf(0)}`] = olderShown.length;
+  await bumpDay(deps.db, userId, deps.now, counts);
+  return { rows, picks, more };
+}
+
+async function ensureVecTable(db: ReaderDb): Promise<void> {
+  await withD1Retry(() => db.getDoc(collections.readerStoryVec, ''));
+}
+
 export async function readerStories(
   deps: StoriesDeps,
   userId: string | null,
@@ -620,13 +874,16 @@ export async function readerStories(
     stories: [],
     nextCursor: null,
     unreadCount: 0,
+    ranked: false,
+    more: false,
   };
   if (userId === null && input.groupIds.length === 0) return empty;
 
-  const [{ ids: siteIds, siteSince, group, topics }] = await Promise.all([
-    listSites(deps.db, userId, input.groupIds),
-    ensureStoryTable(deps.db),
-  ]);
+  const [{ ids: siteIds, siteSince, group, topics, rankBatch: batchSize }] =
+    await Promise.all([
+      listSites(deps.db, userId, input.groupIds),
+      ensureStoryTable(deps.db),
+    ]);
   const topicSet = new Set(topics);
   const grouping = group ? groupingFor(deps.now, siteSince) : null;
   const [readIds, savedIds] = userId
@@ -657,7 +914,30 @@ export async function readerStories(
           : unread;
   if (!where) return { ...empty, unreadCount };
 
-  const rows = await listRows(deps.sql, where, input.cursor, limit);
+  const rankedList =
+    userId !== null &&
+    input.filter === 'unread' &&
+    batchSize !== null &&
+    // Only a client that asks for batches (an older one pages by cursor).
+    input.batch !== undefined &&
+    !input.cursor;
+  let rows: z.infer<typeof ListRowSchema>[];
+  let picks: Map<string, RankPick> | null = null;
+  let more = false;
+  if (rankedList) {
+    const batch = await rankedRows(deps, userId, where, {
+      siteIds,
+      grouping: grouping !== null,
+      size: batchSize,
+      exclude: input.exclude ?? [],
+      batch: input.batch ?? 1,
+    });
+    rows = batch.rows;
+    picks = batch.picks;
+    more = batch.more;
+  } else {
+    rows = await listRows(deps.sql, where, input.cursor, limit);
+  }
   const parsed: { id: string; s: StoryData }[] = [];
   for (const r of rows) {
     const s = parseStory(r._id, r.data);
@@ -691,14 +971,17 @@ export async function readerStories(
       savedIds.has(p.id),
       othersOf(p, members, names, readIds),
     ),
-    topic: topicFor(p.s.siteId, topicSet),
+    topic: picks?.get(p.id)?.topic ?? topicFor(p.s.siteId, topicSet),
+    ...(picks?.get(p.id)?.why ? { why: picks.get(p.id)!.why! } : {}),
   }));
+  if (picks)
+    return { stories, nextCursor: null, unreadCount, ranked: true, more };
   const last = rows.at(-1);
   const nextCursor =
     rows.length === limit && last
       ? { publishedAt: last.publishedAt, id: last._id }
       : null;
-  return { stories, nextCursor, unreadCount };
+  return { stories, nextCursor, unreadCount, ranked: false, more: false };
 }
 
 export async function readerStory(

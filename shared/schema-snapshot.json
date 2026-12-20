@@ -651,6 +651,33 @@
   },
   "readerPrefs": {
     "fields": {
+      "batchSize": {
+        "type": "union",
+        "variants": [
+          {
+            "type": "literal",
+            "values": [
+              "20"
+            ],
+            "required": true
+          },
+          {
+            "type": "literal",
+            "values": [
+              "30"
+            ],
+            "required": true
+          },
+          {
+            "type": "literal",
+            "values": [
+              "50"
+            ],
+            "required": true
+          }
+        ],
+        "required": false
+      },
       "groupStories": {
         "type": "boolean",
         "required": false
@@ -674,6 +701,14 @@
       "onboarded": {
         "type": "boolean",
         "required": true
+      },
+      "rankFeed": {
+        "type": "boolean",
+        "required": false
+      },
+      "showWhy": {
+        "type": "boolean",
+        "required": false
       },
       "siteOff": {
         "type": "array",
@@ -708,6 +743,159 @@
         "required": true
       }
     }
+  },
+  "readerTaste": {
+    "fields": {
+      "dislikes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "fields": {
+            "count": {
+              "type": "number",
+              "required": true
+            },
+            "exampleId": {
+              "type": "string",
+              "required": true
+            },
+            "exampleTitle": {
+              "type": "string",
+              "required": true
+            },
+            "exampleWeight": {
+              "type": "number",
+              "required": true
+            },
+            "lastAt": {
+              "type": "number",
+              "required": true
+            },
+            "vec": {
+              "type": "string",
+              "required": true
+            },
+            "weight": {
+              "type": "number",
+              "required": true
+            }
+          },
+          "required": true
+        },
+        "required": true
+      },
+      "interests": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "fields": {
+            "count": {
+              "type": "number",
+              "required": true
+            },
+            "exampleId": {
+              "type": "string",
+              "required": true
+            },
+            "exampleTitle": {
+              "type": "string",
+              "required": true
+            },
+            "exampleWeight": {
+              "type": "number",
+              "required": true
+            },
+            "lastAt": {
+              "type": "number",
+              "required": true
+            },
+            "vec": {
+              "type": "string",
+              "required": true
+            },
+            "weight": {
+              "type": "number",
+              "required": true
+            }
+          },
+          "required": true
+        },
+        "required": true
+      },
+      "positives": {
+        "type": "number",
+        "required": true
+      },
+      "sites": {
+        "type": "record",
+        "valueType": {
+          "type": "object",
+          "fields": {
+            "engaged": {
+              "type": "number",
+              "required": true
+            },
+            "shown": {
+              "type": "number",
+              "required": true
+            }
+          },
+          "required": true
+        },
+        "required": true
+      },
+      "updatedAt": {
+        "type": "number",
+        "required": true
+      },
+      "userId": {
+        "type": "string",
+        "required": true
+      }
+    }
+  },
+  "readerShown": {
+    "fields": {
+      "sites": {
+        "type": "record",
+        "valueType": {
+          "type": "number",
+          "required": true
+        },
+        "required": true
+      },
+      "userId": {
+        "type": "string",
+        "required": true
+      }
+    }
+  },
+  "readerEngageDay": {
+    "fields": {
+      "counts": {
+        "type": "record",
+        "valueType": {
+          "type": "number",
+          "required": true
+        },
+        "required": true
+      },
+      "day": {
+        "type": "string",
+        "required": true
+      },
+      "userId": {
+        "type": "string",
+        "required": true
+      }
+    },
+    "indexes": [
+      {
+        "fields": {
+          "userId": 1
+        }
+      }
+    ]
   },
   "readerMarkBatch": {
     "fields": {

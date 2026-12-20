@@ -1,6 +1,12 @@
 # Top stories: a personal re-ranker
 
-Status: design, 2026-12-20, updated with the owner's answers on batches and filters. Not approved for building yet.
+Status: built locally 2026-12-20 (plan: docs/superpowers/plans/2026-12-20-top-stories-reranker.md), not deployed. Where the build differs from the design below, the build wins:
+
+- "Less like this" is a button in the reader view's footer (there is no story menu on cards); it marks the story read and closes the view.
+- `skip` is recorded per page passed on a phone, not per story on-screen time.
+- Exploration slots apply only once the taste is warm (15+ positive events).
+- Engagement events are folded on each `readerEngage` call; there is no `readerEngageBatch` table.
+- Measuring: `pnpm exec tsx scripts/reader/rank-stats.ts` over a D1 export.
 
 ## Why
 

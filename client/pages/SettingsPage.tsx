@@ -16,7 +16,11 @@ import {
   type PopupHandle,
 } from 'ugly-app/client';
 import { catalog } from '../../shared/reader/catalog';
-import { activeSiteIds } from '../../shared/reader/subscriptions';
+import {
+  activeSiteIds,
+  BATCH_SIZES,
+  DEFAULT_BATCH,
+} from '../../shared/reader/subscriptions';
 import type { StoryCard, StoryFull } from '../../shared/reader/types';
 import { useReaderApi, useUserId } from '../reader/api';
 import { createStore } from '../reader/MenuPopup';
@@ -258,6 +262,12 @@ export default function SettingsPage({
   const saved = useSaved(m.signedIn && showSaved);
   const trackRead = m.prefs.trackRead !== false;
   const groupStories = m.prefs.groupStories !== false;
+  const rankFeed = m.prefs.rankFeed !== false;
+  const showWhy = m.prefs.showWhy !== false;
+  const batchSize = m.prefs.batchSize ?? DEFAULT_BATCH;
+  const [tasteReset, setTasteReset] = useState<'idle' | 'busy' | 'done'>(
+    'idle',
+  );
   const active = useMemo(
     () => activeSiteIds(m.prefs, catalog.groupById),
     [m.prefs],
@@ -549,6 +559,99 @@ export default function SettingsPage({
                         });
                     }}
                   />
+                  <SwitchRow
+                    dataId="settings-rank-feed"
+                    on={rankFeed}
+                    title="Rank for me"
+                    note="Unread comes best first, in batches, learning from what you open, read and save. Off: newest first."
+                    onToggle={() => {
+                      void m
+                        .change([{ op: 'rankFeed', on: !rankFeed }])
+                        .then((ok) => {
+                          if (ok) announceRegroup();
+                        });
+                    }}
+                  />
+                  {rankFeed && (
+                    <div
+                      style={row}
+                      role="group"
+                      aria-label="Stories per batch"
+                    >
+                      <span style={{ flex: '1 1 200px' }}>
+                        <b>Stories per batch</b>
+                      </span>
+                      {BATCH_SIZES.map((n) => (
+                        <Pressable
+                          key={n}
+                          as="button"
+                          data-id={`settings-batch-${n}`}
+                          aria-pressed={batchSize === n}
+                          onPress={() => {
+                            if (batchSize === n) return;
+                            void m
+                              .change([{ op: 'batchSize', size: n }])
+                              .then((ok) => {
+                                if (ok) announceRegroup();
+                              });
+                          }}
+                          style={{
+                            ...smallButton,
+                            border: 0,
+                            background:
+                              batchSize === n ? color('on') : color('chip'),
+                            color:
+                              batchSize === n ? color('onInk') : color('text'),
+                          }}
+                        >
+                          {n}
+                        </Pressable>
+                      ))}
+                    </div>
+                  )}
+                  {rankFeed && (
+                    <SwitchRow
+                      dataId="settings-show-why"
+                      on={showWhy}
+                      title="Show why a story is there"
+                      note={
+                        'A small line on each story, such as "4 of your sites".'
+                      }
+                      onToggle={() => {
+                        void m.change([{ op: 'showWhy', on: !showWhy }]);
+                      }}
+                    />
+                  )}
+                  <div style={row}>
+                    <span style={{ flex: '1 1 260px' }}>
+                      <b>What the feed has learned</b>
+                      <br />
+                      <span style={{ color: color('muted'), fontSize: 15 }}>
+                        Opens, reads and saves are recorded even with read
+                        tracking off.
+                      </span>
+                    </span>
+                    <Pressable
+                      as="button"
+                      data-id="settings-reset-taste"
+                      disabled={tasteReset === 'busy'}
+                      onPress={() => {
+                        setTasteReset('busy');
+                        api.tasteReset().then(
+                          () => {
+                            setTasteReset('done');
+                          },
+                          (err: unknown) => {
+                            console.error('[settings] reset failed', err);
+                            setTasteReset('idle');
+                          },
+                        );
+                      }}
+                      style={textLink}
+                    >
+                      {tasteReset === 'done' ? 'Reset done' : 'Reset'}
+                    </Pressable>
+                  </div>
                 </Section>
               )}
               {showSettings && (

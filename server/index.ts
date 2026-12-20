@@ -17,6 +17,7 @@ import type { Todo } from '../shared/collections';
 import { collections } from '../shared/collections';
 import { readerDb, readerPush, setReaderDb, setReaderPush } from './reader/db';
 import { readerMark, readerSave } from './reader/marks';
+import { readerEngage, readerTasteReset } from './reader/engage';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { prepareDeps, readerPrepare } from './reader/prepare';
 import { fetcherFromEnv } from './reader/safeFetch';
@@ -74,6 +75,11 @@ const app = createApp(
       withNewsletters(() => readerPrefsSet(readerDb(), userId, ops)),
     readerMark: (userId, { ops }) =>
       readerMark(readerDb(), userId, ops, Date.now()),
+    readerEngage: (userId, { events }) => {
+      const deps = adapterDeps(readerDb());
+      return readerEngage(deps.db, deps.sql, userId, events, deps.now);
+    },
+    readerTasteReset: (userId) => readerTasteReset(readerDb(), userId),
     readerSave: (userId, { storyId, saved }) =>
       readerSave(readerDb(), userId, storyId, saved, Date.now()),
     readerSiteAdd: (userId, { address, confirm }) =>

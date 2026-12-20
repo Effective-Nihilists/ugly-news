@@ -114,6 +114,7 @@ export function ReaderView({
   showOriginal = true,
   sidePad = 20,
   leadShown = false,
+  onLess,
 }: {
   card: StoryCard;
   full: StoryFull | undefined;
@@ -126,6 +127,8 @@ export function ReaderView({
   sidePad?: number;
   /** The lead picture is drawn above, so the text should not repeat it. */
   leadShown?: boolean;
+  /** "Less like this" (signed in, ranked feed). */
+  onLess?: () => void;
 }): React.ReactElement {
   const sides = `calc(${sidePad}px + var(--safe-area-inset-right)) 0 calc(${sidePad}px + var(--safe-area-inset-left))`;
   const page = usePageRead(full);
@@ -184,14 +187,26 @@ export function ReaderView({
           </a>
         )}
         {signedIn ? (
-          <Pressable
-            as="button"
-            data-id={`toggle-read-${card.id}`}
-            onPress={onToggleRead}
-            style={footerButton}
-          >
-            {card.read ? 'Mark unread' : 'Mark read'}
-          </Pressable>
+          <>
+            <Pressable
+              as="button"
+              data-id={`toggle-read-${card.id}`}
+              onPress={onToggleRead}
+              style={footerButton}
+            >
+              {card.read ? 'Mark unread' : 'Mark read'}
+            </Pressable>
+            {onLess && (
+              <Pressable
+                as="button"
+                data-id={`less-like-this-${card.id}`}
+                onPress={onLess}
+                style={footerButton}
+              >
+                Less like this
+              </Pressable>
+            )}
+          </>
         ) : (
           <Pressable
             as="button"

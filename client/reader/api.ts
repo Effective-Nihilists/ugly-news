@@ -30,6 +30,8 @@ export interface ReaderApi {
   mark(ops: In<'readerMark'>['ops']): Promise<void>;
   markAllRead(groupIds: string[]): Promise<number>;
   save(storyId: string, saved: boolean): Promise<boolean>;
+  engage(events: In<'readerEngage'>['events']): Promise<void>;
+  tasteReset(): Promise<void>;
   prepare(storyIds: string[]): Promise<PrepareState[]>;
   prefsGet(): Promise<Out<'readerPrefsGet'>>;
   prefsSet(ops: In<'readerPrefsSet'>['ops']): Promise<Out<'readerPrefsSet'>>;
@@ -87,6 +89,20 @@ export function createReaderApi(request: RequestFn): ReaderApi {
         r.readerSave,
         await request('readerSave', { storyId, saved }),
       ).saved,
+    engage: async (events) => {
+      check(
+        'readerEngage',
+        r.readerEngage,
+        await request('readerEngage', { events }),
+      );
+    },
+    tasteReset: async () => {
+      check(
+        'readerTasteReset',
+        r.readerTasteReset,
+        await request('readerTasteReset', {}),
+      );
+    },
     prepare: async (storyIds) =>
       check(
         'readerPrepare',

@@ -1,6 +1,6 @@
 // Small facts about a story card, shared by the pages and the reader view:
 // whether its picture shows, and how old it is.
-import type { StoryCard } from '../../shared/reader/types';
+import type { StoryCard, Why } from '../../shared/reader/types';
 
 export type PictureMode = 'pending' | 'picture' | 'none';
 
@@ -20,4 +20,27 @@ export function ageText(publishedAt: number, now: number): string {
   const hours = Math.floor(min / 60);
   if (hours < 24) return unit(hours, 'hour');
   return unit(Math.floor(hours / 24), 'day');
+}
+
+/** Why a ranked list shows a story, in plain words (real titles only). */
+export function whyText(why: Why): string {
+  switch (why.kind) {
+    case 'sites':
+      return `${why.n} of your sites`;
+    case 'interest':
+      return `Because you read "${why.title}"`;
+    case 'explore':
+      return 'Outside your usual';
+    case 'older':
+      return 'Older';
+  }
+}
+
+/**
+ * The batch an engagement event reports for a card: its ranked batch, or
+ * none for an "Older" top-up story or a plain list, so the day counters keep
+ * ranked and older stories apart.
+ */
+export function engageBatch(card: StoryCard): number | undefined {
+  return card.why?.kind === 'older' ? undefined : card.batch;
 }

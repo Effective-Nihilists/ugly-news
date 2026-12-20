@@ -22,6 +22,8 @@ export function seed(account: TestAccount, failingSiteId?: string): void {
 export async function subscribe(
   page: Page,
   account: TestAccount,
+  /** The ranked feed: off by default, so the specs read newest first. */
+  { rank = false }: { rank?: boolean } = {},
 ): Promise<void> {
   const res = await page.request.post('/api/readerPrefsSet', {
     headers: { Authorization: `Bearer ${account.token}` },
@@ -35,6 +37,9 @@ export async function subscribe(
           { op: 'trackRead', on: true },
           // Nor grouping.
           { op: 'groupStories', on: true },
+          { op: 'rankFeed', on: rank },
+          { op: 'showWhy', on: true },
+          { op: 'batchSize', size: 20 },
         ],
       },
     },
