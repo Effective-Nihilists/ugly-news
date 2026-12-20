@@ -1,5 +1,5 @@
 import { authReq, req, z } from 'ugly-app/shared';
-import { InboxOutcomeSchema, MarkOpSchema } from './schemas';
+import { BatchSizeSchema, InboxOutcomeSchema, MarkOpSchema } from './schemas';
 
 export const PrefsDataSchema = z.object({
   groups: z.array(z.string()),
@@ -9,6 +9,9 @@ export const PrefsDataSchema = z.object({
   onboarded: z.boolean(),
   trackRead: z.boolean().optional(),
   groupStories: z.boolean().optional(),
+  rankFeed: z.boolean().optional(),
+  batchSize: BatchSizeSchema.optional(),
+  showWhy: z.boolean().optional(),
 });
 
 export const PrefsOpSchema = z.discriminatedUnion('op', [
@@ -27,6 +30,9 @@ export const PrefsOpSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('onboarded') }),
   z.object({ op: z.literal('trackRead'), on: z.boolean() }),
   z.object({ op: z.literal('groupStories'), on: z.boolean() }),
+  z.object({ op: z.literal('rankFeed'), on: z.boolean() }),
+  z.object({ op: z.literal('showWhy'), on: z.boolean() }),
+  z.object({ op: z.literal('batchSize'), size: BatchSizeSchema }),
 ]);
 
 export const UserSiteSchema = z.object({

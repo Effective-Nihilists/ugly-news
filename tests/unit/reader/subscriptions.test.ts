@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_BATCH,
   MAX_USER_SITES,
   activeSiteIds,
   addMySite,
@@ -150,5 +151,24 @@ describe('the trackRead op', () => {
     expect(
       applyPrefsOp(off, { op: 'trackRead', on: true }, groups).trackRead,
     ).toBe(true);
+  });
+});
+
+describe('the ranking ops', () => {
+  it('rankFeed and showWhy turn off and on; missing means on', () => {
+    const p = P({});
+    expect(p.rankFeed).toBeUndefined();
+    expect(p.showWhy).toBeUndefined();
+    const off = applyPrefsOp(p, { op: 'rankFeed', on: false }, groups);
+    expect(off.rankFeed).toBe(false);
+    expect(
+      applyPrefsOp(off, { op: 'showWhy', on: false }, groups).showWhy,
+    ).toBe(false);
+  });
+
+  it('batchSize sets 20, 30 or 50; missing means DEFAULT_BATCH', () => {
+    expect(DEFAULT_BATCH).toBe(30);
+    const p = applyPrefsOp(P({}), { op: 'batchSize', size: 50 }, groups);
+    expect(p.batchSize).toBe(50);
   });
 });

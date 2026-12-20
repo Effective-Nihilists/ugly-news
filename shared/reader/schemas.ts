@@ -148,6 +148,13 @@ export const ReaderInboxMailSchema = z.object({
 });
 
 /** A user's subscriptions. `_id = userId`. See subscriptions.ts for the rules. */
+/** Stories per ranked batch (subscriptions.ts BATCH_SIZES). */
+export const BatchSizeSchema = z.union([
+  z.literal(20),
+  z.literal(30),
+  z.literal(50),
+]);
+
 export const ReaderPrefsSchema = z.object({
   userId: z.string(),
   groups: z.array(z.string()),
@@ -165,6 +172,12 @@ export const ReaderPrefsSchema = z.object({
   trackRead: z.boolean().optional(),
   /** Missing means yes: the same story from several sites shows once. */
   groupStories: z.boolean().optional(),
+  /** Missing means yes: the Unread list is ranked for the reader. */
+  rankFeed: z.boolean().optional(),
+  /** Stories per ranked batch; missing means DEFAULT_BATCH (30). */
+  batchSize: BatchSizeSchema.optional(),
+  /** Missing means yes: cards say why they are there. */
+  showWhy: z.boolean().optional(),
 });
 
 /** One read/unread decision. `at` is the client's time of the action. */
