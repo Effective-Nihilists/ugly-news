@@ -578,6 +578,7 @@ export function ReaderOverlay({
               onSignIn={m.signIn}
               showOriginal={false}
               sidePad={0}
+              leadShown={pictureMode(card, false) === 'picture'}
             />
             {versions && showVersion && (
               <OtherCoverage

@@ -13,11 +13,19 @@ import {
   usePageRead,
   type PageRead,
 } from './studioArticle';
+import { isLeadPicture } from '../../shared/reader/leadPicture';
 import { PageLoadingNote } from './PageLoading';
 import { color } from './theme';
 
-/** Links to a new tab, safely; pictures load lazily. */
-export function prepareStoryHtml(html: string): string {
+/**
+ * Links to a new tab, safely; pictures load lazily. A picture that repeats the
+ * lead drawn above the text (any of `leads`) is dropped, with a wrapper it
+ * leaves empty.
+ */
+export function prepareStoryHtml(
+  html: string,
+  leads: readonly (string | null | undefined)[] = [],
+): string {
   const doc = new DOMParser().parseFromString(
     `<div>${html}</div>`,
     'text/html',
@@ -29,19 +37,50 @@ export function prepareStoryHtml(html: string): string {
     a.setAttribute('rel', 'noopener noreferrer');
   }
   for (const img of Array.from(root.querySelectorAll('img'))) {
+    if (isLeadPicture(img.getAttribute('src'), leads)) {
+      dropPicture(img, root);
+      continue;
+    }
     img.setAttribute('loading', 'lazy');
     img.setAttribute('decoding', 'async');
   }
   return root.innerHTML;
 }
 
+/** Remove `img`, then each wrapper (p, figure, a, picture...) it leaves empty. */
+function dropPicture(img: Element, root: Element): void {
+  let el: Element | null = img;
+  while (el && el !== root) {
+    const parent: Element | null = el.parentElement;
+    el.remove();
+    if (
+      !parent ||
+      parent === root ||
+      parent.textContent?.trim() ||
+      parent.querySelector('img, video, iframe, svg')
+    )
+      break;
+    el = parent;
+  }
+}
+
 function hideBroken(img: HTMLImageElement): void {
   img.style.display = 'none';
 }
 
-function StoryHtml({ html }: { html: string }): React.ReactElement {
+function StoryHtml({
+  html,
+  leads,
+}: {
+  html: string;
+  leads: readonly (string | null | undefined)[];
+}): React.ReactElement {
   const ref = useRef<HTMLDivElement>(null);
-  const prepared = useMemo(() => prepareStoryHtml(html), [html]);
+  const [lead0, lead1] = leads;
+  const prepared = useMemo(
+    () => prepareStoryHtml(html, [lead0, lead1]),
+    [html, lead0, lead1],
+  );
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -74,6 +113,7 @@ export function ReaderView({
   onSignIn,
   showOriginal = true,
   sidePad = 20,
+  leadShown = false,
 }: {
   card: StoryCard;
   full: StoryFull | undefined;
@@ -84,9 +124,12 @@ export function ReaderView({
   showOriginal?: boolean;
   /** Space at the sides, in px, inside the safe area. */
   sidePad?: number;
+  /** The lead picture is drawn above, so the text should not repeat it. */
+  leadShown?: boolean;
 }): React.ReactElement {
   const sides = `calc(${sidePad}px + var(--safe-area-inset-right)) 0 calc(${sidePad}px + var(--safe-area-inset-left))`;
   const page = usePageRead(full);
+  const leads = leadShown ? [card.image?.src, full?.leadSrc] : [];
   return (
     <>
       <div
@@ -101,9 +144,9 @@ export function ReaderView({
         }}
       >
         {page.state === 'ready' ? (
-          <StoryHtml html={page.html} />
+          <StoryHtml html={page.html} leads={leads} />
         ) : full ? (
-          <StoryHtml html={full.html} />
+          <StoryHtml html={full.html} leads={leads} />
         ) : card.snippet ? (
           <div className="reader-body">
             <p>{card.snippet}</p>

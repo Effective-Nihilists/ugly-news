@@ -80,6 +80,7 @@ const StoryCardSchema = z.object({
 const StoryFullSchema = StoryCardSchema.extend({
   html: z.string(),
   previewOnly: z.boolean(),
+  leadSrc: z.string().nullable().optional(),
 });
 
 const StoryCursorSchema = z.object({

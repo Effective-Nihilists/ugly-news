@@ -72,4 +72,9 @@ export interface StoryFull extends StoryCard {
   html: string;
   /** The feed shares only a summary of the post. */
   previewOnly: boolean;
+  /**
+   * The publisher's address of the lead picture (the card's may be our stored
+   * copy), so the reader can drop it from the text it heads.
+   */
+  leadSrc?: string | null | undefined;
 }

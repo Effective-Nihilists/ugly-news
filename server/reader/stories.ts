@@ -752,5 +752,10 @@ export async function readerStory(
   // The server never fetches the story's page. A summary-only feed is shown
   // as is; inside Ugly Studio the client reads the page with the user's own
   // browser session (client/reader/studioArticle.ts).
-  return { ...card, html: s.feedHtml, previewOnly: !s.feedFullText };
+  return {
+    ...card,
+    html: s.feedHtml,
+    previewOnly: !s.feedFullText,
+    leadSrc: s.imageSrc,
+  };
 }
