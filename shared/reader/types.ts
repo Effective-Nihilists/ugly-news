@@ -64,7 +64,20 @@ export interface StoryCard {
    * Missing means its site is its topic.
    */
   topic?: string | undefined;
+  /** Why a ranked list shows this story (server/reader/taste.ts). */
+  why?: Why | undefined;
 }
+
+/**
+ * Why a ranked list shows a story: covered by several of the reader's sites,
+ * close to a story they read (its real title), a deliberate pick outside
+ * their usual, or an older story past the ranked window.
+ */
+export type Why =
+  | { kind: 'sites'; n: number }
+  | { kind: 'interest'; title: string }
+  | { kind: 'explore' }
+  | { kind: 'older' };
 
 /** One story opened in the reader. */
 export interface StoryFull extends StoryCard {
