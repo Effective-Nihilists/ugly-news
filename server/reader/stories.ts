@@ -855,7 +855,8 @@ async function rankedRows(
     );
   const counts: Record<string, number> = {};
   if (ranked.length > 0) counts[`shown_b${bucketOf(o.batch)}`] = ranked.length;
-  if (olderShown.length > 0) counts[`shown_b${bucketOf(0)}`] = olderShown.length;
+  if (olderShown.length > 0)
+    counts[`shown_b${bucketOf(0)}`] = olderShown.length;
   await bumpDay(deps.db, userId, deps.now, counts);
   return { rows, picks, more };
 }
