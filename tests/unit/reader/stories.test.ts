@@ -17,6 +17,13 @@ import {
   type StoriesDeps,
 } from '../../../server/reader/stories';
 import { catalog } from '../../../shared/reader/catalog';
+import { encodeVec, VEC_DIMS } from '../../../server/reader/cluster';
+import { dayId, loadTaste, saveTaste } from '../../../server/reader/engage';
+import {
+  COLD_START_POSITIVES,
+  emptyTaste,
+  foldEvent,
+} from '../../../server/reader/taste';
 
 // The listing is raw SQL, so these tests run it against a real SQLite with the
 // framework's own table layout: the TypedDB below writes through the same
@@ -85,6 +92,8 @@ async function subscribe(
     siteOff?: string[];
     siteSince?: Record<string, number>;
     groupStories?: boolean;
+    rankFeed?: boolean;
+    batchSize?: 20 | 30 | 50;
   } = {},
 ): Promise<void> {
   await db.setDoc(collections.readerPrefs, {
@@ -99,6 +108,10 @@ async function subscribe(
     ...(extra.groupStories === undefined
       ? {}
       : { groupStories: extra.groupStories }),
+    // The order tests here are about the newest-first list; the ranked list
+    // has its own tests below.
+    rankFeed: extra.rankFeed ?? false,
+    ...(extra.batchSize ? { batchSize: extra.batchSize } : {}),
     ...dbDefaults(),
   });
 }
@@ -133,7 +146,13 @@ describe('readerStories', () => {
       filter: 'unread',
       groupIds: [],
     });
-    expect(r).toEqual({ stories: [], nextCursor: null, unreadCount: 0 });
+    expect(r).toEqual({
+      stories: [],
+      nextCursor: null,
+      unreadCount: 0,
+      ranked: false,
+      more: false,
+    });
   });
 
   it('lists newest first across the active sites only', async () => {
@@ -760,5 +779,142 @@ describe('topicFor', () => {
     expect(topicFor(site.id, new Set())).toBe(site.groupIds[0]);
     expect(topicFor(site.id, new Set(site.groupIds))).toBe(site.groupIds[0]);
     expect(topicFor('u_0123456789abcdef', new Set())).toBe('my-sites');
+  });
+});
+
+describe('the ranked Unread list', () => {
+  function axis(i: number): Int8Array {
+    const v = new Int8Array(VEC_DIMS);
+    v[i] = 127;
+    return v;
+  }
+  async function vec(s: ReaderStory, v: Int8Array): Promise<void> {
+    await db.setDoc(collections.readerStoryVec, {
+      _id: s._id,
+      siteId: s.siteId,
+      publishedAt: s.publishedAt,
+      clusterId: s.clusterId ?? s._id,
+      vec: encodeVec(v),
+      template: false,
+      ...dbDefaults(),
+    });
+  }
+  const ranked = (extra: { exclude?: string[]; batch?: number } = {}) =>
+    readerStories(deps, USER, { filter: 'unread', groupIds: [], ...extra });
+
+  it('cold start: a story many of your sites carry comes first, with why', async () => {
+    await subscribe(['tech'], { rankFeed: true });
+    await put(
+      story('the-verge', 5, { clusterId: 'the-verge_5' }),
+      story('techcrunch', 4, { clusterId: 'the-verge_5' }),
+      story('ars-technica', 3, { clusterId: 'the-verge_5' }),
+      story('engadget', 2, { clusterId: 'the-verge_5' }),
+      story('wired', 1),
+    );
+    const r = await ranked();
+    expect(ids(r)).toEqual(['the-verge_5', 'wired_1']);
+    expect(r.stories[0]!.why).toEqual({ kind: 'sites', n: 4 });
+    expect(r.ranked).toBe(true);
+    expect(r.nextCursor).toBeNull();
+    expect(r.more).toBe(false);
+  });
+
+  it('a warm taste puts the story near an interest first, paged under it', async () => {
+    await subscribe(['tech'], { rankFeed: true });
+    let t = emptyTaste();
+    for (let k = 0; k < COLD_START_POSITIVES; k++)
+      t = foldEvent(
+        t,
+        {
+          storyId: `w${k}`,
+          siteId: 'wired',
+          title: 'An EV story',
+          vec: axis(0),
+          kind: 'open',
+        },
+        NOW,
+      );
+    await saveTaste(db, USER, t);
+    const far = story('the-verge', 1);
+    const near = story('techcrunch', 2);
+    await put(far, near);
+    await vec(far, axis(9));
+    await vec(near, axis(0));
+    const r = await ranked();
+    expect(ids(r)).toEqual(['techcrunch_2', 'the-verge_1']);
+    expect(r.stories[0]!.topic).toBe('i0');
+    expect(r.stories[0]!.why).toEqual({
+      kind: 'interest',
+      title: 'An EV story',
+    });
+  });
+
+  it('serves batchSize stories, then the next batch without repeats', async () => {
+    await subscribe(['tech'], { rankFeed: true, batchSize: 20 });
+    const sites = [
+      'the-verge',
+      'techcrunch',
+      'ars-technica',
+      'engadget',
+      'wired',
+    ];
+    await put(
+      ...Array.from({ length: 25 }, (_, i) => story(sites[i % 5]!, i + 1)),
+    );
+    const first = await ranked();
+    expect(first.stories).toHaveLength(20);
+    expect(first.more).toBe(true);
+    const second = await ranked({ exclude: ids(first), batch: 2 });
+    expect(second.stories).toHaveLength(5);
+    expect(ids(second).some((id) => ids(first).includes(id))).toBe(false);
+    expect(second.more).toBe(false);
+  });
+
+  it('tops a short batch up with older unread stories, newest first', async () => {
+    await subscribe(['tech'], { rankFeed: true, batchSize: 20 });
+    await put(
+      story('the-verge', 1),
+      story('wired', 2),
+      story('techcrunch', 74),
+      story('engadget', 72),
+      story('ars-technica', 73),
+    );
+    const r = await ranked();
+    expect(ids(r).slice(2)).toEqual([
+      'engadget_72',
+      'ars-technica_73',
+      'techcrunch_74',
+    ]);
+    expect(r.stories[2]!.why).toEqual({ kind: 'older' });
+    expect(r.stories[0]!.why).not.toEqual({ kind: 'older' });
+  });
+
+  it('counts what it showed, for the site prior and the day counters', async () => {
+    await subscribe(['tech'], { rankFeed: true });
+    await put(story('the-verge', 1), story('wired', 2));
+    await ranked();
+    const t = await loadTaste(db, USER);
+    expect(t.sites['wired']).toEqual({ shown: 1, engaged: 0 });
+    const day = await db.getDoc(collections.readerEngageDay, dayId(USER, NOW));
+    expect(day?.counts).toEqual({ shown_b1: 2 });
+  });
+
+  it('rank off, read and signed out keep the plain list', async () => {
+    await subscribe(['tech'], { rankFeed: false });
+    await put(story('the-verge', 1));
+    expect((await ranked()).ranked).toBe(false);
+    await subscribe(['tech'], { rankFeed: true });
+    expect(
+      (await readerStories(deps, USER, { filter: 'read', groupIds: [] }))
+        .ranked,
+    ).toBe(false);
+    expect(
+      (
+        await readerStories(deps, null, {
+          filter: 'unread',
+          groupIds: ['tech'],
+        })
+      ).ranked,
+    ).toBe(false);
   });
 });

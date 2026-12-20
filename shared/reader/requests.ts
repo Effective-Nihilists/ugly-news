@@ -86,6 +86,14 @@ const StoryCardSchema = z.object({
   saved: z.boolean(),
   others: z.array(StoryOtherSchema),
   topic: z.string().optional(),
+  why: z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('sites'), n: z.number() }),
+      z.object({ kind: z.literal('interest'), title: z.string() }),
+      z.object({ kind: z.literal('explore') }),
+      z.object({ kind: z.literal('older') }),
+    ])
+    .optional(),
 });
 
 const StoryFullSchema = StoryCardSchema.extend({
@@ -228,11 +236,15 @@ export const readerRequests = {
       groupIds: z.array(z.string().min(1).max(200)).max(200),
       cursor: StoryCursorSchema.optional(),
       limit: z.number().int().min(1).max(60).optional(),
+      exclude: z.array(z.string().min(1).max(200)).max(3000).optional(),
+      batch: z.number().int().min(1).max(1000).optional(),
     }),
     output: z.object({
       stories: z.array(StoryCardSchema),
       nextCursor: StoryCursorSchema.nullable(),
       unreadCount: z.number(),
+      ranked: z.boolean(),
+      more: z.boolean(),
     }),
     rateLimit: { max: 120, window: 60 },
   }),
