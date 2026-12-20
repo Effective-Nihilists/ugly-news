@@ -29,6 +29,7 @@ import { DesktopLanding, PageControls, SpreadPage } from './DesktopPages';
 import { Landing } from './Landing';
 import { handoffFromOtherLayout, registerReader } from './layoutHandoff';
 import { useLoadTrace } from './loadTrace';
+import { READ_AFTER_MS, useEngage } from './engage';
 import { desktopMarks, phoneMarks } from './marking';
 import { createStore } from './MenuPopup';
 import { usePagerTrace } from './pagerTrace';
@@ -216,6 +217,9 @@ export function ReaderPager({
 
   const { trackRead } = session;
   const hidden = tabs ? !tabs.active : false;
+  const engage = useEngage();
+  /** Stories opened in the reader view this session: passing them is no skip. */
+  const opened = useRef(new Set<string>());
   const latest = useRef({ list, spreads, index, openId, trackRead, hidden });
   latest.current = { list, spreads, index, openId, trackRead, hidden };
 
@@ -375,11 +379,17 @@ export function ReaderPager({
       trace(from, to);
       setRestoreId(null);
       const { spreads: s, trackRead: track } = latest.current;
+      // Phone: moving past a ranked story without opening it is a skip.
+      if (phone)
+        for (let p = Math.max(from - 1, 0); p < to - 1 && p < s.length; p++)
+          for (const c of s[p]!.cards)
+            if (c.batch && c.why?.kind !== 'older' && !opened.current.has(c.id))
+              engage(c.id, 'skip', c.batch);
       const ids = track ? desktopMarks(from - 1, to - 1, s) : [];
       if (ids.length > 0) markRead(ids);
       setIndex(to);
     },
-    [markRead, trace, loadTrace],
+    [markRead, trace, loadTrace, phone, engage],
   );
 
   // ─── Focus and keys ───────────────────────────────────────────────────────
@@ -433,6 +443,8 @@ export function ReaderPager({
     (id: string) => {
       if (latest.current.trackRead) markRead([id]);
       setOpenId(id);
+      opened.current.add(id);
+      engage(id, 'open', latest.current.list.find((c) => c.id === id)?.batch);
       if (overlay.current) return;
       overlay.current = router.openPopup(
         <ReaderOverlay store={overlayStore} />,
@@ -448,7 +460,7 @@ export function ReaderPager({
         },
       );
     },
-    [router, overlayStore, markRead, focusPager],
+    [router, overlayStore, markRead, focusPager, engage],
   );
 
   const step = useCallback(
@@ -460,9 +472,12 @@ export function ReaderPager({
       // Forward marks the story left, as a phone swipe does; back marks nothing.
       const ids = latest.current.trackRead ? phoneMarks(at, to, l) : [];
       if (ids.length > 0) markRead(ids);
-      setOpenId(l[to]!.id);
+      const next = l[to]!;
+      setOpenId(next.id);
+      opened.current.add(next.id);
+      engage(next.id, 'open', next.batch);
     },
-    [markRead],
+    [markRead, engage],
   );
 
   const overlayModel: OverlayModel | null = useMemo(() => {
@@ -474,6 +489,7 @@ export function ReaderPager({
       versions: versionsOf(openCard),
       showVersion: (id: string) => {
         if (latest.current.trackRead) markRead([id]);
+        engage(id, 'open');
         setVersionId(id === openCard.id ? null : id);
       },
       signedIn,
@@ -489,6 +505,7 @@ export function ReaderPager({
         overlay.current?.hide();
       },
       toggleSave: () => {
+        if (!shownCard.saved) engage(shownCard.id, 'save', shownCard.batch);
         if (lead) toggleSave(openCard.id);
         else
           toggleSave(shownCard.id, {
@@ -502,11 +519,20 @@ export function ReaderPager({
         if (shownCard.read) markUnread(shownCard.id);
         else markRead([shownCard.id]);
       },
+      onOriginal: () => {
+        engage(shownCard.id, 'original', shownCard.batch);
+      },
+      lessLikeThis: () => {
+        engage(shownCard.id, 'less', shownCard.batch);
+        markRead([shownCard.id]);
+        overlay.current?.hide();
+      },
       signIn: session.signIn,
       account,
       phone,
     };
   }, [
+    engage,
     account,
     phone,
     openCard,
@@ -521,6 +547,19 @@ export function ReaderPager({
     markUnread,
     session.signIn,
   ]);
+  // A story kept open in the reader view for READ_AFTER_MS was read.
+  const readingId = openId === null ? null : (shownCard?.id ?? null);
+  const readingBatch = shownCard?.batch;
+  useEffect(() => {
+    if (!readingId) return;
+    const t = setTimeout(() => {
+      engage(readingId, 'read', readingBatch);
+    }, READ_AFTER_MS);
+    return () => {
+      clearTimeout(t);
+    };
+  }, [readingId, readingBatch, engage]);
+
   // Before paint, so the popup never shows the story it showed last.
   useLayoutEffect(() => {
     overlayStore.set(overlayModel);

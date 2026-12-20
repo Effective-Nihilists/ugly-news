@@ -66,6 +66,8 @@ export interface StoryCard {
   topic?: string | undefined;
   /** Why a ranked list shows this story (server/reader/taste.ts). */
   why?: Why | undefined;
+  /** Client only: the ranked batch this card came in, 1 first. */
+  batch?: number | undefined;
 }
 
 /**
