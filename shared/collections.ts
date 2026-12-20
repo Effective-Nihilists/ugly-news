@@ -28,6 +28,8 @@ import {
   ReaderUserSiteSchema,
   ReaderInboxMailSchema,
   ReaderNewsletterSchema,
+  ReaderTasteSchema,
+  ReaderEngageDaySchema,
 } from './reader/schemas';
 
 // ─── Schemas & Types ─────────────────────────────────────────────────────────
@@ -225,6 +227,29 @@ export const collections = defineCollections({
       public: false,
       cascadeFrom: null,
     },
+  },
+  // A reader's taste for the ranked feed, read by id (the user id) only.
+  readerTaste: {
+    schema: ReaderTasteSchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+  },
+  // Ranking counters per reader per UTC day, read by id; listed by the stats script.
+  readerEngageDay: {
+    schema: ReaderEngageDaySchema,
+    meta: {
+      db: d1,
+      cache: false,
+      trackable: false,
+      public: false,
+      cascadeFrom: null,
+    },
+    indexes: [{ fields: { userId: 1 } }],
   },
   // Read marks: one row per readerMark call (many ops each), merged on read and
   // compacted daily. Listed by userId.

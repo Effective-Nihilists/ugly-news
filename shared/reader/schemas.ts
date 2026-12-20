@@ -180,6 +180,65 @@ export const ReaderPrefsSchema = z.object({
   showWhy: z.boolean().optional(),
 });
 
+/** What a reader did with a story, for the ranking (server/reader/taste.ts). */
+export const EngageKindSchema = z.enum([
+  'open',
+  'read',
+  'original',
+  'save',
+  'less',
+  'skip',
+]);
+
+/**
+ * One engagement event. `b` is the ranked batch the story came in (1 is the
+ * first); 0 or missing: not from a ranked batch.
+ */
+export const EngageEventSchema = z.object({
+  s: z.string().min(1).max(200),
+  k: EngageKindSchema,
+  at: z.number(),
+  b: z.number().int().min(0).max(1000).optional(),
+});
+
+const TastePointSchema = z.object({
+  vec: z.string(),
+  weight: z.number(),
+  count: z.number(),
+  lastAt: z.number(),
+  exampleId: z.string(),
+  exampleTitle: z.string(),
+  exampleWeight: z.number(),
+});
+
+/**
+ * A reader's taste for the ranked feed, `_id = userId`: interest and dislike
+ * points in embedding space and per-site shown/engaged counts. One row per
+ * reader, rewritten on each readerEngage call; deleted by "Reset".
+ */
+export const ReaderTasteSchema = z.object({
+  userId: z.string(),
+  interests: z.array(TastePointSchema),
+  dislikes: z.array(TastePointSchema),
+  sites: z.record(
+    z.string(),
+    z.object({ shown: z.number(), engaged: z.number() }),
+  ),
+  positives: z.number(),
+  updatedAt: z.number(),
+});
+
+/**
+ * Plain counters for measuring the ranking, `_id = ${userId}_${YYYY-MM-DD}`
+ * (UTC): `${kind}_b${bucket}` and `shown_b${bucket}`, bucket 1, 2, 3 (3 and
+ * later) or 0 (not ranked).
+ */
+export const ReaderEngageDaySchema = z.object({
+  userId: z.string(),
+  day: z.string(),
+  counts: z.record(z.string(), z.number()),
+});
+
 /** One read/unread decision. `at` is the client's time of the action. */
 export const MarkOpSchema = z.object({
   s: z.string().min(1).max(200),
