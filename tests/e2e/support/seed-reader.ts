@@ -70,6 +70,8 @@ await db.getDoc(collections.readerSaved, '');
 await db.getDoc(collections.readerPrefs, '');
 await db.getDoc(collections.readerFeed, '');
 await db.getDoc(collections.readerInboxMail, '');
+await db.getDoc(collections.readerTaste, '');
+await db.getDoc(collections.readerEngageDay, '');
 
 // This file is e2e-only: every story in it is a seed story. Stories are
 // rewritten in place, not deleted first, so the phone and computer specs can
@@ -89,6 +91,12 @@ await sqlite.run(
   [userId],
 );
 await sqlite.run('DELETE FROM "readerPrefs" WHERE _id = ?', [userId]);
+// What the ranked feed learned, so every test starts from a cold taste.
+await sqlite.run('DELETE FROM "readerTaste" WHERE _id = ?', [userId]);
+await sqlite.run(
+  `DELETE FROM "readerEngageDay" WHERE json_extract(data,'$.userId') = ?`,
+  [userId],
+);
 
 const now = Date.now();
 

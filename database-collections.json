@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:53:58.312Z",
+  "generatedAt": "2026-12-20T17:28:41.958Z",
   "source": "shared/collections.ts",
   "collections": {
     "authMagicLink": {
@@ -872,6 +872,33 @@
       "name": "readerPrefs",
       "schema": {
         "fields": {
+          "batchSize": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "literal",
+                "values": [
+                  "20"
+                ],
+                "required": true
+              },
+              {
+                "type": "literal",
+                "values": [
+                  "30"
+                ],
+                "required": true
+              },
+              {
+                "type": "literal",
+                "values": [
+                  "50"
+                ],
+                "required": true
+              }
+            ],
+            "required": false
+          },
           "groupStories": {
             "type": "boolean",
             "required": false
@@ -895,6 +922,14 @@
           "onboarded": {
             "type": "boolean",
             "required": true
+          },
+          "rankFeed": {
+            "type": "boolean",
+            "required": false
+          },
+          "showWhy": {
+            "type": "boolean",
+            "required": false
           },
           "siteOff": {
             "type": "array",
@@ -929,6 +964,167 @@
             "required": true
           }
         }
+      },
+      "meta": {
+        "db": {
+          "kind": "d1"
+        },
+        "cache": false,
+        "trackable": false,
+        "public": false,
+        "cascadeFrom": null
+      }
+    },
+    "readerTaste": {
+      "name": "readerTaste",
+      "schema": {
+        "fields": {
+          "dislikes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": {
+                "count": {
+                  "type": "number",
+                  "required": true
+                },
+                "exampleId": {
+                  "type": "string",
+                  "required": true
+                },
+                "exampleTitle": {
+                  "type": "string",
+                  "required": true
+                },
+                "exampleWeight": {
+                  "type": "number",
+                  "required": true
+                },
+                "lastAt": {
+                  "type": "number",
+                  "required": true
+                },
+                "vec": {
+                  "type": "string",
+                  "required": true
+                },
+                "weight": {
+                  "type": "number",
+                  "required": true
+                }
+              },
+              "required": true
+            },
+            "required": true
+          },
+          "interests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": {
+                "count": {
+                  "type": "number",
+                  "required": true
+                },
+                "exampleId": {
+                  "type": "string",
+                  "required": true
+                },
+                "exampleTitle": {
+                  "type": "string",
+                  "required": true
+                },
+                "exampleWeight": {
+                  "type": "number",
+                  "required": true
+                },
+                "lastAt": {
+                  "type": "number",
+                  "required": true
+                },
+                "vec": {
+                  "type": "string",
+                  "required": true
+                },
+                "weight": {
+                  "type": "number",
+                  "required": true
+                }
+              },
+              "required": true
+            },
+            "required": true
+          },
+          "positives": {
+            "type": "number",
+            "required": true
+          },
+          "sites": {
+            "type": "record",
+            "valueType": {
+              "type": "object",
+              "fields": {
+                "engaged": {
+                  "type": "number",
+                  "required": true
+                },
+                "shown": {
+                  "type": "number",
+                  "required": true
+                }
+              },
+              "required": true
+            },
+            "required": true
+          },
+          "updatedAt": {
+            "type": "number",
+            "required": true
+          },
+          "userId": {
+            "type": "string",
+            "required": true
+          }
+        }
+      },
+      "meta": {
+        "db": {
+          "kind": "d1"
+        },
+        "cache": false,
+        "trackable": false,
+        "public": false,
+        "cascadeFrom": null
+      }
+    },
+    "readerEngageDay": {
+      "name": "readerEngageDay",
+      "schema": {
+        "fields": {
+          "counts": {
+            "type": "record",
+            "valueType": {
+              "type": "number",
+              "required": true
+            },
+            "required": true
+          },
+          "day": {
+            "type": "string",
+            "required": true
+          },
+          "userId": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "indexes": [
+          {
+            "fields": {
+              "userId": 1
+            }
+          }
+        ]
       },
       "meta": {
         "db": {
