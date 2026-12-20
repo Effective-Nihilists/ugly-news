@@ -598,6 +598,21 @@ export function ReaderPager({
           unreadLeft={stories.unreadCount}
           onRetry={loadMore}
           onHome={goHome}
+          nextBatch={
+            filter === 'unread' &&
+            stories.ranked &&
+            stories.more &&
+            stories.done &&
+            !stories.loading
+              ? {
+                  size: Math.max(
+                    1,
+                    list.filter((c) => c.batch === list.at(-1)?.batch).length,
+                  ),
+                  onNext: stories.loadNext,
+                }
+              : undefined
+          }
         />
       );
     const spread = spreads[i - 1];

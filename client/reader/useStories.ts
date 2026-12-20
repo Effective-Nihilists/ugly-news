@@ -12,6 +12,7 @@ import {
   dropSites as dropSitesState,
   emptyStories,
   mergePrepared as mergePreparedState,
+  nextBatch,
   setRead,
   setSaved,
   storiesTotal,
@@ -20,6 +21,9 @@ import {
 } from './storiesState';
 
 export type StoryFilter = 'unread' | 'read' | 'saved';
+
+/** A ranked list hidden longer than this is rebuilt when it shows again. */
+export const REBUILD_AFTER_MS = 3_600_000;
 
 // One outbox per tab, for the signed-in user only: ops are stored per user and
 // a sign-out or user change disposes the old outbox, so marks never go out
@@ -44,6 +48,12 @@ export interface UseStories {
   loadMore: () => void;
   /** Starts a fresh list from the first page, even for the same filter. */
   rebuild: () => void;
+  /** The list is the ranked feed: it comes in batches. */
+  ranked: boolean;
+  /** Ranked: more unread stories are left after the loaded batches. */
+  more: boolean;
+  /** Ranked: "Show the next 30". */
+  loadNext: () => void;
   markRead: (ids: string[]) => void;
   markUnread: (id: string) => void;
   toggleSave: (id: string, outside?: SaveOutside) => void;
@@ -107,6 +117,13 @@ export function useStories(
             groupIds: groupsRef.current,
             limit: STORIES_PAGE_SIZE,
             ...(from.cursor ? { cursor: from.cursor } : {}),
+            // The next ranked batch leaves out every story already shown.
+            ...(from.ranked
+              ? {
+                  exclude: from.list.map((c) => c.id).slice(-3000),
+                  batch: from.batch + 1,
+                }
+              : {}),
           }),
         )
         .then(
@@ -150,6 +167,36 @@ export function useStories(
   const loadMore = useCallback(() => {
     load(stateRef.current);
   }, [load]);
+
+  const loadNext = useCallback(() => {
+    const opened = nextBatch(stateRef.current);
+    if (opened === stateRef.current) return;
+    stateRef.current = opened;
+    setState(opened);
+    load(opened);
+  }, [load]);
+
+  // A ranked list is rebuilt when the app comes back after an hour away.
+  useEffect(() => {
+    let hiddenAt: number | null = null;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (
+        hiddenAt !== null &&
+        Date.now() - hiddenAt > REBUILD_AFTER_MS &&
+        stateRef.current.ranked
+      )
+        setGeneration((g) => g + 1);
+      hiddenAt = null;
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   const mark = useCallback((ids: string[], read: boolean) => {
     const at = Date.now();
@@ -230,6 +277,9 @@ export function useStories(
     done: state.done,
     loadMore,
     rebuild,
+    ranked: state.ranked,
+    more: state.more,
+    loadNext,
     markRead,
     markUnread,
     toggleSave,

@@ -12,7 +12,8 @@ import {
   type FilterModel,
 } from './Landing';
 import { GRID_ROWS, type Cell, type CellKind } from './spreadCells';
-import { ageText, pictureMode } from './storyCard';
+import { ageText, pictureMode, whyText } from './storyCard';
+import { useShowWhy } from './showWhy';
 import { color } from './theme';
 
 export function DesktopLanding({
@@ -208,6 +209,7 @@ function StoryCell({
   /** Snippet lines, when the page sets them (`textPageLines`). */
   lines?: number | undefined;
 }): React.ReactElement {
+  const showWhy = useShowWhy();
   const src = card.image?.src;
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   useEffect(() => {
@@ -310,6 +312,21 @@ function StoryCell({
           order: kind === 'comic' ? -1 : 0,
         }}
       >
+        {showWhy && card.why && (
+          <span
+            data-id={`why-${card.id}`}
+            style={{
+              display: 'block',
+              fontSize: phone ? 12 : 13,
+              color: color('muted'),
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {whyText(card.why)}
+          </span>
+        )}
         <span
           style={{
             display: 'block',
