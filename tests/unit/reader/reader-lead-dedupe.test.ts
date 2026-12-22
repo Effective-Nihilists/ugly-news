@@ -29,3 +29,11 @@ describe('prepareStoryHtml lead picture', () => {
     expect(out).not.toContain('<img');
   });
 });
+
+it('collapses adjacent sizes of inline photos and preserves later references', () => {
+  const photo = '<p><img src="https://example.org/flowers.jpg"></p>';
+  const small = photo.replace('flowers.jpg', 'flowers-320x400.jpg');
+  const result = prepareStoryHtml(photo + small + '<p>More</p>' + photo);
+  expect(result.match(/<img/g)).toHaveLength(2);
+  expect(result).not.toContain('320x400');
+});

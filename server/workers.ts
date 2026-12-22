@@ -18,6 +18,8 @@ import { cronTasks } from '../shared/cron';
 import { newsReadGuard } from './readGuard';
 import { setReaderPush, type ReaderDb } from './reader/db';
 import type { RequestHandlers } from 'ugly-app';
+import type { readerRequests } from '../shared/reader/requests';
+import { readerEngage, readerTasteReset } from './reader/engage';
 import { readerMark, readerSave } from './reader/marks';
 import { readerPrefsGet, readerPrefsSet, readerSiteAdd } from './reader/prefs';
 import { prepareDeps, readerPrepare } from './reader/prepare';
@@ -71,7 +73,10 @@ function owner(userId: string): boolean {
   return isOwner(userId, env?.ADMIN_USER_IDS);
 }
 
-const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
+const requestHandlers: Pick<
+  RequestHandlers<typeof requests>,
+  keyof typeof readerRequests
+> = {
   readerInbox: (userId) =>
     withNewsletters(() =>
       readerInbox(
@@ -91,6 +96,11 @@ const requestHandlers: Partial<RequestHandlers<typeof requests>> = {
   readerSiteAdd: (userId, { address, confirm }) =>
     readerSiteAdd(wdb(), userId, address, { confirm: confirm ?? false }),
   readerMark: (userId, { ops }) => readerMark(wdb(), userId, ops, Date.now()),
+  readerEngage: (userId, { events }) => {
+    const deps = adapterDeps(wdb());
+    return readerEngage(deps.db, deps.sql, userId, events, deps.now);
+  },
+  readerTasteReset: (userId) => readerTasteReset(wdb(), userId),
   readerSave: (userId, { storyId, saved }) =>
     readerSave(wdb(), userId, storyId, saved, Date.now()),
   readerStories: (userId, input) =>

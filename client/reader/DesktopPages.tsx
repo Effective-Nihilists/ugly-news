@@ -452,7 +452,10 @@ export function PageControls({
               bottom: 'calc(12px + var(--safe-area-inset-bottom))',
               left: 'calc(12px + var(--safe-area-inset-left))',
             }
-          : { left: 16, top: 20 }),
+          : {
+              left: 'calc(16px + var(--safe-area-inset-left, 0px))',
+              top: 'calc(20px + var(--safe-area-inset-top, 0px))',
+            }),
         width: 44,
         height: 44,
         display: 'grid',
@@ -581,7 +584,8 @@ export function SpreadPage({
         boxSizing: 'border-box',
         background: color('page'),
         color: color('text'),
-        padding: '28px 40px 28px 76px',
+        padding:
+          'calc(28px + var(--safe-area-inset-top, 0px)) calc(40px + var(--safe-area-inset-right, 0px)) calc(28px + var(--safe-area-inset-bottom, 0px)) calc(76px + var(--safe-area-inset-left, 0px))',
       }}
     >
       {grid}

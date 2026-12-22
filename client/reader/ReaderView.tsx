@@ -36,11 +36,28 @@ export function prepareStoryHtml(
     a.setAttribute('target', '_blank');
     a.setAttribute('rel', 'noopener noreferrer');
   }
+  // Publishers sometimes ship two sizes of an inline image back to back.
+  // Keep legitimate repeats separated by article text.
+  let previous: HTMLImageElement | undefined;
   for (const img of Array.from(root.querySelectorAll('img'))) {
-    if (isLeadPicture(img.getAttribute('src'), leads)) {
+    const src = img.getAttribute('src');
+    if (isLeadPicture(src, leads)) {
       dropPicture(img, root);
       continue;
     }
+    if (previous && isLeadPicture(src, [previous.getAttribute('src')])) {
+      const gap = doc.createRange();
+      gap.setStartAfter(previous);
+      gap.setEndBefore(img);
+      if (
+        !gap.toString().trim() &&
+        !gap.cloneContents().querySelector('video, iframe, svg')
+      ) {
+        dropPicture(img, root);
+        continue;
+      }
+    }
+    previous = img;
     img.setAttribute('loading', 'lazy');
     img.setAttribute('decoding', 'async');
   }
