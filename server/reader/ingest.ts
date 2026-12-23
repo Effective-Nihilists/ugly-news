@@ -36,6 +36,29 @@ export interface IngestResult {
 
 const FEED_FETCH = { timeoutMs: 20_000, maxBytes: 8 * 1024 * 1024 };
 const FAILED_RETRY_MS = 3_600_000;
+
+// Give unavailable publishers progressively more time. A publisher's
+// Retry-After is a lower bound, even if it extends beyond our normal backoff.
+function retryDelay(
+  now: number,
+  since: number | null,
+  response?: SafeFetchResult,
+): number {
+  const hours = Math.max(0, now - (since ?? now)) / FAILED_RETRY_MS;
+  const status = response?.status;
+  const unavailable =
+    status === 403 || status === 404 || status === 405 || status === 410;
+  const base = unavailable ? 6 : status === 429 ? 2 : 1;
+  const delay = Math.min(unavailable ? 24 : 12, base + hours) * FAILED_RETRY_MS;
+  const hint = response?.headers.get('retry-after')?.trim();
+  if (!hint) return delay;
+  const requested = /^\d+$/.test(hint)
+    ? Number(hint) * 1000
+    : Date.parse(hint) - now;
+  return Number.isSafeInteger(now + requested) && now + requested <= 8.64e15
+    ? Math.max(delay, requested)
+    : delay;
+}
 /**
  * How far a check pushes its site's nextCheckAt when it starts, so the hourly
  * tick does not queue the same site again while this check runs. Longer than
@@ -168,6 +191,9 @@ export async function ingestFeed(
   );
   const feed: ReaderFeed = {
     ...(prev ?? freshFeed(site, now)),
+    ...(prev && prev.feedUrl !== site.feedUrl
+      ? { etag: null, lastModified: null, failingSince: null, lastError: null }
+      : {}),
     _id: site.id,
     feedUrl: site.feedUrl,
   };
@@ -180,13 +206,16 @@ export async function ingestFeed(
     updated: new Date(),
   });
 
-  const fail = async (error: string): Promise<IngestResult> => {
+  const fail = async (
+    error: string,
+    response?: SafeFetchResult,
+  ): Promise<IngestResult> => {
     console.warn(`[reader] feed ${site.id} failed (${site.feedUrl}): ${error}`);
     await saveFeed(db, {
       ...feed,
       failingSince: feed.failingSince ?? now,
       lastError: error.slice(0, 500),
-      nextCheckAt: now + FAILED_RETRY_MS,
+      nextCheckAt: now + retryDelay(now, feed.failingSince, response),
       updated: new Date(),
     });
     return { status: 'failed', saved: 0, error };
@@ -218,7 +247,8 @@ export async function ingestFeed(
     });
     return { status: 'not-modified', saved: 0 };
   }
-  if (res.status < 200 || res.status >= 300) return fail(`HTTP ${res.status}`);
+  if (res.status < 200 || res.status >= 300)
+    return fail(`HTTP ${res.status}`, res);
   let items: ParsedItem[];
   try {
     const text = decodeFeedBytes(res.bytes, res.headers.get('content-type'));

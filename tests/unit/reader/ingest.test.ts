@@ -276,6 +276,27 @@ describe('ingestFeed', () => {
     expect(m.stories()).toHaveLength(2);
   });
 
+  it.each([
+    [429, '14400', 4],
+    [503, new Date(NOW + 3 * HOUR).toUTCString(), 3],
+    [404, 'invalid', 6],
+    [403, '', 6],
+  ] as const)(
+    'backs off HTTP %i and respects Retry-After',
+    async (status, hint, hours) => {
+      const m = memDb();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const fetcher = fetcherOf(() => ({
+        ...ok(''),
+        status,
+        headers: new Headers({ 'retry-after': hint }),
+      }));
+      await ingestFeed(m.db, site, NOW, fetcher);
+      expect(m.feed('example')!['nextCheckAt']).toBe(NOW + hours * HOUR);
+      warn.mockRestore();
+    },
+  );
+
   it('records failingSince on the first failure and clears it on success', async () => {
     const m = memDb();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

@@ -71,10 +71,16 @@ async function listAll<T>(read: (skip: number) => Promise<T[]>): Promise<T[]> {
  * app's user count reading every prefs doc on a busy hour is acceptable.
  */
 export async function dueSiteIds(db: ReaderDb, now: number): Promise<string[]> {
-  const isDue = (feed: { nextCheckAt: number } | null): boolean =>
-    !feed || feed.nextCheckAt <= now + DUE_SLACK_MS;
+  const isDue = (
+    feed: { nextCheckAt: number; failingSince?: number | null } | null,
+  ): boolean =>
+    !feed ||
+    feed.nextCheckAt <= now + (feed.failingSince == null ? DUE_SLACK_MS : 0);
   const readFeeds = async (ids: string[]) => {
-    const out: ({ nextCheckAt: number } | null)[] = [];
+    const out: ({
+      nextCheckAt: number;
+      failingSince?: number | null;
+    } | null)[] = [];
     for (const part of chunks(ids, ID_READ_CHUNK)) {
       out.push(
         ...(await withD1Retry(() => db.getByIds(collections.readerFeed, part))),
