@@ -233,6 +233,14 @@ export async function ingestFeed(
   let res: SafeFetchResult;
   try {
     res = await fetcher(site.feedUrl, { ...FEED_FETCH, headers });
+    // Some publishers reject a weighted list of XML types. Accept their
+    // default representation once, then require the usual feed parser.
+    if (res.status === 406 && !res.headers.has('retry-after')) {
+      res = await fetcher(site.feedUrl, {
+        ...FEED_FETCH,
+        headers: { ...headers, accept: '*/*' },
+      });
+    }
   } catch (error) {
     return fail(describeError(error));
   }

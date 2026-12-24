@@ -146,3 +146,10 @@ describe('catalog', () => {
     );
   });
 });
+
+it('keeps Hacker News subscriptions and the original site when using the syndicated feed', () => {
+  expect(catalog.siteById.get('hacker-news')).toMatchObject({
+    siteUrl: 'https://news.ycombinator.com',
+    feedUrl: 'https://hnrss.org/frontpage',
+  });
+});

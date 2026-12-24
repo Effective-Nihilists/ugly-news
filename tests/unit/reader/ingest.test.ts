@@ -106,6 +106,14 @@ beforeEach(() => {
 });
 
 describe('ingestFeed', () => {
+  it('tries the default representation once for an unacceptable media type', async () => {
+    const m = memDb();
+    const fetcher = fetcherOf(() => ok(rss([])));
+    fetcher.mockResolvedValueOnce({ ...ok(''), status: 406 });
+    await ingestFeed(m.db, site, NOW, fetcher);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls[1]![1].headers?.accept).toBe('*/*');
+  });
   it('sends If-None-Match and If-Modified-Since and stops on 304', async () => {
     const m = memDb();
     m.seedFeed({

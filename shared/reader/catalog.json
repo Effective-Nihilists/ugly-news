@@ -1160,7 +1160,8 @@
       "sites": [
         {
           "name": "Hacker News",
-          "feed": "https://news.ycombinator.com/rss"
+          "site": "https://news.ycombinator.com",
+          "feed": "https://hnrss.org/frontpage"
         },
         {
           "name": "Lobsters",
