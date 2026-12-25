@@ -18,7 +18,7 @@ export const IMAGES_DAILY_CAP = 150;
 /**
  * Count one conversion for today and say whether the binding may make it. The
  * call that goes one past the cap logs it, so the day it is hit shows once in
- * the error log.
+ * the worker log.
  */
 export async function takeImagesConversion(
   db: ReaderDb,
@@ -46,7 +46,7 @@ export async function takeImagesConversion(
   }
   if (!doc) return false;
   if (doc.count === cap + 1) {
-    console.error(
+    console.info(
       `[reader/images] daily cap of ${cap} Images conversions reached for ${day}; pictures use the WASM codec until 00:00 UTC`,
     );
   }

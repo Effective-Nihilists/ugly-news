@@ -623,7 +623,7 @@ describe('prepareStories', () => {
 
 describe('the daily Images cap', () => {
   it('lets IMAGES_DAILY_CAP conversions through a UTC day, then says no and logs once', async () => {
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const err = vi.spyOn(console, 'info').mockImplementation(() => {});
     const answers: boolean[] = [];
     for (let i = 0; i < IMAGES_DAILY_CAP + 5; i++)
       answers.push(await takeImagesConversion(db, NOW));

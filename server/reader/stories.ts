@@ -880,19 +880,18 @@ export async function readerStories(
   };
   if (userId === null && input.groupIds.length === 0) return empty;
 
-  const [{ ids: siteIds, siteSince, group, topics, rankBatch: batchSize }] =
-    await Promise.all([
-      listSites(deps.db, userId, input.groupIds),
-      ensureStoryTable(deps.db),
-    ]);
+  const [
+    { ids: siteIds, siteSince, group, topics, rankBatch: batchSize },
+    readIds,
+    savedIds,
+  ] = await Promise.all([
+    listSites(deps.db, userId, input.groupIds),
+    userId ? readIdsFor(deps.db, userId, deps.now) : new Set<string>(),
+    userId ? readerSavedIds(deps.db, userId) : new Set<string>(),
+    ensureStoryTable(deps.db),
+  ]);
   const topicSet = new Set(topics);
   const grouping = group ? groupingFor(deps.now, siteSince) : null;
-  const [readIds, savedIds] = userId
-    ? await Promise.all([
-        readIdsFor(deps.db, userId, deps.now),
-        readerSavedIds(deps.db, userId),
-      ])
-    : [new Set<string>(), new Set<string>()];
   const since = deps.now - MARK_TTL_MS;
   const unread = unreadWhere(siteIds, [...readIds], since, siteSince, grouping);
   const unreadCount = siteIds.length ? await countRows(deps.sql, unread) : 0;

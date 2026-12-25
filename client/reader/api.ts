@@ -66,7 +66,13 @@ export function createReaderApi(request: RequestFn): ReaderApi {
       check(
         'readerStories',
         r.readerStories,
-        await request('readerStories', input),
+        await request('readerStories', input).catch((error: unknown) => {
+          // A resumed tab can lose its first reply. Repeat only this read,
+          // preserving the exact cursor, batch and exclusions.
+          if (error instanceof Error && error.message === 'Timeout: request')
+            return request('readerStories', input);
+          throw error;
+        }),
       ),
     story: async (storyId) =>
       check(
