@@ -176,8 +176,24 @@ async function shot(page: Page, name: string): Promise<void> {
  * itself must end above the bottom inset and start below the top one.
  */
 async function expectCleanPage(page: Page, scrollId: string): Promise<void> {
-  await expectClean(page, { allowSafeAreaViolations: true });
+  const picker = await page.locator('[data-id="groups-picker"]').isVisible();
+  await expectClean(page, {
+    allowSafeAreaViolations: true,
+    allowOverlaps: picker,
+  });
   const report = await inspectWindow(page, async () => {});
+  // The modal intentionally covers the pager slide behind it.
+  if (picker) {
+    const internal = await page.evaluate((pairs) => {
+      const dialog = document.querySelector('[data-id="groups-picker"]');
+      const inside = (selector: string) =>
+        dialog?.matches(selector) || !!dialog?.querySelector(selector);
+      return pairs.filter(
+        ({ a, b }) => inside(a.selector) === inside(b.selector),
+      );
+    }, report.overlaps);
+    expect(internal).toEqual([]);
+  }
   for (const v of report.safeAreaViolations)
     expect(v.reachable, `${v.selector} is stuck under the inset`).toBe(true);
   const box = await page.evaluate((id) => {
@@ -210,30 +226,11 @@ test('first sign-in shows the picker with nothing selected', async ({
 }) => {
   seed(account);
   const { context, page, errors } = await open(browser, 'phone');
-  // Feedback 2026-12-15: the reader showed first, then the page "completely
-  // changed", and the router went to /groups 20 times. The reader must never
-  // paint for a first sign-in, and the redirect must happen once.
-  await page.addInitScript(() => {
-    const w = window as unknown as { readerPainted: boolean };
-    w.readerPainted = false;
-    new MutationObserver(() => {
-      if (document.querySelector('[data-reader-pager]')) w.readerPainted = true;
-    }).observe(document, { childList: true, subtree: true });
-  });
-  const routes: string[] = [];
-  page.on('console', (m) => {
-    if (m.text().startsWith('[Router] /groups')) routes.push(m.text());
-  });
   await page.goto('/');
-  await expect(page).toHaveURL(/\/groups$/);
-  await expect(page.locator('[data-reader-pager]')).toHaveCount(0);
-  await expect(page.locator('[data-id^="follow-"]')).toHaveCount(GROUP_COUNT);
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { readerPainted: boolean }).readerPainted,
-    ),
-  ).toBe(false);
-  expect(routes).toHaveLength(1);
+  const picker = page.getByRole('dialog', { name: 'Pick your groups' });
+  await expect(picker).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('[data-reader-pager]')).toBeVisible();
   await expect(page.locator('[data-id^="follow-"]')).toHaveCount(GROUP_COUNT);
   await expect(
     page.locator('[data-id^="follow-"][aria-pressed="true"]'),
@@ -247,7 +244,7 @@ test('first sign-in shows the picker with nothing selected', async ({
   await expect(page.locator('[data-id="groups-summary"]')).toContainText(
     'then tap any site',
   );
-  // No way out but Start reading.
+
   await expect(page.locator('[data-id="groups-back-home"]')).toHaveCount(0);
   const start = page.locator('[data-id="groups-start-reading"]');
   await expect(start).toBeVisible();
@@ -255,6 +252,7 @@ test('first sign-in shows the picker with nothing selected', async ({
   await shot(page, 'first-sign-in-phone');
 
   await start.click();
+  await expect(picker).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('[data-reader-pager]')).toBeVisible();
   expect((await prefs(page)).onboarded).toBe(true);
@@ -263,12 +261,34 @@ test('first sign-in shows the picker with nothing selected', async ({
   await page.reload();
   await expect(page.locator('[data-reader-pager]')).toBeVisible();
   await page.waitForTimeout(500);
+  await expect(picker).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/groups');
   await expect(page.locator('[data-id="groups-back-home"]')).toBeVisible();
   await expect(page.locator('[data-id="groups-start-reading"]')).toHaveCount(0);
   await expectCleanPage(page, 'groups-scroll');
   await shot(page, 'groups-phone');
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test('first sign-in refreshes the desktop feed after choosing groups', async ({
+  browser,
+}) => {
+  seed(account);
+  const { context, page, errors } = await open(browser, 'computer');
+  await page.goto('/');
+  const picker = page.getByRole('dialog', { name: 'Pick your groups' });
+  await expect(picker).toBeVisible();
+  await expect(page.locator('[data-reader-desktop]')).toBeVisible();
+  await shot(page, 'first-sign-in-desktop');
+  await follow(page, 'comics').click();
+  await expect(follow(page, 'comics')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('[data-id="open-story-e2e_04"]')).toBeAttached();
+  expect((await prefs(page)).groups).toEqual(['comics']);
   expect(errors).toEqual([]);
   await context.close();
 });

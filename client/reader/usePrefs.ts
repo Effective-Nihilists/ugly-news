@@ -42,16 +42,19 @@ export interface PrefsModel {
  * Pass `from` where the hook runs outside the app's context (a popup layer
  * renders outside AppProvider): the api and user id captured by the opener.
  */
-export function usePrefs(from?: {
-  api: ReaderApi;
-  userId: string | null;
-}): PrefsModel {
+export function usePrefs(
+  from?: {
+    api: ReaderApi;
+    userId: string | null;
+  },
+  initial?: PrefsInfo,
+): PrefsModel {
   const ownApi = useReaderApi();
   const ownUserId = useUserId();
   const api = from ? from.api : ownApi;
   const userId = from ? from.userId : ownUserId;
   const signedIn = userId !== null;
-  const [info, setInfo] = useState<PrefsInfo | null>(null);
+  const [info, setInfo] = useState<PrefsInfo | null>(initial ?? null);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const infoRef = useRef(info);
@@ -66,10 +69,10 @@ export function usePrefs(from?: {
 
   // A new user starts empty; a reload keeps what is on screen until it lands.
   useEffect(() => {
-    setInfo(null);
-  }, [userId]);
+    setInfo(initial ?? null);
+  }, [userId, initial]);
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || (initial && nonce === 0)) return;
     let live = true;
     api.prefsGet().then(
       (r) => {
@@ -83,7 +86,7 @@ export function usePrefs(from?: {
     return () => {
       live = false;
     };
-  }, [api, userId, nonce]);
+  }, [api, userId, nonce, initial]);
 
   const signIn = useCallback(() => {
     signInAfterPaint();

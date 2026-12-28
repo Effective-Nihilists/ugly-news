@@ -3,9 +3,17 @@
 // opens with nothing chosen and a "Start reading" button. Browsable signed out;
 // every change asks to sign in then.
 import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Button, PageLayout, Pressable, ScrollView } from 'ugly-app/client';
+import {
+  Button,
+  Overlay,
+  PageLayout,
+  useSafeAreaInsets,
+  Pressable,
+  ScrollView,
+} from 'ugly-app/client';
 import { catalog, type CatalogGroup } from '../../shared/reader/catalog';
 import { activeSiteIds, type PrefsOp } from '../../shared/reader/subscriptions';
+import type { PrefsInfo } from '../reader/api';
 import { AddSite } from '../reader/AddSite';
 import { color, installTheme } from '../reader/theme';
 import { useNewsletters } from '../reader/newsletters';
@@ -250,7 +258,9 @@ function BackHome({
 
 export default function GroupsPage({
   tabbed,
+  picker,
 }: {
+  picker?: { initial: PrefsInfo; finish: () => void };
   /**
    * Shown as the phone's Follow tab, above the tab bar: no "Back to reading"
    * (the Feed tab is there), and leaving goes to the Feed tab.
@@ -261,7 +271,8 @@ export default function GroupsPage({
     installTheme();
   }, []);
   const router = useRouter();
-  const m = usePrefs();
+  const m = usePrefs(undefined, picker?.initial);
+  const insets = useSafeAreaInsets();
   const wide = useWide();
   const { prefs, change } = m;
   const newsletters = useNewsletters();
@@ -298,7 +309,7 @@ export default function GroupsPage({
     void changeRef.current([{ op: on ? 'siteOn' : 'siteOff', siteId }]);
   }, []);
 
-  const goFeed = tabbed?.goFeed;
+  const goFeed = picker?.finish ?? tabbed?.goFeed;
   const goHome = useCallback(() => {
     if (goFeed) goFeed();
     else router.replace('', {});
@@ -309,8 +320,8 @@ export default function GroupsPage({
     });
   }, [change, goHome]);
 
-  // First sign-in: no way out but "Start reading", which remembers it.
-  const firstRun = m.signedIn && m.loaded && !prefs.onboarded;
+  // Keep Start reading visible until the onboarding save succeeds.
+  const firstRun = !!picker || (m.signedIn && m.loaded && !prefs.onboarded);
   const mySites: SiteChip[] = m.userSites.map((s: UserSite) => ({
     id: s.id,
     name: s.name,
@@ -322,15 +333,16 @@ export default function GroupsPage({
       .map((s) => s.id)
       .join('|');
 
-  return (
+  const content = (
     <PageLayout
+      safeArea={picker ? 'none' : 'auto'}
       // PageLayout keeps the sides, the home indicator and the keyboard clear.
       // The top inset is a cobalt strip of our own, matching the header (its
       // padding would also push the page 1 inset past the screen).
       style={{
         paddingTop: 0,
         background: color('page'),
-        ...(tabbed ? { height: '100%' } : {}),
+        ...(tabbed || picker ? { height: '100%' } : {}),
       }}
     >
       <div
@@ -340,7 +352,7 @@ export default function GroupsPage({
         data-safe-area-ok="cobalt status-bar band; the page scrolls under it"
         style={{
           flex: 'none',
-          height: 'var(--safe-area-inset-top)',
+          height: picker ? 0 : 'var(--safe-area-inset-top)',
           background: color('bg'),
         }}
       />
@@ -558,6 +570,36 @@ export default function GroupsPage({
         </div>
       </ScrollView>
     </PageLayout>
+  );
+  if (!picker) return content;
+  // Centre within the usable area, including when the keyboard opens.
+  const x = Math.max(insets.left, insets.right);
+  const y = insets.top + insets.bottom;
+  return (
+    <Overlay
+      open
+      modal
+      layer="modal"
+      anchor={{ kind: 'viewport' }}
+      role="dialog"
+      aria-label="Pick your groups"
+      data-id="groups-picker"
+      dismissOn={{ outside: true, escape: true }}
+      onDismiss={startReading}
+      reposition="follow"
+    >
+      <div
+        style={{
+          width: `min(1080px, calc(100vw - ${2 * x + 32}px))`,
+          height: `min(86dvh, calc(100dvh - ${y + 32}px))`,
+          transform: `translateY(${(insets.top - insets.bottom) / 2}px)`,
+          borderRadius: 18,
+          overflow: 'hidden',
+        }}
+      >
+        {content}
+      </div>
+    </Overlay>
   );
 }
 

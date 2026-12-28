@@ -48,6 +48,8 @@ import { color } from './theme';
 import { usePrepareAhead } from './usePrepareAhead';
 import { versionCard, versionsOf } from './versions';
 
+const GroupsPage = React.lazy(() => import('../pages/GroupsPage'));
+
 // On a phone the menu button sits at the bottom left, so the menu rises from
 // the bottom (feedback 2026-12-16).
 const PHONE_MENU_OPTIONS = {
@@ -217,7 +219,7 @@ export function ReaderPager({
   }
 
   const { trackRead } = session;
-  const hidden = tabs ? !tabs.active : false;
+  const hidden = !!session.picker || (tabs ? !tabs.active : false);
   const engage = useEngage();
   /** Stories opened in the reader view this session: passing them is no skip. */
   const opened = useRef(new Set<string>());
@@ -668,6 +670,14 @@ export function ReaderPager({
         lineHeight: 1.4,
       }}
     >
+      {session.picker && (
+        <React.Suspense fallback={null}>
+          <GroupsPage
+            key={userId}
+            picker={{ initial: session.picker, finish: session.finishPicker }}
+          />
+        </React.Suspense>
+      )}
       <Pager
         count={count}
         renderItem={renderItem}

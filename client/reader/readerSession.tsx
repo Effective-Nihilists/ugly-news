@@ -16,7 +16,7 @@ import {
 import { catalog } from '../../shared/reader/catalog';
 import type { StoryFull } from '../../shared/reader/types';
 import { useRouter } from '../router';
-import { useReaderApi, useUserId } from './api';
+import { useReaderApi, useUserId, type PrefsInfo } from './api';
 import { signInAfterPaint } from './signIn';
 import { onPrefsChanged, onRegroup } from './siteDrops';
 import type { FilterModel, ReaderGroup } from './Landing';
@@ -42,7 +42,10 @@ function groupName(id: string): string {
  * The groups offered as filters (the user's own, or every built-in one), and
  * whether reading marks stories read (`trackRead`, a pref; missing means yes).
  */
-function useReaderGroups(userId: string | null): {
+function useReaderGroups(
+  userId: string | null,
+  onLoad: (info: PrefsInfo) => void,
+): {
   groups: ReaderGroup[];
   trackRead: boolean;
   setTrackRead: (on: boolean) => void;
@@ -56,8 +59,10 @@ function useReaderGroups(userId: string | null): {
     if (!userId) return;
     let live = true;
     api.prefsGet().then(
-      ({ prefs }) => {
+      (info) => {
         if (!live) return;
+        onLoad(info);
+        const { prefs } = info;
         const ids = [...prefs.groups];
         if (prefs.mySites.length > 0) ids.push(MY_SITES_GROUP_ID);
         setMine(ids.map((id) => ({ id, name: groupName(id) })));
@@ -71,7 +76,7 @@ function useReaderGroups(userId: string | null): {
     return () => {
       live = false;
     };
-  }, [api, userId]);
+  }, [api, userId, onLoad]);
   // Changes made on the Follow and Settings tabs, while the reader stays open.
   useEffect(
     () =>
@@ -270,6 +275,8 @@ export function EndPage({
 }
 
 export interface ReaderSession {
+  picker: PrefsInfo | null;
+  finishPicker: () => void;
   signedIn: boolean;
   filter: StoryFilter;
   /** The groups picked in the menu ([] is all groups). */
@@ -312,7 +319,27 @@ export function useReaderSession({
   const router = useRouter();
   const userId = useUserId();
   const signedIn = userId !== null;
-  const { groups, trackRead, setTrackRead } = useReaderGroups(userId);
+  // Decide once from the initial load. Following the first group must not
+  // close the picker while the user is still choosing.
+  const [picker, setPicker] = useState<{
+    userId: string;
+    info: PrefsInfo;
+  } | null>(null);
+  const onLoad = useCallback(
+    (info: PrefsInfo) => {
+      const { prefs } = info;
+      if (
+        userId &&
+        !prefs.onboarded &&
+        !prefs.groups.length &&
+        !prefs.mySites.length &&
+        !prefs.siteOn.length
+      )
+        setPicker({ userId, info });
+    },
+    [userId],
+  );
+  const { groups, trackRead, setTrackRead } = useReaderGroups(userId, onLoad);
   const api = useReaderApi();
 
   const [filter, setFilterState] = useState<StoryFilter>(
@@ -453,6 +480,11 @@ export function useReaderSession({
   }, [changeFilters, rebuild]);
 
   return {
+    picker: picker?.userId === userId ? picker.info : null,
+    finishPicker: () => {
+      setPicker(null);
+      goHome();
+    },
     signedIn,
     filter,
     selected,
